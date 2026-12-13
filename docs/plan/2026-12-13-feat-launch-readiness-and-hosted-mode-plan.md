@@ -2,7 +2,7 @@
 title: "feat: launch readiness and a hosted mode for xpd"
 type: feat
 date: 2026-12-13
-status: draft, waiting for the owner's answers to the Decisions
+status: accepted; the owner accepted every recommended answer (2026-12-13)
 ---
 
 ## feat: launch readiness and a hosted mode for xpd
@@ -71,8 +71,8 @@ The engine is built for one trusted team on its own machine:
 
 ## Decisions
 
-Each decision has a recommended answer. A "yes" from the owner accepts it; any answer can change in review without
-restructuring the plan, except H-01.
+Each decision has a recommended answer. **The owner accepted all nine recommended answers on 2026-12-13.** An
+answer can still change in review without restructuring the plan, except H-01.
 
 | # | Question | Recommended answer |
 |---|---|---|
