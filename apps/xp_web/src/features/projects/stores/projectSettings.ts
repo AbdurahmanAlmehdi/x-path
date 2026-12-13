@@ -30,12 +30,30 @@ export const gateActions: GateAction[] = [
 ]
 
 
+/**
+ * How an App Store version goes live once Apple approves it; empty leaves it
+ * as App Store Connect has it.
+ */
+export type AppStoreRelease = NonNullable<FlavorEdit['appStoreRelease']>
+
+/** The choices of [AppStoreRelease], as the settings show them. */
+export const appStoreReleases: { value: AppStoreRelease; label: string }[] = [
+  { value: '', label: 'As App Store Connect has it' },
+  { value: 'manual', label: 'I release it by hand' },
+  { value: 'automatic', label: 'Release it to everyone' },
+  { value: 'phased', label: 'Release it over 7 days (phased)' },
+]
+
 /** The store ids of a flavor as the form edits them; empty is none. */
 export interface StoreIds {
   appleAppId: string
   firebaseAndroid: string
   firebaseIos: string
+  appStoreRelease: AppStoreRelease
 }
+
+/** The ids the form takes as text. */
+export type StoreIdField = Exclude<keyof StoreIds, 'appStoreRelease'>
 
 /** The store ids [flavor] has now. */
 export function storeIdsOf(flavor: FlavorProfile): StoreIds {
@@ -43,17 +61,18 @@ export function storeIdsOf(flavor: FlavorProfile): StoreIds {
     appleAppId: flavor.appleAppId ?? '',
     firebaseAndroid: flavor.firebaseAppId?.android ?? '',
     firebaseIos: flavor.firebaseAppId?.ios ?? '',
+    appStoreRelease: flavor.appStoreRelease ?? '',
   }
 }
 
-const patterns: Record<keyof StoreIds, { pattern: RegExp; example: string }> = {
+const patterns: Record<StoreIdField, { pattern: RegExp; example: string }> = {
   appleAppId: { pattern: /^[0-9]*$/, example: '1234567890' },
   firebaseAndroid: { pattern: /^$|^[0-9]+:[0-9]+:android:[0-9a-f]+$/, example: '1:123456789012:android:abcdef' },
   firebaseIos: { pattern: /^$|^[0-9]+:[0-9]+:ios:[0-9a-f]+$/, example: '1:123456789012:ios:abcdef' },
 }
 
 /** Why [value] is not a store id of [field], or `null` when it is one (or empty). */
-export function storeIdProblem(field: keyof StoreIds, value: string): string | null {
+export function storeIdProblem(field: StoreIdField, value: string): string | null {
   const { pattern, example } = patterns[field]
   return pattern.test(value.trim()) ? null : `It looks like ${example}.`
 }
@@ -69,6 +88,7 @@ export function storeIdsEdit(app: AppProfile, flavor: string, ids: StoreIds): Pr
   if (app.hasIos) {
     firebase.ios = ids.firebaseIos.trim()
     edit.appleAppId = ids.appleAppId.trim()
+    edit.appStoreRelease = ids.appStoreRelease
   }
   if (Object.keys(firebase).length > 0) edit.firebaseAppId = firebase
   return { apps: [{ path: app.path, flavors: [edit] }] }

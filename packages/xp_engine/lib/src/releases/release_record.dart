@@ -115,6 +115,7 @@ class StoreEntry extends Equatable {
     checkedAt: checkedAt,
     changedAt: changedAt,
     note: note,
+    track: identity['track'],
   );
 
   @override

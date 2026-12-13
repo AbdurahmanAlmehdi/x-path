@@ -129,6 +129,7 @@ class StoreStatus extends Equatable {
     this.checkedAt,
     this.changedAt,
     this.note,
+    this.track,
   });
 
   /// Reads a status from its JSON form.
@@ -159,6 +160,9 @@ class StoreStatus extends Equatable {
   /// owner should know.
   final String? note;
 
+  /// For Google Play, the track the build is on, such as `internal`.
+  final String? track;
+
   /// The JSON form.
   Map<String, dynamic> toJson() => _$StoreStatusToJson(this);
 
@@ -171,6 +175,7 @@ class StoreStatus extends Equatable {
     checkedAt,
     changedAt,
     note,
+    track,
   ];
 }
 

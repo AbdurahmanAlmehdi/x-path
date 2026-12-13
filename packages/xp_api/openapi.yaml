@@ -6049,6 +6049,11 @@ components:
           description: |
             Why the store could not be read the last time it was asked, or
             what the owner should know.
+        track:
+          type: string
+          description: >-
+            For Google Play, the track the build is on, such as `internal`;
+            `POST /releases/{id}/promote` moves it.
     ReleaseBuild:
       type: object
       required: [build, runId, createdAt]
