@@ -55,6 +55,19 @@ explicit resume, which asks the step whether its work exists first (`alreadyDone
 `artifactsFrom: <job id>` takes the file from the job of the same matrix cell in an earlier
 stage (the build job), which is how an upload runs on the engine while the build ran on a runner.
 
+## After the upload (all engine only, all side effects)
+
+They take the build of the run's version from App Store Connect with the flavor's `asc_key` (an
+`apple_id` cannot: the API takes keys only) and wait, up to an hour, for Apple to process it. A
+build without its export compliance answer (`ITSAppUsesNonExemptEncryption`) fails them.
+
+| Kind | `with` keys | Notes |
+|---|---|---|
+| `appStore.prepareVersion` | `appleAppId` (required), `release` (`manual`, `automatic` or `phased`) | Makes the App Store version of the run's version, or takes the one App Store Connect has, chooses the build, sets What's new (`en-US`) from the release texts and how it goes live once approved. `release` defaults to the flavor's `appStoreRelease`; with neither, that is left as it is. |
+| `appStore.submit` | `appleAppId` (required) | Submits the version `appStore.prepareVersion` made ready to App Store review. Must carry `gate: store_submission`. Done when the version is in review or past it. |
+| `testFlight.distribute` | `appleAppId` (required), `groups` (required: group names) | Adds the build to the TestFlight groups, sets What to test (`en-US`) from the release texts, and submits it to beta review when a group is external. |
+| `play.promote` | `track` (required), `userFraction` | Moves the build of the release from its Google Play track to `track`, with its notes, for every user of it or a share (above 0, below 1). Must carry `gate: rollout`. Needs a run with `release` (started by `POST /releases/{id}/promote`). |
+
 ## Git and GitHub (all engine only, all side effects)
 
 | Kind | `with` keys | Notes |
@@ -77,5 +90,6 @@ stage (the build job), which is how an upload runs on the engine while the build
 
 `gate` is not written as a step: `gate: <action>` on a step puts a gate step in front of it.
 Actions: `prod_release`, `prod_patch`, `store_submission`, `push`, `merge`, `rollout`, `delete`. Engine only.
-`store.rollout` must carry `gate: rollout` and `shorebird.track` `gate: prod_patch`: a workflow
-without them is invalid.
+`store.rollout` and `play.promote` must carry `gate: rollout`, `appStore.submit`
+`gate: store_submission` and `shorebird.track` `gate: prod_patch`: a workflow without them is
+invalid.

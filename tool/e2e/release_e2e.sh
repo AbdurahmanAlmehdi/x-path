@@ -21,8 +21,11 @@
 #
 # runs a production release of the fixture app from `draft` to `merged` through
 # the same engine (Phase 12b): `prod-release` for Android and iOS, the owner's
-# approvals through an app token, the stores (fake App Store Connect with an API
-# key, fake Google Play, fake Firebase) moving from review to approved to live,
+# approvals through an app token, the iOS build given to an internal and an
+# external TestFlight group and submitted for App Store review behind the
+# `store_submission` gate (released by hand, the flavor's setting), the stores
+# (fake App Store Connect with an API key, fake Google Play, fake Firebase)
+# moving from review to approved to live,
 # the merge of the release pull request on a fake GitHub (a merge commit, after
 # an approval of the `merge` gate), and then the checks: the state `merged`, the
 # tag `v<x.y.z>+<build>` on the tip of the release branch in the fake origin,

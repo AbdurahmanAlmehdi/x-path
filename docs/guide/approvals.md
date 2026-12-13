@@ -15,10 +15,11 @@ A workflow puts a gate in front of a step with `gate: <action>`. The built-in wo
 | `push` | `prod-release`, `shorebird-patch` | The release branch is pushed; the same approval covers the tag push at the end of the run. |
 | `prod_patch` | `shorebird-patch`, `shorebird-track` | A Shorebird patch is published, promoted or rolled back. |
 | `merge` | `release-merge` | The release pull request is merged with a merge commit. |
-| `rollout` | `release-rollout` | A store's phased or staged rollout changes. |
+| `rollout` | `release-rollout`, `release-promote` | A store's phased or staged rollout changes, or a Play release moves to another track. |
+| `store_submission` | `prod-release`, when the dispatch sets `submitForReview` | The iOS build is submitted to App Store review. |
 
-Two more gates, `store_submission` and `delete`, are there for your own workflows. A dev build or a
-test run has no gate, so it never waits.
+One more gate, `delete`, is there for your own workflows. A dev build or a test run has no gate,
+so it never waits.
 
 While a job waits it is in `waiting_for_approval`. It holds no slot and no runner, but a run of a
 workflow with `lock: project` keeps the project, so the next release or patch queues behind it.

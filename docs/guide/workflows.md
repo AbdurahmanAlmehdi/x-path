@@ -14,6 +14,7 @@ document, the project gets it as a new version.
 | `dev-build` | Build the dev flavors and send them to testers: Android to Firebase App Distribution, iOS to TestFlight. Several can run at once. |
 | `prod-release` | Release a production flavor to the stores. One at a time per project, and it waits for your approval. A run of it is a [release](releases.md). |
 | `release-merge` | Merge the pull request of a release. You start it from the release, not by hand. |
+| `release-promote` | Move the Android build of a release to another Google Play track, such as internal to production. Started from the release. |
 | `release-rollout` | Pause, resume or complete Apple's phased release, or change Google Play's staged rollout. Started from the release. |
 | `shorebird-patch` | Publish an over-the-air Shorebird patch to a production release. Give it the exact `x.y.z+build` it patches. |
 | `shorebird-track` | Promote a Shorebird patch to the stable track, or roll it back. Started from the release. |
