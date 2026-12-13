@@ -233,6 +233,9 @@ class FakeAppStoreConnect implements AppStoreConnect {
   /// What the next call throws, once; `null` for nothing.
   AppStoreConnectException? failure;
 
+  /// What the next call of a method throws, once, by the method's name.
+  final failures = <String, AppStoreConnectException>{};
+
   @override
   AscRateLimit? rateLimit;
 
@@ -241,7 +244,7 @@ class FakeAppStoreConnect implements AppStoreConnect {
 
   void _call(String call) {
     calls.add(call);
-    final error = failure;
+    final error = failure ?? failures.remove(call.split(' ').first);
     if (error != null) {
       failure = null;
       throw error;

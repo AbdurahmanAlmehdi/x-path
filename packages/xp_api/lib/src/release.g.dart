@@ -191,3 +191,15 @@ const _$RolloutActionEnumMap = {
   RolloutAction.halt: 'halt',
   RolloutAction.fraction: 'fraction',
 };
+
+PromoteRequest _$PromoteRequestFromJson(Map<String, dynamic> json) =>
+    PromoteRequest(
+      track: json['track'] as String,
+      userFraction: (json['userFraction'] as num?)?.toDouble(),
+    );
+
+Map<String, dynamic> _$PromoteRequestToJson(PromoteRequest instance) =>
+    <String, dynamic>{
+      'track': instance.track,
+      'userFraction': ?instance.userFraction,
+    };

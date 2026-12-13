@@ -468,3 +468,38 @@ class RolloutRequest extends Equatable {
   @override
   List<Object?> get props => [store, action, userFraction];
 }
+
+/// A request to move a release's build to another Google Play track, such
+/// as from `internal` to `production`.
+@JsonSerializable(includeIfNull: false)
+class PromoteRequest extends Equatable {
+  /// Creates a request.
+  const new({required this.track, this.userFraction});
+
+  /// Reads a request.
+  factory PromoteRequest.fromJson(Map<String, dynamic> json) =>
+      _$PromoteRequestFromJson(json);
+
+  /// The track the build goes to: `internal`, `alpha`, `beta`,
+  /// `production` or a custom track.
+  final String track;
+
+  /// The share of users of [track] who get the build, above 0 and below 1,
+  /// for a staged rollout; `null` gives it to all of them.
+  final double? userFraction;
+
+  /// What is wrong with the request, or `null`.
+  String? get problem => switch (userFraction) {
+    _ when track.trim().isEmpty => 'Name the track to promote the build to.',
+    final fraction? when fraction <= 0 || fraction >= 1 =>
+      'Give the share of users as a fraction above 0 and below 1, or none '
+          'for all of them.',
+    _ => null,
+  };
+
+  /// The JSON form.
+  Map<String, dynamic> toJson() => _$PromoteRequestToJson(this);
+
+  @override
+  List<Object?> get props => [track, userFraction];
+}
