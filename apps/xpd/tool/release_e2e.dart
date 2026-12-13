@@ -1360,7 +1360,7 @@ class _E2e {
   ///
   ///   1. the runner (slots 2) reports `ios-linux` (a stub `git` reports the
   ///      pinned commit, stubs stand in for Swift, rcodesign, the LLVM tools,
-  ///      the pymobile3 python and the darwin SDK bundle),
+  ///      CocoaPods, the pymobile3 python and the darwin SDK bundle),
   ///   2. the flavors dev and prod each have an App Store Connect key and an
   ///      Apple Distribution identity, which the engine accepts against its
   ///      fake App Store Connect,
@@ -1455,6 +1455,7 @@ printf 'PK\\003\\004 signed ipa' >"\$1/build/ios-linux/Runner-store.ipa"
       'llvm-otool',
       'llvm-install-name-tool',
       'llvm-ar',
+      'pod',
     ]) {
       _script(p.join(shims, tool), '#!/bin/sh\nexit 0\n');
     }

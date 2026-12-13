@@ -51,7 +51,8 @@ class ProbeFindings extends Equatable {
 /// - `ios-linux` (opt-in, ADR 0014): Linux, on a runner configured with an
 ///   omarchy-apple-dev checkout (`XP_IOS_LINUX_DIR`) at
 ///   [iosLinuxPin], whose toolchain is installed: `swift`, the darwin SDK
-///   bundle, `rcodesign`, the pymobile3 python and LLVM's binutils. The
+///   bundle, `rcodesign`, the pymobile3 python, LLVM's binutils and
+///   CocoaPods. The
 ///   runner adds [iosLinuxCommands] to the engine's commands, since only it
 ///   knows the folder, and sends the folder with the results.
 ///
@@ -71,8 +72,10 @@ class RunnerProbe {
   /// and profile that `build.ios` needs (`ASC_PROFILE`, ADR 0014), the build
   /// settings of the Release configuration, `FLAVOR` and `TARGET`, the icon
   /// set and storyboards of the configuration, and its entitlements
-  /// (upstream #85-#90).
-  static const iosLinuxPin = '79bda716bf207924efc25bce923bda261dc67837';
+  /// (upstream #85-#90); plugins that have only a podspec, built with
+  /// CocoaPods (`flutter/tools/pod-plugins.py`), and the other files of the
+  /// Runner target's Copy Bundle Resources phase (upstream #193, #226).
+  static const iosLinuxPin = '7ca15300e5e27f6b60cf9b811f9899731edac7b2';
 
   /// Where [iosLinuxPin] is.
   static const iosLinuxRepository =
@@ -88,13 +91,17 @@ d="${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/swiftpm}"
 
   /// The shell script of the `ios_linux_tools` command: exits 1 and prints
   /// the names of the tools omarchy-apple-dev's Flutter scripts need that are
-  /// not installed (`pymobile3` for `~/pymobile3-venv/bin/python`).
+  /// not installed (`pymobile3` for `~/pymobile3-venv/bin/python`, `pod` for
+  /// CocoaPods where `flutter/tools/pod-plugins.py` looks for it).
   static const iosLinuxToolsScript = r'''
 missing=
 for tool in rcodesign llvm-strip llvm-lipo llvm-otool llvm-install-name-tool llvm-ar; do
   command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
 done
 [ -x "$HOME/pymobile3-venv/bin/python" ] || missing="$missing pymobile3"
+command -v pod >/dev/null 2>&1 ||
+  [ -x "$HOME/.local/share/omarchy-apple-dev/cocoapods/bin/pod" ] ||
+  missing="$missing pod"
 [ -z "$missing" ] && exit 0
 echo $missing
 exit 1
@@ -109,6 +116,7 @@ exit 1
     'llvm-install-name-tool': 'llvm-install-name-tool',
     'llvm-ar': 'llvm-ar',
     'pymobile3': '~/pymobile3-venv/bin/python',
+    'pod': 'pod',
   };
 
   /// The shell script of the `android_sdk` command: exits 0 if a folder that
@@ -364,7 +372,7 @@ exit 1
     final commit = byId['ios_linux_commit'];
     final checkout = _problem(commit, 'git');
     final at = commit?.stdout.trim() ?? '';
-    final tools = _iosLinuxToolsProblem(byId['ios_linux_tools']);
+    final (tools, noPod) = _iosLinuxToolsProblem(byId['ios_linux_tools']);
     return [
       if (checkout != null)
         (
@@ -388,22 +396,39 @@ exit 1
               'runner runs as',
         ),
       if (tools != null) (tools, setup),
+      if (noPod)
+        (
+          'no CocoaPods (pod): omarchy-apple-dev builds the plugins that have '
+              'only a podspec with it',
+          'run install-toolchain.sh --cocoapods in $quoted',
+        ),
     ];
   }
 
-  /// Why the tools of omarchy-apple-dev's Flutter scripts do not count, or
-  /// `null` when they count.
-  static String? _iosLinuxToolsProblem(ProbeResult? result) {
-    if (result?.succeeded ?? false) return null;
+  /// Why the tools of omarchy-apple-dev's Flutter scripts but CocoaPods do
+  /// not count, or `null` when they count, and whether CocoaPods is missing.
+  static (String?, bool) _iosLinuxToolsProblem(ProbeResult? result) {
+    if (result?.succeeded ?? false) return (null, false);
     final names = result?.status == ProbeStatus.exited && result!.exitCode == 1
-        ? result.stdout.split(RegExp(r'\s+')).where(_iosLinuxTools.containsKey)
+        ? result.stdout
+              .split(RegExp(r'\s+'))
+              .where(_iosLinuxTools.containsKey)
+              .toList()
         : const <String>[];
     if (names.isEmpty) {
-      return 'the Linux iOS tools could not be checked '
-          '(${_problem(result, 'sh')})';
+      return (
+        'the Linux iOS tools could not be checked '
+            '(${_problem(result, 'sh')})',
+        false,
+      );
     }
-    return 'no ${names.map((name) => _iosLinuxTools[name]).join(', ')}: '
-        'omarchy-apple-dev needs ${names.length == 1 ? 'it' : 'them'}';
+    final noPod = names.remove('pod');
+    if (names.isEmpty) return (null, noPod);
+    return (
+      'no ${names.map((name) => _iosLinuxTools[name]).join(', ')}: '
+          'omarchy-apple-dev needs ${names.length == 1 ? 'it' : 'them'}',
+      noPod,
+    );
   }
 
   /// [path] as one word of a shell command: as it is when it is plain, else

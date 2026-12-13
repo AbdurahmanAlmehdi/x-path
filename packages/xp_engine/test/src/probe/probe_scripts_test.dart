@@ -192,8 +192,32 @@ void main() {
       expect(result.exitCode, 1);
       expect(
         (result.stdout as String).trim(),
-        'llvm-lipo llvm-otool llvm-install-name-tool llvm-ar pymobile3',
+        'llvm-lipo llvm-otool llvm-install-name-tool llvm-ar pymobile3 pod',
       );
+    });
+
+    test('finds CocoaPods where omarchy-apple-dev installs it', () {
+      final bin = dir('bin');
+      for (final name in [
+        'rcodesign',
+        'llvm-strip',
+        'llvm-lipo',
+        'llvm-otool',
+        'llvm-install-name-tool',
+        'llvm-ar',
+      ]) {
+        tool(bin, name);
+      }
+      tool(dir('home/pymobile3-venv/bin'), 'python');
+      tool(dir('home/.local/share/omarchy-apple-dev/cocoapods/bin'), 'pod');
+
+      final result = run(RunnerProbe.iosLinuxToolsScript, {
+        'PATH': bin.path,
+        'HOME': '${root.path}/home',
+      });
+
+      expect(result.exitCode, 0);
+      expect(result.stdout, isEmpty);
     });
 
     test('passes when all of them are there', () {
@@ -205,6 +229,7 @@ void main() {
         'llvm-otool',
         'llvm-install-name-tool',
         'llvm-ar',
+        'pod',
       ]) {
         tool(bin, name);
       }

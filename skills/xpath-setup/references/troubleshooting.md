@@ -102,7 +102,8 @@ launchd's short `PATH` (`~/.shorebird/bin`, `~/.pub-cache/bin`, `~/fvm/default/b
   the `git -C <dir> checkout <commit>` that fixes it.
 - **omarchy-apple-dev** (`ios-linux`, Linux only): `xp runner doctor` lists each missing piece with
   its fix: the checkout at the pinned commit, Swift, the darwin SDK bundle, rcodesign, the LLVM
-  tools and the pymobile3 python. The first iOS job of a Flutter version runs `flutter/setup.sh`
+  tools, CocoaPods and the pymobile3 python (`./install-toolchain.sh --cocoapods` in the checkout
+  adds CocoaPods alone). The first iOS job of a Flutter version runs `flutter/setup.sh`
   (about 7 GB, a few minutes) in `toolchains/flutter-ios-linux/<version>` of the runner.
 
 ## Runners
