@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Job } from '@/api/client'
 import { openApp } from '@/testing/app'
 import { type Answer, errorBody, meOf, stubEngine } from '@/testing/fetch'
-import { jobOf } from '@/testing/fixtures'
+import { artifactOf, jobOf } from '@/testing/fixtures'
 import { FakeSocket, openEventFeed, stubSockets } from '@/testing/sockets'
 
 const line = (seq: number, stream = 'stdout') => ({
@@ -38,6 +38,7 @@ describe('JobView', () => {
       'GET /jobs/job_2': { status: 200, body: jobOf(job) },
       'POST /jobs/job_2/cancel': { status: 200, body: jobOf({ state: 'cancelled' }) },
       'POST /jobs/job_2/resume': { status: 202, body: jobOf({ state: 'queued' }) },
+      'GET /jobs/job_2/artifacts': { status: 200, body: { artifacts: [] } },
       ...routes,
     })
   }
@@ -161,5 +162,44 @@ describe('JobView', () => {
 
     expect(app.find('a[href="/projects/prj_1/tests?job=job_2"]').text()).toBe('Test results')
     expect(app.find('main a[href="/approvals"]').text()).toBe('Review the approval')
+  })
+
+  it('lists the files the job stored, to download and pin', async () => {
+    const seen = engine({}, {
+      'GET /jobs/job_2/artifacts': { status: 200, body: { artifacts: [artifactOf()] } },
+      'POST /artifacts/art_1/pin': { status: 200, body: artifactOf({ pinned: true }) },
+    })
+    ;({ app } = await openApp('/jobs/job_2'))
+    await flushPromises()
+
+    const row = app.find('[data-artifact="art_1"]')
+    expect(row.text()).toContain('dev-1.2.0+8.apk')
+    expect(row.text()).toContain('apk')
+    expect(row.text()).toContain('42.0 MB')
+    const download = row.find('a.button')
+    expect(download.attributes('href')).toBe('/api/v1/artifacts/art_1/download')
+    expect(download.attributes('download')).toBe('dev-1.2.0+8.apk')
+
+    await row.find('button').trigger('click')
+    await flushPromises()
+
+    expect(seen.at(-1)).toMatchObject({ method: 'POST', path: '/artifacts/art_1/pin' })
+    expect(app.find('[data-artifact="art_1"]').text()).toContain('pinned')
+    expect(app.find('[data-artifact="art_1"] button').text()).toBe('Unpin')
+  })
+
+  it('says when the job stored nothing, and shows a viewer no pin', async () => {
+    engine({}, {}, 'viewer')
+    ;({ app } = await openApp('/jobs/job_2'))
+    await flushPromises()
+    expect(app.find('[data-testid="artifacts"]').text()).toContain('This job stored no file.')
+    app.unmount()
+
+    setActivePinia(createPinia())
+    engine({}, { 'GET /jobs/job_2/artifacts': { status: 200, body: { artifacts: [artifactOf()] } } }, 'viewer')
+    ;({ app } = await openApp('/jobs/job_2'))
+    await flushPromises()
+    expect(app.find('[data-artifact="art_1"] a.button').exists()).toBe(true)
+    expect(app.find('[data-artifact="art_1"] button').exists()).toBe(false)
   })
 })

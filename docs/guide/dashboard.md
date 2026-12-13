@@ -1,7 +1,8 @@
 # The web dashboard
 
-The engine serves a web dashboard on its own address: the projects, the runs, dispatching a
-workflow and the live log of a job, in any browser. It is how a team on a Linux engine gets a GUI,
+The engine serves a web dashboard on its own address: a setup checklist, the projects and their
+settings, the runs, dispatching a workflow, the live log of a job and its artifacts, approvals,
+releases, runners and the engine's health, in any browser. It is how a team on a Linux engine gets a GUI,
 and how people other than the owner use XPath. Every page shows only what your role allows, and
 the engine checks every request again.
 
@@ -67,12 +68,47 @@ Each person has one role. A role includes everything the roles before it may do.
 | Role | May |
 |---|---|
 | `viewer` | See every project, run, job, log, release and approval. Never a secret's value. |
-| `developer` | Dispatch workflows, run again, cancel and resume jobs, add, update and scan projects, edit workflows, pin artifacts, and ask for the gated release actions (a new build, a merge, a rollout change, a patch move), whose approval needs a releaser. |
+| `developer` | Dispatch workflows, run again, cancel and resume jobs, add, update and scan projects (base branch, store ids, iOS builds on Linux), edit workflows, pin artifacts, and ask for the gated release actions (a new build, a merge, a rollout change, a patch move), whose approval needs a releaser. |
 | `releaser` | Approve or deny gates, abandon a release, set its notes, store texts and store status, and turn a gate on. |
 | `admin` | Manage people, sign-in codes and everyone's tokens, credentials, runners, storage, the GitHub token and the public URL; remove projects, and turn a gate off. |
 
 A viewer sees no Dispatch button and no Cancel or Run again. A role change applies to the next
 request; a person who is removed, or whose sign-in is revoked, is signed out at once, in every tab.
+
+## The home page
+
+The home page is where a new engine starts:
+
+- **Get to a first build**, the setup checklist the Mac app has too: connect GitHub, add a project,
+  add its credentials, set its store ids, find a machine for the builds (shown only when no runner
+  can run a dev build) and run a first build. Each step that is not done has the button that does
+  it, and the first one leads. It follows the engine's first project, and hides once every step is
+  done or the project has a release.
+- **Waiting for approval**: the gates that wait, each linked to its review.
+- **Recent runs** of every project.
+- **Engine health**: what the engine finds on its own machine (`GET /doctor`, the checks of
+  `xp doctor`): its runner's tools, its secrets, its GitHub token, credentials refused at their
+  last check and SSH to other git hosts, each missing one with its fix. **Check again** runs them
+  again.
+
+## Project settings
+
+A project's **Settings** (from its page) has:
+
+- **Repository**: the git host and remote, and the **base branch** releases start from.
+- **Store ids** of each flavor: the Firebase Android and iOS app ids and the App Store Connect app
+  id. The built-in workflows upload to them when a dispatch names none, so a `dev-build` after
+  saving uploads to Firebase with no input. An empty id removes it. The scan fills in the Firebase
+  ids the app's files name; your edits are kept apart from the scan, so a rescan never undoes them.
+- **iOS builds on Linux**: whether Linux runners may build each iOS app (ADR 0014), with the
+  reasons the project gives against it. Off sends every iOS job of the app to a Mac.
+- **Gates**: the actions that wait for an approval. A releaser may turn a gate on; turning one off
+  takes an admin and a confirmation, and lets the jobs that wait at it go on.
+- **Remove the project** (admins): the engine forgets it, its workflows and runs; the repository,
+  the stores and the credentials are not touched. A project with releases or jobs cannot be
+  removed.
+
+Changing the base branch, store ids and iOS-on-Linux switch takes a developer.
 
 ## Dispatch and follow a run
 
@@ -87,6 +123,10 @@ request; a person who is removed, or whose sign-in is revoked, is signed out at 
 4. Pick a job to see its steps and its log. The log follows the job live; scroll up to read and it
    stops following, **Follow** goes back to the end. The text can be selected and copied. If the
    connection drops, the log carries on from the last line it showed, without repeating a line.
+5. **Artifacts** on the job's page lists the files it stored (the APK, AAB or IPA and the
+   manifest) with their size and SHA-256. **Download** saves one; the engine sends its SHA-256
+   in `X-Content-SHA256` to check it by. **Pin** (developers and up) keeps it when the engine frees
+   up space.
 
 **Runs** lists the runs of every project, newest first. The project, workflow and state filters
 are in the address, so a filtered list can be bookmarked or shared.
@@ -105,6 +145,15 @@ an older one again as the newest, and, for a workflow of your own, **Rename…**
 keeps its versions and runs and is no longer offered to dispatch) and **Delete…** (a workflow that
 ran cannot be deleted; archive it instead). Viewers read workflows, compare versions and export;
 changing them takes a developer.
+
+## Pair a runner
+
+**Runners**, **Pair runner…** (admins) makes a pairing token for a name. It works once, for 15
+minutes, and is shown only in the dialog. The dialog has the commands for a **Linux** box (the
+install script with `--runner --with-android`), a **Mac** (the install script) and **Docker** (the
+runner image, with a volume that keeps its pairing): install, `xp runner pair` with the engine's
+runner URL and the token, `xp runner install-service` to keep it running, and `xp runner doctor`
+to see what it offers. Each has a copy button. [Runners](runners.md) has the details.
 
 ## Approve a gate, follow a release
 

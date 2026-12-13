@@ -24,7 +24,9 @@ has the protocol and the details.
    not set the other. They can be the same `https://` address when runners and browsers reach the
    engine through the same proxy.
 
-2. Make a pairing token on the engine (or with Pair runner in the app):
+2. Make a pairing token on the engine (or with Pair runner in the Mac app or the
+   [web dashboard](dashboard.md#pair-a-runner), whose dialog also shows the install, service and
+   doctor commands for Linux, macOS and Docker):
 
    ```sh
    xp runners pair aws-builder

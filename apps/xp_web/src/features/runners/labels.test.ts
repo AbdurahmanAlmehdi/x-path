@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { runnerOf } from '@/testing/fixtures'
 
-import { pairingCommand, runnerMachine, runnerStatus } from './labels'
+import { pairingCommand, runnerMachine, runnerSetup, runnerStatus } from './labels'
 
 describe('runnerStatus', () => {
   it('says what a runner does, as the Mac app says it', () => {
@@ -47,5 +47,37 @@ describe('pairingCommand', () => {
   it('says when the address only works on the engine machine', () => {
     expect(pairingCommand(token, 'http://localhost:7480').onlyHere).toBe(true)
     expect(pairingCommand(token, 'http://[::1]:7480').onlyHere).toBe(true)
+  })
+})
+
+describe('runnerSetup', () => {
+  const pairing = { text: 'xp runner pair --engine https://xp.example.com --token xpp_fake' }
+
+  it('installs xp with what Android jobs need on Linux, then pairs, keeps it running and checks it', () => {
+    expect(runnerSetup('linux', pairing).map((step) => step.command)).toEqual([
+      'curl -fsSL https://xpath.abdurahman.ly/install | sh -s -- --runner --with-android',
+      'xp runner pair --engine https://xp.example.com --token xpp_fake',
+      'xp runner install-service',
+      'xp runner doctor',
+    ])
+  })
+
+  it('installs xp alone on a Mac', () => {
+    const steps = runnerSetup('macos', pairing)
+    expect(steps[0]).toEqual({ label: 'Install xp', command: 'curl -fsSL https://xpath.abdurahman.ly/install | sh' })
+    expect(steps.map((step) => step.command).slice(1)).toEqual([
+      pairing.text,
+      'xp runner install-service',
+      'xp runner doctor',
+    ])
+  })
+
+  it('runs the runner image with a volume that keeps its pairing', () => {
+    expect(runnerSetup('docker', pairing).map((step) => step.command)).toEqual([
+      'docker volume create xpath-runner',
+      'docker run --rm -it -v xpath-runner:/data ghcr.io/abdurahmanalmehdi/xpath-runner runner pair --engine https://xp.example.com --token xpp_fake',
+      'docker run --rm -v xpath-runner:/data ghcr.io/abdurahmanalmehdi/xpath-runner runner doctor',
+      'docker run -d --name xpath-runner --restart on-failure -v xpath-runner:/data ghcr.io/abdurahmanalmehdi/xpath-runner',
+    ])
   })
 })

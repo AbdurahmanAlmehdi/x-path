@@ -75,6 +75,15 @@ export type CreateCredentialRequest = Schemas['CreateCredentialRequest']
 export type ReplaceCredentialRequest = Schemas['ReplaceCredentialRequest']
 export type AssignCredentialResponse = Schemas['AssignCredentialResponse']
 export type Finding = Schemas['Finding']
+export type FlavorProfile = Schemas['FlavorProfile']
+export type ProfileEdits = Schemas['ProfileEdits']
+export type AppEdit = Schemas['AppEdit']
+export type FlavorEdit = Schemas['FlavorEdit']
+export type ProjectGates = Schemas['ProjectGates']
+export type Artifact = Schemas['Artifact']
+export type ArtifactKind = Schemas['ArtifactKind']
+export type EngineCheck = Schemas['EngineCheck']
+export type StatusResponse = Schemas['StatusResponse']
 
 type Listener = () => void
 

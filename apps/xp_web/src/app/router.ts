@@ -47,7 +47,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
           {
             path: '',
             name: 'home',
-            component: () => import('./HomeView.vue'),
+            component: () => import('@/features/home/views/HomeView.vue'),
           },
           {
             path: 'projects',
@@ -63,6 +63,11 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
             path: 'projects/:id',
             name: 'project',
             component: () => import('@/features/projects/views/ProjectView.vue'),
+          },
+          {
+            path: 'projects/:id/settings',
+            name: 'project-settings',
+            component: () => import('@/features/projects/views/ProjectSettingsView.vue'),
           },
           {
             path: 'projects/:id/runs',

@@ -1,8 +1,9 @@
 # Quickstart
 
-From nothing to a green build in a few minutes. Pick the Mac app, or the command line on a Mac,
-Linux or Docker; both end with a project and a run of the built-in `test` workflow. The command-line
-path is also a script, `tool/e2e/quickstart_cli.sh`, so this page cannot drift from what works.
+From nothing to a green build in a few minutes. Pick the Mac app, the browser, or the command line
+on a Mac, Linux or Docker; each ends with a project and a run of the built-in `test` workflow. The
+command-line path is also a script, `tool/e2e/quickstart_cli.sh`, so this page cannot drift from
+what works.
 
 ## With the Mac app
 
@@ -24,6 +25,41 @@ path is also a script, `tool/e2e/quickstart_cli.sh`, so this page cannot drift f
 
 The checklist then walks you through credentials, store ids and runners. [Try it
 locally](try-it-locally.md) is the same path in more detail.
+
+## With the browser
+
+For an engine on Linux or in Docker, with no Mac app. You need a shell on the engine machine once,
+to get the first sign-in code; everything after that happens in the [web dashboard](dashboard.md).
+
+1. Start the engine: `install.sh` on Linux ([Install](install.md)), or the Docker image (below).
+2. On the engine machine, get a sign-in code for its first admin, `Owner`:
+
+   ```sh
+   xpd person code Owner          # in Docker: docker exec xpath xpd person code Owner
+   ```
+
+3. Open `http://127.0.0.1:7480` on the engine machine (or through an SSH tunnel or the engine's
+   HTTPS public URL: [Open the dashboard from another machine](dashboard.md#open-the-dashboard-from-another-machine))
+   and enter the code.
+4. The home page has a setup checklist, **Get to a first build**. Each step has the button that does
+   it:
+   - **Connect GitHub** opens Settings for the GitHub token (skip it for a project on another git
+     host).
+   - **Add a project** takes a git URL or a folder on the engine machine.
+   - **Find a machine for the builds** shows when no runner can build yet, for example on an engine
+     without Flutter or the Android SDK. **Runners**, **Pair runner…** makes a pairing token and
+     shows the commands for a Linux box, a Mac or the runner image in Docker: install `xp`, pair,
+     `xp runner install-service`, `xp runner doctor`. Run them on the runner machine.
+   - **Add credentials** and **Set the store ids** lead to Credentials and the project's
+     settings.
+   - **Run a first build** offers **Try an unsigned build** (`smoke-build`) and **Dispatch…**.
+5. On the project page, **Dispatch…**, pick `test`, and **Dispatch**. The run page follows the
+   jobs live; open a job for its steps, its log and the files it stored. `test` runs on the engine
+   itself, which needs Flutter for it; on an engine without Flutter (the Docker image), **Try an
+   unsigned build** builds on the paired runner instead.
+
+The home page also shows what waits for an approval, the newest runs, and the engine's health
+(what `xp doctor` checks, from the engine itself).
 
 ## With the command line
 
