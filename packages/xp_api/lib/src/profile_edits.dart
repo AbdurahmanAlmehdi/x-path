@@ -3,6 +3,7 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:xp_api/src/project_profile.dart';
 
 part 'profile_edits.g.dart';
 
@@ -21,6 +22,7 @@ class FlavorEdit extends Equatable {
     this.versionFiles,
     this.firebaseAppId,
     this.appleAppId,
+    this.appStoreRelease,
   });
 
   /// Reads a flavor edit from its JSON form.
@@ -55,6 +57,10 @@ class FlavorEdit extends Equatable {
   /// The App Store Connect app id. Empty removes it.
   final String? appleAppId;
 
+  /// How an App Store version goes live once approved: `manual`,
+  /// `automatic` or `phased` ([AppStoreRelease]). Empty removes it.
+  final String? appStoreRelease;
+
   /// This edit with [newer] on top: where [newer] sets a field it wins, and
   /// the Firebase app ids of the platforms it names.
   FlavorEdit merge(FlavorEdit newer) => FlavorEdit(
@@ -69,6 +75,7 @@ class FlavorEdit extends Equatable {
         ? null
         : {...?firebaseAppId, ...?newer.firebaseAppId},
     appleAppId: newer.appleAppId ?? appleAppId,
+    appStoreRelease: newer.appStoreRelease ?? appStoreRelease,
   );
 
   /// The JSON form.
@@ -85,6 +92,7 @@ class FlavorEdit extends Equatable {
     versionFiles,
     firebaseAppId,
     appleAppId,
+    appStoreRelease,
   ];
 }
 

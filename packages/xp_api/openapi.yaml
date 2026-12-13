@@ -3897,6 +3897,14 @@ components:
           description: |
             The App Store Connect app id of the flavor. The built-in
             workflows upload iOS builds to it when no input gives one.
+        appStoreRelease:
+          type: string
+          enum: [manual, automatic, phased]
+          description: |
+            How an App Store version of the flavor goes live once Apple
+            approves it: manual (waits for a release), automatic (everyone at
+            once) or phased (Apple's 7-day phased release). Absent: XPath
+            leaves the version as App Store Connect has it.
         iosLinuxLimits:
           type: array
           description: >-
@@ -4148,6 +4156,12 @@ components:
           type: string
           description: The App Store Connect app id. Empty removes it.
           pattern: "^[0-9]*$"
+        appStoreRelease:
+          type: string
+          enum: ["", manual, automatic, phased]
+          description: |
+            How an App Store version goes live once approved. Empty removes
+            it.
     AppEdit:
       type: object
       required: [path]

@@ -387,6 +387,211 @@ class HttpAppStoreConnect implements AppStoreConnect {
     ),
   );
 
+  @override
+  Future<AscAppStoreVersion> createVersion(
+    String appId,
+    String versionString,
+  ) async => _version(
+    _one(
+      await _send(
+        'POST',
+        _url('/v1/appStoreVersions'),
+        body: {
+          'data': {
+            'type': 'appStoreVersions',
+            'attributes': {'platform': 'IOS', 'versionString': versionString},
+            'relationships': {'app': _link('apps', appId)},
+          },
+        },
+      ),
+    ),
+  );
+
+  @override
+  Future<AscAppStoreVersion> setReleaseType(
+    String versionId,
+    AscReleaseType releaseType,
+  ) async => _version(
+    _one(
+      await _send(
+        'PATCH',
+        _url('/v1/appStoreVersions/$versionId'),
+        body: {
+          'data': {
+            'type': 'appStoreVersions',
+            'id': versionId,
+            'attributes': {'releaseType': releaseType.wire},
+          },
+        },
+      ),
+    ),
+  );
+
+  @override
+  Future<String?> versionBuild(String versionId) async {
+    final document = await _send(
+      'GET',
+      _url('/v1/appStoreVersions/$versionId/relationships/build'),
+    );
+    return _optional(_object(document['data']), 'id');
+  }
+
+  @override
+  Future<void> selectBuild(String versionId, String buildId) async {
+    await _send(
+      'PATCH',
+      _url('/v1/appStoreVersions/$versionId/relationships/build'),
+      body: _link('builds', buildId),
+    );
+  }
+
+  @override
+  Future<void> setWhatsNew(String versionId, String locale, String text) =>
+      _setLocalized(
+        list: '/v1/appStoreVersions/$versionId/appStoreVersionLocalizations',
+        type: 'appStoreVersionLocalizations',
+        parent: ('appStoreVersion', _link('appStoreVersions', versionId)),
+        locale: locale,
+        attributes: {'whatsNew': text},
+      );
+
+  @override
+  Future<AscPhasedRelease> createPhasedRelease(String versionId) async =>
+      _phased(
+        _one(
+          await _send(
+            'POST',
+            _url('/v1/appStoreVersionPhasedReleases'),
+            body: {
+              'data': {
+                'type': 'appStoreVersionPhasedReleases',
+                'attributes': {
+                  'phasedReleaseState': PhasedReleaseState.inactive.wire,
+                },
+                'relationships': {
+                  'appStoreVersion': _link('appStoreVersions', versionId),
+                },
+              },
+            },
+          ),
+        ),
+      );
+
+  @override
+  Future<void> deletePhasedRelease(String id) async {
+    await _send('DELETE', _url('/v1/appStoreVersionPhasedReleases/$id'));
+  }
+
+  @override
+  Future<List<AscBetaGroup>> betaGroups(String appId) async {
+    final documents = await _list('/v1/apps/$appId/betaGroups', const {});
+    return [
+      for (final resource in documents.data)
+        AscBetaGroup(
+          id: _string(resource, 'id'),
+          name: _string(_attributes(resource), 'name'),
+          isInternal: _attributes(resource)['isInternalGroup'] == true,
+        ),
+    ];
+  }
+
+  @override
+  Future<Set<String>> betaGroupBuilds(String groupId) async {
+    final documents = await _list(
+      '/v1/betaGroups/$groupId/relationships/builds',
+      const {},
+    );
+    return {for (final resource in documents.data) _string(resource, 'id')};
+  }
+
+  @override
+  Future<void> addBuildToBetaGroup(String groupId, String buildId) async {
+    await _send(
+      'POST',
+      _url('/v1/betaGroups/$groupId/relationships/builds'),
+      body: {
+        'data': [
+          {'type': 'builds', 'id': buildId},
+        ],
+      },
+    );
+  }
+
+  @override
+  Future<AscBetaReviewSubmission?> betaReview(String buildId) async {
+    final document = await _send(
+      'GET',
+      _url('/v1/builds/$buildId/betaAppReviewSubmission'),
+    );
+    final data = document['data'];
+    return data is Map<String, dynamic> ? _betaReview(data) : null;
+  }
+
+  @override
+  Future<AscBetaReviewSubmission> submitForBetaReview(String buildId) async =>
+      _betaReview(
+        _one(
+          await _send(
+            'POST',
+            _url('/v1/betaAppReviewSubmissions'),
+            body: {
+              'data': {
+                'type': 'betaAppReviewSubmissions',
+                'relationships': {'build': _link('builds', buildId)},
+              },
+            },
+          ),
+        ),
+      );
+
+  @override
+  Future<void> setWhatToTest(String buildId, String locale, String text) =>
+      _setLocalized(
+        list: '/v1/builds/$buildId/betaBuildLocalizations',
+        type: 'betaBuildLocalizations',
+        parent: ('build', _link('builds', buildId)),
+        locale: locale,
+        attributes: {'whatsNew': text},
+      );
+
+  /// Sets [attributes] on the localization in [locale] of the list [list],
+  /// or creates it under [parent] when there is none in that locale.
+  Future<void> _setLocalized({
+    required String list,
+    required String type,
+    required (String, Map<String, Object?>) parent,
+    required String locale,
+    required Map<String, Object?> attributes,
+  }) async {
+    final documents = await _list(list, const {});
+    final existing = documents.data
+        .where((resource) => _attributes(resource)['locale'] == locale)
+        .firstOrNull;
+    if (existing != null) {
+      final id = _string(existing, 'id');
+      await _send(
+        'PATCH',
+        _url('/v1/$type/$id'),
+        body: {
+          'data': {'type': type, 'id': id, 'attributes': attributes},
+        },
+      );
+      return;
+    }
+    final (relationship, link) = parent;
+    await _send(
+      'POST',
+      _url('/v1/$type'),
+      body: {
+        'data': {
+          'type': type,
+          'attributes': {'locale': locale, ...attributes},
+          'relationships': {relationship: link},
+        },
+      },
+    );
+  }
+
   Uri _url(String path, [Map<String, String>? query]) => _baseUrl.replace(
     path: path,
     queryParameters: query == null || query.isEmpty ? null : query,
@@ -753,6 +958,10 @@ class HttpAppStoreConnect implements AppStoreConnect {
       ),
       uploadedDate: _date(attributes, 'uploadedDate'),
       expired: attributes['expired'] == true,
+      usesNonExemptEncryption: switch (attributes['usesNonExemptEncryption']) {
+        final bool answer => answer,
+        _ => null,
+      },
     );
   }
 
@@ -765,8 +974,19 @@ class HttpAppStoreConnect implements AppStoreConnect {
       platform: _optional(attributes, 'platform') ?? 'IOS',
       state: AppVersionState.fromWire(_optional(attributes, 'appVersionState')),
       createdDate: _date(attributes, 'createdDate'),
+      releaseType: AscReleaseType.fromWire(
+        _optional(attributes, 'releaseType'),
+      ),
     );
   }
+
+  AscBetaReviewSubmission _betaReview(Map<String, dynamic> resource) =>
+      AscBetaReviewSubmission(
+        id: _string(resource, 'id'),
+        state: BetaReviewState.fromWire(
+          _optional(_attributes(resource), 'betaReviewState'),
+        ),
+      );
 
   AscReviewSubmission _submission(Map<String, dynamic> resource) {
     final attributes = _attributes(resource);

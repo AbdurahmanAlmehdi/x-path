@@ -55,6 +55,57 @@ abstract interface class AppStoreConnect {
     PhasedReleaseState state,
   );
 
+  /// Creates the iOS App Store version [versionString] of the app [appId].
+  /// Apple allows one version that is not live yet at a time.
+  Future<AscAppStoreVersion> createVersion(String appId, String versionString);
+
+  /// Sets when the version [versionId] goes live once approved.
+  Future<AscAppStoreVersion> setReleaseType(
+    String versionId,
+    AscReleaseType releaseType,
+  );
+
+  /// The id of the build the version [versionId] holds, or `null` if it has
+  /// none yet.
+  Future<String?> versionBuild(String versionId);
+
+  /// Makes the build [buildId] the one the version [versionId] submits.
+  Future<void> selectBuild(String versionId, String buildId);
+
+  /// Sets the "What's New in This Version" text of the version [versionId]
+  /// in [locale] (`en-US`), creating the localization if the version has
+  /// none in it.
+  Future<void> setWhatsNew(String versionId, String locale, String text);
+
+  /// Gives the version [versionId] a phased release that starts when the
+  /// version goes live.
+  Future<AscPhasedRelease> createPhasedRelease(String versionId);
+
+  /// Deletes the phased release [id], so the version goes to everyone at
+  /// once.
+  Future<void> deletePhasedRelease(String id);
+
+  /// The TestFlight groups of the app [appId].
+  Future<List<AscBetaGroup>> betaGroups(String appId);
+
+  /// The ids of the builds in the TestFlight group [groupId].
+  Future<Set<String>> betaGroupBuilds(String groupId);
+
+  /// Adds the build [buildId] to the TestFlight group [groupId].
+  Future<void> addBuildToBetaGroup(String groupId, String buildId);
+
+  /// Apple's beta review of the build [buildId], or `null` if it was never
+  /// submitted.
+  Future<AscBetaReviewSubmission?> betaReview(String buildId);
+
+  /// Submits the build [buildId] to Apple's beta review, which external
+  /// TestFlight groups wait for.
+  Future<AscBetaReviewSubmission> submitForBetaReview(String buildId);
+
+  /// Sets the "What to Test" text of the build [buildId] in [locale]
+  /// (`en-US`), creating the localization if the build has none in it.
+  Future<void> setWhatToTest(String buildId, String locale, String text);
+
   /// Uploads the IPA [content] ([length] bytes, named [fileName]) as the
   /// build [buildNumber] of the version [version] of the app [appId], through
   /// the build-upload API: it creates the build upload and its file, sends the
@@ -132,6 +183,27 @@ class FakeAppStoreConnect implements AppStoreConnect {
 
   /// The phased release of each version id.
   final phasedReleases = <String, AscPhasedRelease>{};
+
+  /// The build each version id holds.
+  final versionBuilds = <String, String>{};
+
+  /// The version each review submission id holds.
+  final submissionVersions = <String, String>{};
+
+  /// "What's New" of each version, by `<version id> <locale>`.
+  final whatsNew = <String, String>{};
+
+  /// The TestFlight groups of each app id.
+  final betaGroupsOf = <String, List<AscBetaGroup>>{};
+
+  /// The builds in each TestFlight group id.
+  final groupBuilds = <String, Set<String>>{};
+
+  /// The beta review of each build id.
+  final betaReviews = <String, AscBetaReviewSubmission>{};
+
+  /// "What to Test" of each build, by `<build id> <locale>`.
+  final whatToTest = <String, String>{};
 
   /// What [buildUpload] answers, oldest first; the last one is answered
   /// again. With none, every upload is complete.
@@ -227,12 +299,22 @@ class FakeAppStoreConnect implements AppStoreConnect {
       platform: 'IOS',
     );
     submissionsOf.putIfAbsent(appId, () => []).insert(0, submission);
+    submissionVersions[submission.id] = versionId;
     return submission;
   }
 
   @override
   Future<AscReviewSubmission> submitReviewSubmission(String id) async {
     _call('submitReviewSubmission $id');
+    if (submissionVersions[id] case final versionId?) {
+      _replaceVersion(
+        versionId,
+        (version) => _versionWith(
+          version,
+          state: AppVersionState.waitingForReview,
+        ),
+      );
+    }
     return _replace(
       id,
       (submission) => AscReviewSubmission(
@@ -265,6 +347,131 @@ class FakeAppStoreConnect implements AppStoreConnect {
       currentDayNumber: entry.value.currentDayNumber,
     );
   }
+
+  @override
+  Future<AscAppStoreVersion> createVersion(
+    String appId,
+    String versionString,
+  ) async {
+    _call('createVersion $appId $versionString');
+    final version = AscAppStoreVersion(
+      id: 'version-${calls.length}',
+      versionString: versionString,
+      platform: 'IOS',
+      state: AppVersionState.prepareForSubmission,
+      releaseType: AscReleaseType.afterApproval,
+    );
+    versionsOf.putIfAbsent(appId, () => []).insert(0, version);
+    return version;
+  }
+
+  @override
+  Future<AscAppStoreVersion> setReleaseType(
+    String versionId,
+    AscReleaseType releaseType,
+  ) async {
+    _call('setReleaseType $versionId ${releaseType.wire}');
+    return _replaceVersion(
+      versionId,
+      (version) => _versionWith(version, releaseType: releaseType),
+    );
+  }
+
+  @override
+  Future<String?> versionBuild(String versionId) async {
+    _call('versionBuild $versionId');
+    return versionBuilds[versionId];
+  }
+
+  @override
+  Future<void> selectBuild(String versionId, String buildId) async {
+    _call('selectBuild $versionId $buildId');
+    versionBuilds[versionId] = buildId;
+  }
+
+  @override
+  Future<void> setWhatsNew(String versionId, String locale, String text) async {
+    _call('setWhatsNew $versionId $locale');
+    whatsNew['$versionId $locale'] = text;
+  }
+
+  @override
+  Future<AscPhasedRelease> createPhasedRelease(String versionId) async {
+    _call('createPhasedRelease $versionId');
+    return phasedReleases[versionId] = AscPhasedRelease(
+      id: 'phased-${calls.length}',
+      state: PhasedReleaseState.inactive,
+    );
+  }
+
+  @override
+  Future<void> deletePhasedRelease(String id) async {
+    _call('deletePhasedRelease $id');
+    phasedReleases.removeWhere((_, release) => release.id == id);
+  }
+
+  @override
+  Future<List<AscBetaGroup>> betaGroups(String appId) async {
+    _call('betaGroups $appId');
+    return betaGroupsOf[appId] ?? const [];
+  }
+
+  @override
+  Future<Set<String>> betaGroupBuilds(String groupId) async {
+    _call('betaGroupBuilds $groupId');
+    return {...?groupBuilds[groupId]};
+  }
+
+  @override
+  Future<void> addBuildToBetaGroup(String groupId, String buildId) async {
+    _call('addBuildToBetaGroup $groupId $buildId');
+    groupBuilds.putIfAbsent(groupId, () => {}).add(buildId);
+  }
+
+  @override
+  Future<AscBetaReviewSubmission?> betaReview(String buildId) async {
+    _call('betaReview $buildId');
+    return betaReviews[buildId];
+  }
+
+  @override
+  Future<AscBetaReviewSubmission> submitForBetaReview(String buildId) async {
+    _call('submitForBetaReview $buildId');
+    return betaReviews[buildId] = AscBetaReviewSubmission(
+      id: 'beta-review-${calls.length}',
+      state: BetaReviewState.waitingForReview,
+    );
+  }
+
+  @override
+  Future<void> setWhatToTest(String buildId, String locale, String text) async {
+    _call('setWhatToTest $buildId $locale');
+    whatToTest['$buildId $locale'] = text;
+  }
+
+  AscAppStoreVersion _replaceVersion(
+    String id,
+    AscAppStoreVersion Function(AscAppStoreVersion version) change,
+  ) {
+    for (final versions in versionsOf.values) {
+      final index = versions.indexWhere((version) => version.id == id);
+      if (index >= 0) return versions[index] = change(versions[index]);
+    }
+    throw AscNotFoundException('There is no App Store version $id.');
+  }
+
+  static AscAppStoreVersion _versionWith(
+    AscAppStoreVersion version, {
+    AppVersionState? state,
+    AscReleaseType? releaseType,
+  }) => AscAppStoreVersion(
+    id: version.id,
+    versionString: version.versionString,
+    platform: version.platform,
+    state: state ?? version.state,
+    createdDate: version.createdDate,
+    releaseType: releaseType ?? version.releaseType,
+  );
 
   @override
   Future<AscBuildUpload> uploadBuild(

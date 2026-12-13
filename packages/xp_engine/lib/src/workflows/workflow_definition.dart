@@ -45,6 +45,7 @@ final variableFields = <String, Set<String>>{
     'shorebirdAppId',
     'firebaseAppId',
     'appleAppId',
+    'appStoreRelease',
     'credentials',
   },
   'flavor.firebaseAppId': platformNames.toSet(),
