@@ -3,5 +3,5 @@
 /install.sh https://github.com/AbdurahmanAlmehdi/x-path/releases/latest/download/install.sh 302
 # The latest release, where the DMG and the Linux archives are.
 /download https://github.com/AbdurahmanAlmehdi/x-path/releases/latest 302
-# The demo video (demo-video/ renders it). Until it is published, the source and how to render it.
-/demo https://github.com/AbdurahmanAlmehdi/x-path/tree/main/demo-video 302
+# The demo video on YouTube (demo-video/ renders it).
+/demo https://youtu.be/ZDjkVV_oDvE 302

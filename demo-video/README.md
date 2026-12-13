@@ -2,8 +2,8 @@
 
 The one-minute product demo (1920×1080, 30 fps, about 57 seconds), made with
 [Remotion](https://www.remotion.dev). It is not part of any XPath release, and nothing in the
-gate builds it. The rendered video is not in the repository: it is published outside it, and the
-website's `/demo` link points at it (`site/public/_redirects`).
+gate builds it. The rendered video is not in the repository: it is on YouTube, where the website's
+`/demo` link points (`site/public/_redirects`), and attached to the README for GitHub's player.
 
 ```sh
 cd demo-video

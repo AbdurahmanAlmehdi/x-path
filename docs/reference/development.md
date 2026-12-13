@@ -184,7 +184,7 @@ served by Cloudflare Workers static assets (`site/wrangler.jsonc`: the Worker `x
 - **Pages.** `/`, `/vs/codemagic/` and `/docs/`, plus `404.html`, `robots.txt` (search engines and AI crawlers allowed),
   `sitemap.xml` and `llms.txt`. `_redirects` sends `/install` (and `/install.sh`) to `install.sh` of the latest
   release, which is what `curl -fsSL https://xpath.abdurahman.ly/install | sh` downloads, and `/download` to the
-  latest release, and `/demo` to the demo video (`demo-video/`; the rendered video is published outside the
+  latest release, and `/demo` to the demo video (`demo-video/`; the rendered video is on YouTube, outside the
   repository, and this line points at it). `_headers` sets the security headers and the cache time of `assets/`.
 - **Docs.** `/docs/` is the user guide, `docs/guide/*.md`, rendered by `site/build-docs.mjs` (Node, no
   dependencies) into `site/public/docs`, which is not committed. Wrangler runs it before every deploy and preview

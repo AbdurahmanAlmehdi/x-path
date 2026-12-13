@@ -8,6 +8,8 @@ Website and guide: <https://xpath.abdurahman.ly> · [Docs](https://xpath.abdurah
 
 [![A production release running: the Android build on a Linux runner, the iOS build on a Mac. Play the one-minute demo.](site/public/assets/video/demo-poster.webp)](https://xpath.abdurahman.ly/demo)
 
+https://github.com/user-attachments/assets/ab7cdd43-a06a-41d8-b6b6-55e5c4956568
+
 A headless engine, `xpd`, owns projects, secrets, jobs and store status. Five clients talk to it
 over HTTP/JSON (under `/api/v1`) and WebSockets:
 
