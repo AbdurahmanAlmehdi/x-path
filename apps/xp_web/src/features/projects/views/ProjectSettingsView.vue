@@ -9,7 +9,7 @@ import Dialog from '@/ui/Dialog.vue'
 import { useFollowing } from '@/ui/following'
 
 import StoreIdsForm from '../components/StoreIdsForm.vue'
-import { gateActions, type StoreIds, useProjectSettingsStore } from '../stores/projectSettings'
+import { gateActions, useProjectSettingsStore } from '../stores/projectSettings'
 
 const route = useRoute()
 const router = useRouter()
@@ -34,10 +34,6 @@ const turningOff = ref<GateAction | null>(null)
 const removing = ref(false)
 
 const canDevelop = computed(() => session.can('develop'))
-
-async function saveIds(app: AppProfile, flavor: string, ids: StoreIds) {
-  await store.saveStoreIds(app, flavor, ids)
-}
 
 /** A box shows what the engine has: back as it was when the engine refused. */
 async function toggled(box: HTMLInputElement, change: (on: boolean) => Promise<boolean>) {
@@ -136,7 +132,7 @@ const iosApps = computed(() => store.project?.profile.apps.filter((app) => app.h
             :flavor="flavor"
             :editable="canDevelop"
             :busy="store.busy !== null"
-            @save="saveIds(app, flavor.name, $event)"
+            @save="store.saveStoreIds(app, flavor.name, $event)"
           />
         </section>
       </section>
