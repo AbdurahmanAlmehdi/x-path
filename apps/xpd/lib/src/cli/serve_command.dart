@@ -6,6 +6,7 @@ import 'package:xp_adapters/xp_adapters.dart';
 import 'package:xp_api/xp_api.dart' show runnerLeaseSeconds;
 import 'package:xp_engine/xp_engine.dart';
 import 'package:xp_secrets/xp_secrets.dart';
+import 'package:xpd/src/api/body_limits.dart';
 import 'package:xpd/src/api/trusted_proxies.dart';
 import 'package:xpd/src/cli/gh_executable.dart';
 import 'package:xpd/src/cli/runner_log.dart';
@@ -120,6 +121,18 @@ class ServeCommand extends XpdCommand {
             'reads X-Forwarded-For, to tell browsers apart.\n'
             '(defaults to \$$trustedProxyVariable, else none)',
         valueHelp: 'ranges',
+      )
+      ..addOption(
+        'max-body',
+        help: 'The largest request body the API takes, in MiB.',
+        defaultsTo: '${BodyLimits.defaultBody >> 20}',
+        valueHelp: 'MiB',
+      )
+      ..addOption(
+        'max-artifact',
+        help: 'The largest artifact a runner may upload, in MiB.',
+        defaultsTo: '${BodyLimits.defaultArtifact >> 20}',
+        valueHelp: 'MiB',
       );
   }
 
@@ -156,6 +169,15 @@ class ServeCommand extends XpdCommand {
     }
   }
 
+  /// The option [name] in MiB, as bytes.
+  int _mebibytes(String name) {
+    final mebibytes = int.tryParse(argResults!.option(name)!);
+    if (mebibytes == null || mebibytes < 1) {
+      usageException('--$name must be a whole number of MiB, at least 1.');
+    }
+    return mebibytes << 20;
+  }
+
   Future<int> _serve() async {
     final host = argResults!['host'] as String;
     final port = int.tryParse(argResults!['port'] as String);
@@ -189,6 +211,11 @@ class ServeCommand extends XpdCommand {
     } on FormatException catch (error) {
       usageException('--trusted-proxy: ${error.message}');
     }
+
+    final limits = BodyLimits(
+      body: _mebibytes('max-body'),
+      artifact: _mebibytes('max-artifact'),
+    );
 
     final testing = TestEndpoints.fromEnvironment(context.environment);
     if (testing.isActive) {
@@ -675,6 +702,7 @@ class ServeCommand extends XpdCommand {
       final web = webRoot(executable: context.executable);
       final server = await XpdServer.start(
         trustedProxies: trustedProxies,
+        limits: limits,
         tokens: tokenService,
         signIn: SignInCodeService(
           codes: SqliteSignInCodeRepository(database),

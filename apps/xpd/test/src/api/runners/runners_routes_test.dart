@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 import 'package:xp_api/xp_api.dart';
+import 'package:xpd/xpd.dart';
 
 import '../../../helpers/runner_helpers.dart';
 import '../../../helpers/test_engine.dart';
@@ -473,6 +474,31 @@ void main() {
         bytes,
       );
     });
+
+    test(
+      'answers 413 for a file over the limit before storing any of it',
+      () async {
+        await client.close();
+        client = await RunnerClient.start(
+          limits: const BodyLimits(artifact: 4),
+        );
+        final stream = await client.online();
+        addTearDown(stream.close);
+        final offer = await client.lease(stream);
+
+        final response = await client.upload(
+          offer.jobId,
+          'dev-1.0.0+7.apk',
+          bytes,
+          leaseId: offer.leaseId,
+        );
+
+        expect(response.statusCode, 413);
+        expect(errorCode(response), 'payload_too_large');
+        expect(response.json.toString(), contains('4 bytes'));
+        expect(client.engine.artifactStore.files, isEmpty);
+      },
+    );
 
     test('rejects a file whose digest is not the declared one', () async {
       final stream = await client.online();

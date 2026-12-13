@@ -38,6 +38,7 @@ const _$ApiErrorCodeEnumMap = {
   ApiErrorCode.credentialRejected: 'credential_rejected',
   ApiErrorCode.workflowInvalid: 'workflow_invalid',
   ApiErrorCode.sshUrlRequired: 'ssh_url_required',
+  ApiErrorCode.payloadTooLarge: 'payload_too_large',
   ApiErrorCode.upgradeRequired: 'upgrade_required',
   ApiErrorCode.rateLimited: 'rate_limited',
   ApiErrorCode.internal: 'internal',

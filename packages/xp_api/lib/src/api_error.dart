@@ -81,6 +81,11 @@ enum ApiErrorCode {
   @JsonValue('ssh_url_required')
   sshUrlRequired(422),
 
+  /// The body is larger than the engine takes on this route: a JSON body
+  /// over `--max-body`, or an artifact over `--max-artifact`.
+  @JsonValue('payload_too_large')
+  payloadTooLarge(413),
+
   /// The route only speaks WebSocket.
   @JsonValue('upgrade_required')
   upgradeRequired(426),

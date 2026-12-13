@@ -3336,6 +3336,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalError"
 components:
@@ -3459,6 +3461,15 @@ components:
       schema:
         $ref: "#/components/schemas/CredentialKind"
   responses:
+    PayloadTooLarge:
+      description: |
+        The body is larger than the engine takes: any request body over
+        `xpd serve --max-body` (1 MiB by default), or an artifact over
+        `--max-artifact` (4 GiB by default). Nothing of it was kept.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
     SshUrlRequired:
       description: |
         The origin is an HTTPS URL on a host other than GitHub, which XPath
@@ -3604,6 +3615,7 @@ components:
         - credential_rejected
         - workflow_invalid
         - ssh_url_required
+        - payload_too_large
         - upgrade_required
         - rate_limited
         - internal

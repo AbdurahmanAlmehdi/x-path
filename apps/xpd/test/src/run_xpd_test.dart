@@ -861,6 +861,29 @@ void main() {
       );
     });
 
+    test('rejects a limit that is not a whole number of MiB', () async {
+      for (final (option, value) in [
+        ('--max-body', '0'),
+        ('--max-artifact', 'lots'),
+      ]) {
+        final code = await run([
+          'serve',
+          '--port',
+          '0',
+          option,
+          value,
+          '--data-dir',
+          dataDir,
+        ]);
+
+        expect(code, 64, reason: option);
+        expect(
+          err.toString(),
+          contains('$option must be a whole number of MiB, at least 1.'),
+        );
+      }
+    });
+
     test('warns when it is a test engine', () async {
       final exit = run(
         ['serve', '--port', '0', '--data-dir', dataDir],

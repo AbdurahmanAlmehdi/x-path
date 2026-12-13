@@ -6,6 +6,7 @@ import 'package:xp_engine/xp_engine.dart';
 import 'package:xpd/src/api/allowed_origins.dart';
 import 'package:xpd/src/api/api_handler.dart';
 import 'package:xpd/src/api/api_router.dart';
+import 'package:xpd/src/api/body_limits.dart';
 import 'package:xpd/src/api/events_route.dart';
 import 'package:xpd/src/api/jobs/job_logs_route.dart';
 import 'package:xpd/src/api/runners/runner_connect_route.dart';
@@ -65,6 +66,7 @@ class XpdServer {
     int port = 0,
     String? webDirectory,
     TrustedProxies trustedProxies = TrustedProxies.none,
+    BodyLimits limits = const BodyLimits(),
     Duration socketSweep = const Duration(seconds: 60),
     void Function(Object error, StackTrace stackTrace)? onError,
     void Function(String address, String why)? onRunnerRefused,
@@ -118,6 +120,7 @@ class XpdServer {
       secrets: secrets,
       engineVersion: engineVersion,
       trustedProxies: trustedProxies,
+      limits: limits,
       site: WebAssets(directory: webDirectory, publicUrl: publicUrl).call,
       onError: onError,
       onRunnerRefused: onRunnerRefused,
