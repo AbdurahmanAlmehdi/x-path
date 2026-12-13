@@ -153,14 +153,15 @@ export PATH="$PWD/.fvm/flutter_sdk/bin:$HOME/.pub-cache/bin:$PATH"
 
 #### Phase A1: Secrets and internet-exposure fixes (S)
 
-- **Status:** Not started
+- **Status:** In progress
 - **Scope:**
   - A `command` step may name only secrets of credentials assigned to the job's project and flavor (and their
     passwords); `github.token` and other projects' credentials are refused when the run is planned, with a clear
     message. The built-in planners keep working (`step_planners.dart:1153-1160`).
-  - A trusted proxy setting (`xpd settings trusted-proxy <address range>`): when the peer is that proxy, the sign-in
-    limiter keys on the first `X-Forwarded-For` address; a per-code attempt counter stops one code being guessed
-    from many addresses.
+  - A trusted proxy option (`xpd serve --trusted-proxy <ranges>` or `XPATH_TRUSTED_PROXY`): when the peer is that
+    proxy, the sign-in limiter keys on the rightmost `X-Forwarded-For` address that is not a proxy (ADR 0020). It is
+    a serve option, not a setting, because it describes how the engine is deployed. No per-code counter: a code has
+    80 random bits, and the global limit already keeps guessing from many addresses slow.
   - A maximum JSON body (1 MiB default, configurable) in `readJsonBody`, `413` above it; a maximum artifact upload
     (4 GiB default, configurable) checked against `Content-Length` before reading.
   - SECURITY.md scope names the web dashboard.
@@ -245,10 +246,10 @@ export PATH="$PWD/.fvm/flutter_sdk/bin:$HOME/.pub-cache/bin:$PATH"
     engine stores the run and judges it against the baseline (D-21 keeps the judgement on the engine). Update
     `RemoteStepPolicy`, the runner agent, and ADR 0010's note on `test`.
   - Built-in workflows get new versions where a job mixes engine-only and project-code steps.
-  - ADR 0020: hosted mode and what an engine may run.
+  - ADR 0021: hosted mode and what an engine may run.
 - **Files touched:** `packages/xp_engine/lib/src/{scheduler,runners,steps,dispatch,testing}/**`,
   `apps/xpd/lib/src/cli/serve_command.dart`, `apps/xp/lib/src/runner/**`, `packages/xp_api/lib/src/**` (lease
-  frames), `docs/adr/0020-hosted-mode.md`, `docs/reference/{runners,workflows}.md`, tests and
+  frames), `docs/adr/0021-hosted-mode.md`, `docs/reference/{runners,workflows}.md`, tests and
   `tool/e2e/runner_loss_e2e.sh`.
 - **Acceptance criteria:**
   - With `--hosted --slots 0` and no runner, `dev-build`'s `check` and `upload` jobs run on the engine and its
@@ -285,11 +286,11 @@ export PATH="$PWD/.fvm/flutter_sdk/bin:$HOME/.pub-cache/bin:$PATH"
   - `read_only` refuses dispatch, pairing and new credentials with `402`; `suspended` refuses everything but
     `/control/*` and `/health`.
   - The dashboard shows a banner for `read_only` and for a limit reached; the People page is read-only in hosted mode.
-  - ADR 0021: the control API, and people owned by the operator in hosted mode (amends ADR 0017).
+  - ADR 0022: the control API, and people owned by the operator in hosted mode (amends ADR 0017).
 - **Files touched:** `packages/xp_adapters/lib/src/sqlite/migrations.dart` and `snapshots/v27.sql`,
   `packages/xp_engine/lib/src/{access,people,tokens,scheduler,artifacts,runners,projects}/**`,
   `apps/xpd/lib/src/api/control/**` (new), `apps/xpd/lib/src/api/api_handler.dart`, `packages/xp_api/openapi.yaml`,
-  `apps/xp_web/src/features/people/**`, `docs/adr/0021-control-api.md`.
+  `apps/xp_web/src/features/people/**`, `docs/adr/0022-control-api.md`.
 - **Acceptance criteria:** contract tests for every control route; a limit test per resource; a `read_only` engine
   still serves the dashboard and logs.
 
@@ -345,7 +346,8 @@ export PATH="$PWD/.fvm/flutter_sdk/bin:$HOME/.pub-cache/bin:$PATH"
 
 ## Documentation Plan
 
-- ADR 0020 (hosted mode) and ADR 0021 (the control API, amending ADR 0017).
+- ADR 0020 (a trusted proxy for the sign-in limiter, Phase A1), ADR 0021 (hosted mode) and ADR 0022 (the
+  control API, amending ADR 0017).
 - `docs/guide`: a browser quickstart, runners from the dashboard, backup and restore, the `--hosted` flag.
 - `docs/reference/engine.md`: hosted mode, metrics, readiness, logs.
 

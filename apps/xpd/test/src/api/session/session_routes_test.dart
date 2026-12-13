@@ -225,6 +225,83 @@ void main() {
     );
   });
 
+  group('POST /session behind a reverse proxy', () {
+    late ApiRouter router;
+
+    Future<Response> signInVia(
+      String code, {
+      required InternetAddress peer,
+      String? forwardedFor,
+    }) => router.call(
+      Request(
+        'POST',
+        Uri.parse('http://127.0.0.1:7480/api/v1/session'),
+        headers: {
+          'origin': 'http://127.0.0.1:7480',
+          'host': '127.0.0.1:7480',
+          'x-forwarded-for': ?forwardedFor,
+        },
+        body: jsonEncode({'code': code}),
+        context: {'shelf.io.connection_info': _Connection(peer, 7480)},
+      ).change(path: 'api/v1'),
+    );
+
+    setUp(() {
+      router = ApiRouter();
+      SessionRoutes(
+        signIn: engine.signIn,
+        tokens: engine.tokens,
+        origins: AllowedOrigins(engine.publicUrl),
+        proxies: TrustedProxies.parse('127.0.0.1'),
+      ).addTo(router);
+    });
+
+    test('counts wrong codes for each forwarded client', () async {
+      final proxy = InternetAddress.loopbackIPv4;
+      for (var i = 0; i < 20; i++) {
+        final wrong = await signInVia(
+          '0000-0000-0000-0000',
+          peer: proxy,
+          forwardedFor: '203.0.113.7',
+        );
+        expect(wrong.statusCode, 401);
+      }
+
+      final limited = await signInVia(
+        await codeFor(),
+        peer: proxy,
+        forwardedFor: '203.0.113.7',
+      );
+      final other = await signInVia(
+        await codeFor(),
+        peer: proxy,
+        forwardedFor: '203.0.113.7, 198.51.100.4',
+      );
+
+      expect(limited.statusCode, 429);
+      expect(other.statusCode, 200, reason: 'the proxy saw another client');
+    });
+
+    test('reads no header from a peer that is not a trusted proxy', () async {
+      final peer = InternetAddress('::1');
+      for (var i = 0; i < 20; i++) {
+        await signInVia(
+          '0000-0000-0000-0000',
+          peer: peer,
+          forwardedFor: '203.0.113.$i',
+        );
+      }
+
+      final limited = await signInVia(
+        await codeFor(),
+        peer: peer,
+        forwardedFor: '198.51.100.4',
+      );
+
+      expect(limited.statusCode, 429);
+    });
+  });
+
   group('the session cookie', () {
     test('authenticates its web token under /api/v1', () async {
       final cookie = await engine.signInBrowser();

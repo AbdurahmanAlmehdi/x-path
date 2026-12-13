@@ -22,10 +22,11 @@ import 'package:xp_engine/src/tokens/token_service.dart';
 /// leaves the window, so one client cannot lock everyone else out. After
 /// [globalFailureLimit] wrong codes from every address together, no address
 /// may: guessing from many addresses stays slow. The address is the one the
-/// connection comes from, never a header such as `X-Forwarded-For` (D15).
-/// Behind a proxy on the engine machine, every browser's connection comes
-/// from the proxy's address, so they share one bucket there and
-/// [failureLimit] applies to all of them together.
+/// connection comes from, or, when that is a reverse proxy the engine was
+/// told to trust (`xpd serve --trusted-proxy`, ADR 0020), the client the
+/// proxy forwarded. Behind a proxy the engine does not trust, every
+/// browser's connection comes from the proxy's address, so they share one
+/// bucket there and [failureLimit] applies to all of them together.
 class SignInCodeService {
   /// Creates the service.
   ///

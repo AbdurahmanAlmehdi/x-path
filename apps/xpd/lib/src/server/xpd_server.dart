@@ -10,6 +10,7 @@ import 'package:xpd/src/api/events_route.dart';
 import 'package:xpd/src/api/jobs/job_logs_route.dart';
 import 'package:xpd/src/api/runners/runner_connect_route.dart';
 import 'package:xpd/src/api/token_sockets.dart';
+import 'package:xpd/src/api/trusted_proxies.dart';
 import 'package:xpd/src/server/web_assets.dart';
 
 /// A running engine HTTP server.
@@ -63,6 +64,7 @@ class XpdServer {
     String host = '127.0.0.1',
     int port = 0,
     String? webDirectory,
+    TrustedProxies trustedProxies = TrustedProxies.none,
     Duration socketSweep = const Duration(seconds: 60),
     void Function(Object error, StackTrace stackTrace)? onError,
     void Function(String address, String why)? onRunnerRefused,
@@ -115,6 +117,7 @@ class XpdServer {
       engineDoctor: doctor,
       secrets: secrets,
       engineVersion: engineVersion,
+      trustedProxies: trustedProxies,
       site: WebAssets(directory: webDirectory, publicUrl: publicUrl).call,
       onError: onError,
       onRunnerRefused: onRunnerRefused,

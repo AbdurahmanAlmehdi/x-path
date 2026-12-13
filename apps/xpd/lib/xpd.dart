@@ -30,6 +30,7 @@ export 'src/api/storage/storage_routes.dart';
 export 'src/api/system_routes.dart';
 export 'src/api/tests/tests_routes.dart';
 export 'src/api/token_sockets.dart';
+export 'src/api/trusted_proxies.dart';
 export 'src/api/workflows/workflows_routes.dart';
 export 'src/cli/gh_executable.dart';
 export 'src/cli/person_command.dart';

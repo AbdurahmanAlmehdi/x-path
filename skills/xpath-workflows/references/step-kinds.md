@@ -71,7 +71,7 @@ stage (the build job), which is how an upload runs on the engine while the build
 
 | Kind | `with` keys | Notes |
 |---|---|---|
-| `command` | `executable` (required), `arguments`, `workingDirectory`, `environment`, `passThroughEnvironment`, `secretEnvironment`, `secretFiles`, `sideEffect` | Runs a program the owner declares. `workingDirectory` is a folder inside the app (no absolute path, no `..`). `environment` sets variables; `passThroughEnvironment` lists engine variables to pass on; `secretEnvironment` maps a variable to a secret key and `secretFiles` a variable to the path of a 0600 file holding a secret: secrets never go in `arguments`. `sideEffect: true` if it changes anything outside the worktree. |
+| `command` | `executable` (required), `arguments`, `workingDirectory`, `environment`, `passThroughEnvironment`, `secretEnvironment`, `secretFiles`, `sideEffect` | Runs a program the owner declares. `workingDirectory` is a folder inside the app (no absolute path, no `..`). `environment` sets variables; `passThroughEnvironment` lists engine variables to pass on; `secretEnvironment` maps a variable to a secret key and `secretFiles` a variable to the path of a 0600 file holding a secret: secrets never go in `arguments`. A key must belong to a credential assigned to the job's flavor (its `secretKey`, or a keystore's `.storePassword` and `.keyPassword`, or an Apple Distribution identity's `.certificate`); any other key, `github.token` included, fails the dispatch. `sideEffect: true` if it changes anything outside the worktree. |
 
 ## Gate
 
