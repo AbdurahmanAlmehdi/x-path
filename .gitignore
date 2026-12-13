@@ -22,3 +22,6 @@ test-results/
 
 # Local notes for the next agent session; never published.
 HANDOFF.md
+
+# The guide pages site/build-docs.mjs writes from docs/guide.
+site/public/docs/

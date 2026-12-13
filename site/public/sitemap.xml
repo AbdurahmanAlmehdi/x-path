@@ -1,11 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- The /docs/ pages are written by site/build-docs.mjs from docs/guide, in the order of the README's Guide table. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://xpath.abdurahman.ly/</loc>
-    <lastmod>2026-10-17</lastmod>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/quickstart/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/try-it-locally/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/install/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/projects/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/credentials/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/workflows/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/runners/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/dashboard/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/approvals/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/releases/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/mcp/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/storage/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/troubleshooting/</loc>
+  </url>
+  <url>
+    <loc>https://xpath.abdurahman.ly/docs/uninstall/</loc>
   </url>
   <url>
     <loc>https://xpath.abdurahman.ly/vs/codemagic/</loc>
-    <lastmod>2026-10-17</lastmod>
   </url>
 </urlset>

@@ -176,21 +176,34 @@ token; it never pushes to `main`.
 
 ## Website
 
-`site/` is <https://xpath.abdurahman.ly>: plain HTML and CSS in `site/public`, no build step and no JavaScript. It is
+`site/` is <https://xpath.abdurahman.ly>: plain HTML and CSS in `site/public`, no JavaScript, and one build step for
+the docs (below). It is
 served by Cloudflare Workers static assets (`site/wrangler.jsonc`: the Worker `x-path`, `not_found_handling:
 "404-page"` so unknown paths get `404.html` with status 404, and the custom domain `xpath.abdurahman.ly`).
 
-- **Pages.** `/` and `/vs/codemagic/`, plus `404.html`, `robots.txt` (search engines and AI crawlers allowed),
+- **Pages.** `/`, `/vs/codemagic/` and `/docs/`, plus `404.html`, `robots.txt` (search engines and AI crawlers allowed),
   `sitemap.xml` and `llms.txt`. `_redirects` sends `/install` (and `/install.sh`) to `install.sh` of the latest
   release, which is what `curl -fsSL https://xpath.abdurahman.ly/install | sh` downloads, and `/download` to the
-  latest release. `_headers` sets the security headers and the cache time of `assets/`.
+  latest release, and `/demo` to the demo video (`demo-video/`; the rendered video is published outside the
+  repository, and this line points at it). `_headers` sets the security headers and the cache time of `assets/`.
+- **Docs.** `/docs/` is the user guide, `docs/guide/*.md`, rendered by `site/build-docs.mjs` (Node, no
+  dependencies) into `site/public/docs`, which is not committed. Wrangler runs it before every deploy and preview
+  (`build.command` in `site/wrangler.jsonc`). The pages come in the order of the Guide table in `README.md`, with its
+  summaries, so a new guide page goes in that table first; they share the header and footer of
+  `site/public/vs/codemagic/index.html`. A link to another guide page stays on the site, any other repository path
+  goes to GitHub. The script leaves out the guide sections listed in its `skip` (today the experimental Linux iOS
+  builds of `runners.md`). It renders the Markdown the guide uses (headings, paragraphs, fenced code, tables, flat
+  lists, inline code, links, bold and italics) and fails on a link to a page or section it does not publish. A new
+  page also goes in `sitemap.xml`.
 - **Assets.** `assets/xp-tokens.css` is a copy of `docs/design/system/project/assets/Handoff/xp-tokens.css`; copy it
   again when the tokens change (the check fails otherwise). The fonts are IBM Plex Sans and Mono from
   `apps/xp_desktop/assets/fonts`, cut to Latin and renamed "XP Sans" and "XP Mono", as the OFL asks of a modified
-  copy. The screenshots in `assets/shots` are crops of the desktop goldens in `apps/xp_desktop/test/**/goldens`,
+  copy. `assets/brand/social-card.png` is the link preview (`og:image`) and the repository's social preview;
+  `assets/video/demo-poster.webp` is frame 700 of the demo video. The screenshots in `assets/shots` are crops of the desktop goldens in `apps/xp_desktop/test/**/goldens`,
   converted to WebP; crop again after a deliberate UI change, leaving out the shortcut glyphs the test font draws as
   boxes and the sample project names.
-- **Deploys.** Cloudflare Workers Builds deploys on every push to `main` that changes `site/`; nothing here holds a
+- **Deploys.** Cloudflare Workers Builds deploys on every push to `main` that changes `site/`, `docs/guide/` or
+  `README.md`; nothing here holds a
   Cloudflare secret. A merge that only changes `site/` publishes no XPath release (`release.yml` ignores it), but
   its title still counts towards the version of the next release. The Worker's settings in the Cloudflare
   dashboard (Workers & Pages ▸ `x-path` ▸ Settings ▸ Build, connected to this repository):
@@ -202,14 +215,16 @@ served by Cloudflare Workers static assets (`site/wrangler.jsonc`: the Worker `x
   | Root directory | `site` |
   | Build command | none |
   | Deploy command | `npx wrangler deploy` |
-  | Build watch paths | include `site/*` |
+  | Build watch paths | include `site/*`, `docs/guide/*` and `README.md` |
   | Branch control: builds for non-production branches | off |
 
   The zone `abdurahman.ly` must be on the same Cloudflare account, with no DNS record on `xpath.abdurahman.ly`
   (the custom domain creates its own).
-- **Checks.** `site.yaml` runs on pull requests that touch `site/`: `node site/check.mjs` (internal links and
+- **Checks.** `site.yaml` runs on pull requests that touch `site/`, `docs/guide/` or `README.md`: `node
+  site/build-docs.mjs`, then `node site/check.mjs` (internal links and
   fragments, image attributes, canonical URLs against the sitemap, JSON-LD that parses and a FAQPage that matches the
-  visible FAQ, `_redirects`, the token copy), `html-validate` and `wrangler deploy --dry-run`. `spell_check.yaml`
+  visible FAQ, `_redirects`, the token copy), `html-validate` (`site/.htmlvalidate.json` lets an id start with a
+  digit, as GitHub's heading ids may) and `wrangler deploy --dry-run`. `spell_check.yaml`
   includes the pages.
 - **Preview.** `cd site && npx wrangler dev` serves it as Cloudflare does (redirects, headers, the 404 page) on
-  <http://localhost:8787>; any static server on `site/public` shows the pages. The current Wrangler needs Node 22.
+  <http://localhost:8787>; any static server on `site/public` shows the pages, after `node site/build-docs.mjs` for the docs. The current Wrangler needs Node 22.

@@ -1,24 +1,30 @@
 # XPath
 
-> XPath is an open source (Apache-2.0), self-hosted release tool for Flutter apps. It builds, tests, signs, uploads, tags and tracks iOS and Android releases to App Store Connect, Google Play, Firebase App Distribution and Shorebird, from your own Mac or Linux machine. It has a macOS app, the `xp` command line, `xp mcp` (an MCP server for AI agents) and `xp runner` (remote runners on other Macs and Linux machines). Not related to the XPath XML query language.
+> XPath is an open source (Apache-2.0), self-hosted release tool for Flutter apps. It builds, tests, signs, uploads, tags and tracks iOS and Android releases to App Store Connect (and TestFlight), Google Play and Firebase App Distribution, on your own Macs and Linux machines, and, once the stores have the build live and a person approves, merges the release branch. It has a web dashboard that the engine serves, a macOS app, the `xp` command line, `xp mcp` (an MCP server for AI agents) and `xp runner` (self-hosted runners on other Macs and Linux machines). Not related to the XPath XML query language.
 
 Key facts:
 
-- A headless engine, `xpd`, owns projects, secrets, jobs and store status; every client talks to it over HTTP/JSON and one WebSocket.
+- A headless engine, `xpd`, owns projects, secrets, jobs and store status; every client talks to it over HTTP/JSON and WebSockets. It runs on a Mac, on Linux or in Docker.
 - Secrets stay on the engine machine: the macOS Keychain, or an XChaCha20-Poly1305 encrypted file on Linux. Logs are masked; secrets never go on a command line.
-- Production releases stop at approval gates. Only `app` and `cli` device tokens can approve; an `mcp` token (an AI agent) gets 403.
-- iOS builds and App Store uploads need a Mac. A Linux or Docker engine ships Android and can send iOS builds to a paired Mac runner.
-- Install: the notarized DMG on GitHub Releases (Apple silicon) or `brew trust abdurahmanalmehdi/tap && brew install --cask abdurahmanalmehdi/tap/xpath`, `curl -fsSL https://xpath.abdurahman.ly/install | sh` on Linux, or the image `ghcr.io/abdurahmanalmehdi/xpath`.
+- Production releases stop at approval gates. Only a person with the releaser or admin role approves, from the macOS app, the web dashboard or `xp`; an `mcp` token (an AI agent) and a runner token get 403 whatever the role.
+- The web dashboard has people with roles (viewer, developer, releaser, admin), who sign in with one-time codes; no passwords.
+- Builds go to the engine's own Mac or to paired runners: Android on any Mac or Linux machine (one install command on Debian or Ubuntu, or the runner image `ghcr.io/abdurahmanalmehdi/xpath-runner`), iOS on a Mac. Runners dial out to the engine, so they need no open port. With an App Store Connect API key, uploads to App Store Connect work from any engine, a Linux one included.
+- Install: the notarized DMG on GitHub Releases (Apple silicon) or `brew trust abdurahmanalmehdi/tap && brew install --cask abdurahmanalmehdi/tap/xpath`, `curl -fsSL https://xpath.abdurahman.ly/install | sh` on Linux (add `-s -- --runner --with-android` for a runner), or the image `ghcr.io/abdurahmanalmehdi/xpath`.
 
 ## Pages
 
 - [XPath home](https://xpath.abdurahman.ly/): what XPath does, how a production release flows, safety, install
+- [The XPath guide](https://xpath.abdurahman.ly/docs/): the user guide, one page per topic, rendered from docs/guide
 - [XPath vs Codemagic](https://xpath.abdurahman.ly/vs/codemagic/): self-hosted XPath compared with Codemagic's hosted CI/CD, with sources
 
 ## Docs
 
 - [README](https://raw.githubusercontent.com/AbdurahmanAlmehdi/x-path/main/README.md): what XPath is, install, and the index of the guide and the reference
 - [Quickstart](https://raw.githubusercontent.com/AbdurahmanAlmehdi/x-path/main/docs/guide/quickstart.md): from nothing to a green build, with the app or the CLI
+- [Runners](https://raw.githubusercontent.com/AbdurahmanAlmehdi/x-path/main/docs/guide/runners.md): other Macs and Linux machines that run jobs, and how they reach the engine
+- [Web dashboard](https://raw.githubusercontent.com/AbdurahmanAlmehdi/x-path/main/docs/guide/dashboard.md): signing in, roles, and using the engine from a browser
+- [Approvals](https://raw.githubusercontent.com/AbdurahmanAlmehdi/x-path/main/docs/guide/approvals.md): gated actions and who may approve them
+- [MCP](https://raw.githubusercontent.com/AbdurahmanAlmehdi/x-path/main/docs/guide/mcp.md): `xp mcp` and the agent skills
 - [Troubleshooting](https://raw.githubusercontent.com/AbdurahmanAlmehdi/x-path/main/docs/guide/troubleshooting.md): what to do when something does not work
 - [Reference](https://github.com/AbdurahmanAlmehdi/x-path/tree/main/docs/reference): the engine, stores, workflows, runners, releases, the CLI and `xp mcp`
 - [SECURITY.md](https://raw.githubusercontent.com/AbdurahmanAlmehdi/x-path/main/SECURITY.md): how XPath protects secrets, and how to report a vulnerability
