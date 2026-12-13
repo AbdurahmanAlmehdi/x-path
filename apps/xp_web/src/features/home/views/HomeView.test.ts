@@ -136,6 +136,7 @@ describe('HomeView', () => {
     expect(links).toHaveLength(1)
     expect(links[0]!.attributes('href')).toBe('/approvals/apr_1')
     expect(links[0]!.text()).toContain('acme/app')
+    expect(pending.find('a[href="/approvals"]').text()).toBe('All approvals')
     await eventually(() => expect(view.find('[data-testid="recent-runs"] a.run').text()).toContain('Dev build'))
     expect(view.find('[data-testid="recent-runs"] a.run').text()).toContain('app')
   })

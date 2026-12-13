@@ -47,7 +47,7 @@ const pending = computed(() => approvals.approvals.filter((approval) => approval
     <section class="panel" data-testid="pending-approvals">
       <header class="heading">
         <h2 class="xp-type-title">Waiting for approval</h2>
-        <RouterLink :to="{ name: 'approvals' }">Approvals</RouterLink>
+        <RouterLink :to="{ name: 'approvals' }">All approvals</RouterLink>
       </header>
       <p v-if="pending.length === 0" class="muted">Nothing waits for an approval.</p>
       <ul v-else class="approvals">
