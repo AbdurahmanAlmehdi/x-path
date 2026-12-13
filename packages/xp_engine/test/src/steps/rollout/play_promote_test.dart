@@ -104,6 +104,14 @@ void main() {
         ),
       );
       expect(play.committed, hasLength(1));
+      expect(
+        result,
+        const PlayPromoteResult(
+          from: 'internal',
+          track: 'production',
+          status: 'completed',
+        ),
+      );
     });
 
     test('stages it to a share of users', () async {

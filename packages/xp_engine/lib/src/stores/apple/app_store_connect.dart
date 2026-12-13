@@ -309,13 +309,13 @@ class FakeAppStoreConnect implements AppStoreConnect {
   @override
   Future<AscReviewSubmission> submitReviewSubmission(String id) async {
     _call('submitReviewSubmission $id');
-    if (submissionVersions[id] case final versionId?) {
+    final versionId = submissionVersions[id];
+    if (versionId != null &&
+        versionsOf.values.any((all) => all.any((v) => v.id == versionId))) {
       _replaceVersion(
         versionId,
-        (version) => _versionWith(
-          version,
-          state: AppVersionState.waitingForReview,
-        ),
+        (version) =>
+            _versionWith(version, state: AppVersionState.waitingForReview),
       );
     }
     return _replace(

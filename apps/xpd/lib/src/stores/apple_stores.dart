@@ -84,6 +84,35 @@ class AppleStores {
     );
   }
 
+  /// The steps that take a build through App Store Connect after its upload:
+  /// `appStore.prepareVersion`, `appStore.submit` and
+  /// `testFlight.distribute`. Apple may take [processingWait] (60 minutes by
+  /// default) to process a build, looked at 120 times.
+  List<Step<Object?, Object?>> releaseSteps({
+    required SecretStore secrets,
+    required ReleaseTextsSource texts,
+    Duration? processingWait,
+  }) {
+    final wait = processingWait ?? const Duration(minutes: 60);
+    return [
+      PrepareAppStoreVersionStep(
+        secrets: secrets,
+        connect: connect,
+        texts: texts,
+        pollInterval: wait ~/ 120,
+        processingTimeout: wait,
+      ),
+      SubmitAppStoreVersionStep(secrets: secrets, connect: connect),
+      DistributeTestFlightStep(
+        secrets: secrets,
+        connect: connect,
+        texts: texts,
+        pollInterval: wait ~/ 120,
+        processingTimeout: wait,
+      ),
+    ];
+  }
+
   /// Releases the HTTP clients.
   void close() {
     _itunes.close();

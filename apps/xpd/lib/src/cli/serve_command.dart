@@ -446,6 +446,11 @@ class ServeCommand extends XpdCommand {
           isMacOS: isMacOS,
           uploadWait: testing.ascUploadWait,
         ),
+        ...apple.releaseSteps(
+          secrets: secrets,
+          texts: releaseTexts,
+          processingWait: testing.ascUploadWait,
+        ),
         play.uploadStep(
           repository: artifactRepository,
           store: artifactStore,
@@ -465,6 +470,11 @@ class ServeCommand extends XpdCommand {
           releases: releaseRepository,
           ascCredentials: apple.credentials,
           appStoreConnect: apple.connect,
+          playCredentials: play.credentials,
+          googlePlay: play.connect,
+        ),
+        PlayPromoteStep(
+          releases: releaseRepository,
           playCredentials: play.credentials,
           googlePlay: play.connect,
         ),

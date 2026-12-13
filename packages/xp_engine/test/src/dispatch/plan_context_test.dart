@@ -164,6 +164,7 @@ void main() {
         'shorebirdAppId': 'sb-prod',
         'firebaseAppId': <String, String>{},
         'appleAppId': null,
+        'appStoreRelease': null,
         'credentials': {'play_sa': true},
       });
       expect(

@@ -7,6 +7,7 @@ const builtinWorkflows = <String, String>{
   'dev-build': _devBuild,
   'prod-release': _prodRelease,
   'release-merge': _releaseMerge,
+  'release-promote': _releasePromote,
   'release-rollout': _releaseRollout,
   'shorebird-patch': _shorebirdPatch,
   'shorebird-track': _shorebirdTrack,
@@ -177,6 +178,18 @@ inputs:
   dartDefineFile:
     type: string
     description: The --dart-define-from-file file, relative to the app.
+  submitForReview:
+    type: boolean
+    description: >-
+      Submits the iOS build to App Store review after the release is tagged,
+      with the owner's approval. The flavor's App Store release setting says
+      how it goes live once approved.
+    default: false
+  testFlightGroups:
+    type: json
+    description: >-
+      The TestFlight groups that get the iOS build, by name. An external
+      group waits for Apple's beta review.
 stages:
   - name: prepare
     jobs:
@@ -309,6 +322,31 @@ stages:
             with:
               branch: false
           - kind: github.createPr
+  - name: submit
+    jobs:
+      appStore:
+        name: App Store ${{ flavor.name }}
+        matrix:
+          platform: ${{ platforms }}
+          flavor: ${{ flavors }}
+        if: >-
+          platform == 'ios' && (inputs.appleAppIds[flavor.name] || flavor.appleAppId)
+          && flavor.credentials.asc_key && (inputs.submitForReview || inputs.testFlightGroups)
+        steps:
+          - kind: testFlight.distribute
+            if: inputs.testFlightGroups
+            with:
+              appleAppId: ${{ inputs.appleAppIds[flavor.name] || flavor.appleAppId }}
+              groups: ${{ inputs.testFlightGroups }}
+          - kind: appStore.prepareVersion
+            if: inputs.submitForReview
+            with:
+              appleAppId: ${{ inputs.appleAppIds[flavor.name] || flavor.appleAppId }}
+          - kind: appStore.submit
+            if: inputs.submitForReview
+            gate: store_submission
+            with:
+              appleAppId: ${{ inputs.appleAppIds[flavor.name] || flavor.appleAppId }}
 ''';
 
 // The merge of the pull request of a release (D-17): started by
@@ -363,6 +401,37 @@ stages:
             with:
               store: ${{ inputs.store }}
               action: ${{ inputs.action }}
+              userFraction: ${{ inputs.userFraction }}
+''';
+
+// The promotion of a release's Android build to another Google Play track,
+// such as from internal testing to production. Started from the release; it
+// waits for the owner's approval (D-13).
+const _releasePromote = r'''
+schema: 1
+name: Promote a release on Google Play
+description: >-
+  Moves the Android build of a release from the Google Play track it went to
+  to another one, for all users of the track or a share of them. Started from
+  the release; the change waits for the owner's approval.
+inputs:
+  track:
+    type: string
+    description: The track the build goes to.
+    default: production
+  userFraction:
+    type: json
+    description: The share of users who get it, above 0 and below 1.
+stages:
+  - name: promote
+    jobs:
+      promote:
+        name: Promote to ${{ inputs.track }} ${{ inputs.userFraction }}
+        steps:
+          - kind: play.promote
+            gate: rollout
+            with:
+              track: ${{ inputs.track }}
               userFraction: ${{ inputs.userFraction }}
 ''';
 

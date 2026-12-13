@@ -937,6 +937,74 @@ class StepPlanners implements StepCatalog {
       },
     ),
     StepPlanSpec(
+      'appStore.prepareVersion',
+      const [
+        _appleAppIdKey,
+        StepKey.choice(
+          'release',
+          ['manual', 'automatic', 'phased'],
+          description:
+              'How the version goes live once Apple approves it; the '
+              "flavor's setting by default, else as App Store Connect has it.",
+        ),
+      ],
+      (p) async => {
+        ..._appStoreTarget(p),
+        'release': ?p.text('release') ?? p.job.flavor?.appStoreRelease?.wire,
+      },
+    ),
+    StepPlanSpec('appStore.submit', const [
+      _appleAppIdKey,
+    ], (p) async => _appStoreTarget(p)),
+    StepPlanSpec(
+      'testFlight.distribute',
+      const [
+        _appleAppIdKey,
+        StepKey.needed(
+          'groups',
+          value: StepValue.texts,
+          description: 'The names of the TestFlight groups that get the build.',
+        ),
+      ],
+      (p) async {
+        final groups = p.list('groups');
+        if (groups.isEmpty) p.fail('"groups" names no TestFlight group.');
+        return {..._appStoreTarget(p), 'groups': groups};
+      },
+    ),
+    StepPlanSpec(
+      'play.promote',
+      const [
+        StepKey.needed(
+          'track',
+          description: 'The Google Play track the build goes to.',
+        ),
+        StepKey(
+          'userFraction',
+          value: StepValue.number,
+          description:
+              'The share of users of the track who get it, above 0 and '
+              'below 1; all of them by default.',
+        ),
+      ],
+      (p) async {
+        final request = PromoteRequest(
+          track: p.requireText('track'),
+          userFraction: p.number('userFraction')?.toDouble(),
+        );
+        if (request.problem case final problem?) p.fail(problem);
+        return {
+          'releaseId':
+              p.job.run.release ??
+              p.fail(
+                'There is no release to promote: dispatch this workflow with '
+                '"release", or promote from the release page.',
+              ),
+          ...request.toJson(),
+        };
+      },
+    ),
+    StepPlanSpec(
       'shorebird.track',
       const [
         StepKey(
@@ -1001,6 +1069,20 @@ class StepPlanners implements StepCatalog {
     'The app has no build number, and this run allocates none: add a '
     '"version.bump" step before it.',
   );
+
+  static const _appleAppIdKey = StepKey.needed(
+    'appleAppId',
+    description: 'The App Store Connect app id, a number.',
+  );
+
+  /// The build and app an App Store step works on, with the flavor's App
+  /// Store Connect API key: these steps use the REST API, which takes API
+  /// keys only.
+  static Map<String, dynamic> _appStoreTarget(StepPlanning p) => {
+    'appleAppId': p.requireText('appleAppId'),
+    'version': '${_version(p)}',
+    'keySecret': _requiredSecret(p, CredentialKind.ascKey),
+  };
 
   static AppVersion _version(StepPlanning p) {
     final version = p.job.run.stepVersion;
@@ -1348,6 +1430,30 @@ const stepAbout = <String, StepAbout>{
     title: 'Merge the pull request',
     description: 'Merges the pull request of the release.',
     group: 'GitHub',
+  ),
+  'appStore.prepareVersion': (
+    title: 'Prepare the App Store version',
+    description:
+        "Makes the App Store version with the build, What's New and how it "
+        'goes live, ready for review.',
+    group: 'Upload',
+  ),
+  'appStore.submit': (
+    title: 'Submit for App Store review',
+    description: 'Submits the App Store version to Apple for review.',
+    group: 'Upload',
+  ),
+  'testFlight.distribute': (
+    title: 'Give the build to testers',
+    description:
+        'Adds the build to TestFlight groups, and sends it to beta review '
+        'for external testers.',
+    group: 'Upload',
+  ),
+  'play.promote': (
+    title: 'Promote on Google Play',
+    description: 'Moves the build of a release to another Google Play track.',
+    group: 'Upload',
   ),
   'store.rollout': (
     title: 'Change the rollout',

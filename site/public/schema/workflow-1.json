@@ -194,6 +194,8 @@
         "kind": {
           "enum": [
             "analyze",
+            "appStore.prepareVersion",
+            "appStore.submit",
             "build.android",
             "build.ios",
             "build.verifyCompiledConfig",
@@ -206,6 +208,7 @@
             "github.mergePr",
             "guard",
             "ios.stripAndReexport",
+            "play.promote",
             "record.manifest",
             "shorebird.patch",
             "shorebird.release",
@@ -213,6 +216,7 @@
             "store.rollout",
             "symbols.archive",
             "test",
+            "testFlight.distribute",
             "upload.appStore",
             "upload.firebase",
             "upload.play",
@@ -276,6 +280,88 @@
                   }
                 },
                 "required": []
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "appStore.prepareVersion"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "with"
+            ],
+            "properties": {
+              "kind": {
+                "description": "Makes the App Store version with the build, What's New and how it goes live, ready for review."
+              },
+              "with": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "appleAppId": {
+                    "description": "The App Store Connect app id, a number.",
+                    "type": "string"
+                  },
+                  "release": {
+                    "description": "How the version goes live once Apple approves it; the flavor's setting by default, else as App Store Connect has it.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "manual",
+                          "automatic",
+                          "phased"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\$\\{\\{",
+                        "description": "A placeholder, such as ${{ inputs.notes }}."
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "appleAppId"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "appStore.submit"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "with"
+            ],
+            "properties": {
+              "kind": {
+                "description": "Submits the App Store version to Apple for review."
+              },
+              "with": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "appleAppId": {
+                    "description": "The App Store Connect app id, a number.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "appleAppId"
+                ]
               }
             }
           }
@@ -904,6 +990,51 @@
           "if": {
             "properties": {
               "kind": {
+                "const": "play.promote"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "with"
+            ],
+            "properties": {
+              "kind": {
+                "description": "Moves the build of a release to another Google Play track."
+              },
+              "with": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "track": {
+                    "description": "The Google Play track the build goes to.",
+                    "type": "string"
+                  },
+                  "userFraction": {
+                    "description": "The share of users of the track who get it, above 0 and below 1; all of them by default.",
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\$\\{\\{",
+                        "description": "A placeholder, such as ${{ inputs.notes }}."
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "track"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
                 "const": "record.manifest"
               }
             }
@@ -1357,6 +1488,55 @@
                   }
                 },
                 "required": []
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "testFlight.distribute"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "with"
+            ],
+            "properties": {
+              "kind": {
+                "description": "Adds the build to TestFlight groups, and sends it to beta review for external testers."
+              },
+              "with": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "appleAppId": {
+                    "description": "The App Store Connect app id, a number.",
+                    "type": "string"
+                  },
+                  "groups": {
+                    "description": "The names of the TestFlight groups that get the build.",
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "\\$\\{\\{",
+                        "description": "A placeholder, such as ${{ inputs.notes }}."
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "appleAppId",
+                  "groups"
+                ]
               }
             }
           }

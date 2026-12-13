@@ -87,6 +87,17 @@ void main() {
       expect(await connect.reviewSubmission(created.id), submitted);
     });
 
+    test('has no version it was not given, and fails a method once', () async {
+      await expectLater(
+        connect.setReleaseType('nope', AscReleaseType.manual),
+        throwsA(isA<AscNotFoundException>()),
+      );
+
+      connect.failures['versions'] = const AppStoreConnectException(500, 'x');
+      await expectLater(connect.versions('1'), throwsA(isA<Exception>()));
+      expect(await connect.versions('1'), isEmpty);
+    });
+
     test('has no submission it was not given', () {
       expect(
         () => connect.submitReviewSubmission('nope'),

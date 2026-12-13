@@ -329,6 +329,62 @@ void main() {
     });
   });
 
+  group('the promotion of a release', () {
+    test('attaches the run and gates the change on the release', () async {
+      final run = await harness.dispatchBuiltin(
+        'release-promote',
+        const DispatchRequest(
+          ref: 'main',
+          flavors: ['prod'],
+          releaseVersion: '1.2.0+5',
+          release: 'rel_1',
+          inputs: {'track': 'production', 'userFraction': 0.1},
+        ),
+      );
+
+      expect(releases.attached, ['rel_1 prj_1 rollout ${run.id} null']);
+      expect(run.jobs.single.name, 'Promote to production 0.1');
+      final job = await harness.job(run.jobs.single.id);
+      expect(harness.kinds(job), ['gate', 'play.promote']);
+      expect(await harness.input(job, 'play.promote'), {
+        'releaseId': 'rel_1',
+        'track': 'production',
+        'userFraction': 0.1,
+      });
+    });
+
+    test(
+      'says what is wrong with the promotion, and needs a release',
+      () async {
+        await expectLater(
+          harness.dispatchBuiltin(
+            'release-promote',
+            const DispatchRequest(
+              ref: 'main',
+              flavors: ['prod'],
+              release: 'rel_1',
+              inputs: {'userFraction': 1},
+            ),
+          ),
+          throwsA(isA<DispatchException>()),
+        );
+        await expectLater(
+          harness.dispatchBuiltin(
+            'release-promote',
+            const DispatchRequest(flavors: ['prod']),
+          ),
+          throwsA(
+            isA<DispatchException>().having(
+              (e) => e.message,
+              'message',
+              contains('There is no release to promote'),
+            ),
+          ),
+        );
+      },
+    );
+  });
+
   group('a Shorebird patch', () {
     test('links each job to the release of its flavor', () async {
       releases.patchables['prod'] = 'rel_prod';
@@ -463,8 +519,8 @@ void main() {
         _dispatchError(
           'A run of a release has to build it again (a "version.bump" step), '
           'merge its pull request (a "github.mergePr" step), change its '
-          'rollout (a "store.rollout" step) or move a patch (a '
-          '"shorebird.track" step).',
+          'rollout (a "store.rollout" or "play.promote" step) or move a '
+          'patch (a "shorebird.track" step).',
         ),
       );
     });

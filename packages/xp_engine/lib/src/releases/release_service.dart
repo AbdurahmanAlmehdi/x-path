@@ -41,6 +41,10 @@ const releaseMergeWorkflow = 'release-merge';
 /// The built-in workflow that changes the rollout of a release (U7a).
 const releaseRolloutWorkflow = 'release-rollout';
 
+/// The built-in workflow that promotes the Android build of a release to
+/// another Google Play track.
+const releasePromoteWorkflow = 'release-promote';
+
 /// The built-in workflow that promotes or rolls back a Shorebird patch of a
 /// release (U7b).
 const shorebirdTrackWorkflow = 'shorebird-track';
@@ -407,7 +411,38 @@ class ReleaseService implements ReleaseOpener {
         continue;
       }
       await _releases.addEvent(releaseId, event);
+      if (step.kind == 'play.promote') {
+        await _followTrack(releaseId, step.result?['track'] as String?);
+      }
     }
+  }
+
+  /// Makes the Google Play entry of the release [releaseId] follow its build
+  /// to [track], where its status is read from now on.
+  Future<void> _followTrack(String releaseId, String? track) async {
+    final release = await _require(releaseId);
+    final entry = release.stores[ReleaseStore.play];
+    if (track == null || entry == null || entry.identity['track'] == track) {
+      return;
+    }
+    await _save(
+      release,
+      release.copyWith(
+        stores: {
+          ...release.stores,
+          ReleaseStore.play: StoreEntry(
+            store: entry.store,
+            state: entry.state,
+            source: entry.source,
+            identity: {...entry.identity, 'track': track},
+            detail: entry.detail,
+            changedAt: _clock.now(),
+            note: entry.note,
+            ignored: entry.ignored,
+          ),
+        },
+      ),
+    );
   }
 
   /// What the succeeded [step] did to a release, if anything worth its
@@ -425,6 +460,19 @@ class ReleaseService implements ReleaseOpener {
               .firstOrNull,
           detail: [
             ?result['state'] as String?,
+            if (fraction != null) '${(fraction * 100).round()} %',
+          ].join(' · '),
+          runId: runId,
+        );
+      case 'play.promote':
+        final result = step.result ?? const <String, dynamic>{};
+        final fraction = result['userFraction'] as num?;
+        return ReleaseEvent(
+          kind: ReleaseEventKind.rollout,
+          at: at,
+          store: ReleaseStore.play,
+          detail: [
+            'promoted to ${result['track']}',
             if (fraction != null) '${(fraction * 100).round()} %',
           ].join(' · '),
           runId: runId,
@@ -850,6 +898,44 @@ class ReleaseService implements ReleaseOpener {
         'action': request.action.wire,
         'userFraction': ?request.userFraction,
       },
+      origin: origin,
+    );
+  }
+
+  /// Requests the promotion [request] of the Android build of the release
+  /// [id] to another Google Play track: runs the `release-promote` workflow
+  /// on the commit of the release, whose change waits for the owner's
+  /// approval (D-13).
+  ///
+  /// Throws a [ReleaseNotFoundException], a [ReleaseStateException] unless
+  /// the stores approved the release and it went to Google Play on another
+  /// track, a [ReleaseRequestException] for a request that is not valid, and
+  /// what the dispatch throws. The run records [origin] as who started it.
+  Future<Run> requestPromotion(
+    String id,
+    PromoteRequest request, {
+    RunOrigin? origin,
+  }) async {
+    if (request.problem case final problem?) {
+      throw ReleaseRequestException(problem);
+    }
+    final release = await sync(id);
+    _requireRolledOut(release, 'The promotion');
+    final entry = release.stores[ReleaseStore.play];
+    if (entry == null) {
+      throw ReleaseStateException(
+        'The release ${release.id} did not go to Google Play.',
+      );
+    }
+    if (entry.identity['track'] == request.track) {
+      throw ReleaseStateException(
+        'The release ${release.id} is on the ${request.track} track already.',
+      );
+    }
+    return await _dispatchBuiltIn(
+      release,
+      releasePromoteWorkflow,
+      inputs: {'track': request.track, 'userFraction': ?request.userFraction},
       origin: origin,
     );
   }
