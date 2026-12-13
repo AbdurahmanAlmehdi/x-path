@@ -5,6 +5,22 @@ import { fixtureRepository, signInCode } from './engine'
 // The engine's first admin, as admin.spec.ts says.
 const owner = 'Owner'
 
+// A first run that needs no toolchain: a checkout, then a command that succeeds.
+const helloWorkflow = `schema: 1
+name: Hello
+stages:
+  - name: only
+    jobs:
+      hello:
+        name: hello
+        steps:
+          - kind: git.checkout
+          - kind: command
+            with:
+              executable: sh
+              arguments: [-c, 'echo hello']
+`
+
 /** Calls the API as the browser's session does: with the cookie, the Origin and the CSRF header. */
 async function call(page: Page, method: string, path: string, body?: unknown) {
   return page.evaluate(
@@ -21,8 +37,11 @@ async function call(page: Page, method: string, path: string, body?: unknown) {
   )
 }
 
-/** Where the built-in dev build of [projectId] would upload `dev` for Android: planned, or left out. */
-async function devUpload(page: Page, projectId: string): Promise<'planned' | 'skipped'> {
+/**
+ * Why the built-in dev build of [projectId] would leave out the Firebase upload of `dev` for
+ * Android, from its dry run; `null` when it plans the upload.
+ */
+async function devUploadLeftOut(page: Page, projectId: string): Promise<string | null> {
   const { body } = await call(page, 'GET', `/projects/${projectId}/workflows`)
   const devBuild = body.workflows.find(
     (workflow: { builtin: boolean; name: string }) => workflow.builtin && workflow.name === 'dev-build',
@@ -31,11 +50,9 @@ async function devUpload(page: Page, projectId: string): Promise<'planned' | 'sk
     flavors: ['dev'],
     platforms: ['android'],
   })
-  expect(plan.status).toBe(200)
-  const planned = plan.body.stages.some((stage: { jobs: Array<{ name: string }> }) =>
-    stage.jobs.some((job) => job.name === 'Upload dev for android'),
-  )
-  return planned ? 'planned' : 'skipped'
+  expect(plan.status, JSON.stringify(plan.body)).toBe(200)
+  const skipped = plan.body.skipped.find((job: { name: string }) => job.name === 'Upload dev for android')
+  return skipped ? (skipped.reason as string) : null
 }
 
 test('an admin sets a project up from the browser alone', async ({ page }) => {
@@ -63,17 +80,34 @@ test('an admin sets a project up from the browser alone', async ({ page }) => {
     projectId = page.url().split('/').at(-1)!
   })
 
-  await test.step('the store ids set in the settings are what the next dev build uploads to', async () => {
-    expect(await devUpload(page, projectId)).toBe('skipped')
+  await test.step('a first run goes green, followed in the browser', async () => {
+    const workflow = await call(page, 'POST', `/projects/${projectId}/workflows`, { name: 'hello', yaml: helloWorkflow })
+    expect(workflow.status).toBe(201)
+    await page.getByRole('link', { name: 'Dispatch…' }).click()
+    await page.getByLabel('Workflow').selectOption(workflow.body.id)
+    await page.getByRole('checkbox', { name: 'Android' }).check()
+    await page.getByRole('checkbox', { name: 'iOS' }).uncheck()
+    await page.getByRole('checkbox', { name: 'dev' }).check()
+    await page.getByRole('checkbox', { name: 'prod' }).uncheck()
+    await page.getByTestId('dispatch').click()
+    await expect(page).toHaveURL(/\/runs\/run_[0-9a-f]+$/)
+    await expect(page.locator('h1 + .badge')).toHaveText('Succeeded', { timeout: 60_000 })
+    await page.goto(`/projects/${projectId}`)
+  })
 
-    await page.getByRole('link', { name: 'Settings' }).click()
+  await test.step('the store ids set in the settings are what the next dev build uploads to', async () => {
+    expect(await devUploadLeftOut(page, projectId)).toBe('no Firebase app id for dev')
+
+    await page.getByRole('main').getByRole('link', { name: 'Settings' }).click()
     await expect(page.getByRole('heading', { name: 'Project settings' })).toBeVisible()
     const dev = page.locator('form[data-flavor="dev"]')
     await dev.getByLabel('Firebase Android app id').fill('1:123456789012:android:abcdef')
     await dev.getByRole('button', { name: 'Save ids' }).click()
     await expect(page.getByTestId('saved')).toContainText('The next dispatch uploads to these apps.')
 
-    expect(await devUpload(page, projectId)).toBe('planned')
+    // The dev build now uploads to that id with no input: all it lacks is the Firebase service
+    // account, which the fixture flavor has none of.
+    expect(await devUploadLeftOut(page, projectId)).toContain('has no firebase_sa credential assigned')
     await page.reload()
     await expect(page.locator('form[data-flavor="dev"]').getByLabel('Firebase Android app id')).toHaveValue(
       '1:123456789012:android:abcdef',
@@ -116,11 +150,13 @@ test('an admin sets a project up from the browser alone', async ({ page }) => {
     await dialog.getByRole('button', { name: 'Done' }).click()
   })
 
-  await test.step('removing the project takes it off the engine', async () => {
+  await test.step('a project that ran cannot be removed, and the dialog says why', async () => {
     await page.goto(`/projects/${projectId}/settings`)
     await page.getByRole('button', { name: 'Remove…' }).click()
-    await page.getByRole('dialog', { name: /^Remove / }).getByRole('button', { name: 'Remove', exact: true }).click()
-    await expect(page).toHaveURL(/\/projects$/)
-    expect((await call(page, 'GET', `/projects/${projectId}`)).status).toBe(404)
+    const dialog = page.getByRole('dialog', { name: /^Remove / })
+    await dialog.getByRole('button', { name: 'Remove', exact: true }).click()
+    await expect(dialog.getByRole('alert')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Keep' }).click()
+    expect((await call(page, 'GET', `/projects/${projectId}`)).status).toBe(200)
   })
 })
