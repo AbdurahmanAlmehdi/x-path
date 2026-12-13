@@ -96,7 +96,7 @@ launchd's short `PATH` (`~/.shorebird/bin`, `~/.pub-cache/bin`, `~/fvm/default/b
 - A job that waits with "No runner can do ios-sign." (or `android`) has nowhere to run: add the
   tool to the engine machine or pair a runner that has it. An iOS job that says "It needs
   ios-sign: ..." could have run on a Linux `ios-linux` runner but for the reasons it gives
-  (CocoaPods plugins, a Run Script phase, a multi-size icon set, no Apple Distribution identity for
+  (a Podfile that adds to Flutter's, a Run Script phase, a multi-size icon set, no Apple Distribution identity for
   the flavor, ...); the scan's `ios_needs_mac` findings list the project's, per flavor. When a
   connected runner is at another omarchy-apple-dev commit than the pin, the message names it with
   the `git -C <dir> checkout <commit>` that fixes it.

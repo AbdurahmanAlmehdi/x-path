@@ -202,7 +202,7 @@ class _AppScan {
         if (target.isAppExtension) target.name,
     ];
     final linuxLimits = hasIos
-        ? await _iosLinuxLimits(packageManager, pin?.version)
+        ? await _iosLinuxLimits(pin?.version)
         : const <String>[];
     if (hasIos) {
       _checkIosLinux(
@@ -254,37 +254,18 @@ class _AppScan {
   static const _linuxMinimumFlutter = (3, 47);
 
   /// Why Linux runners cannot build the iOS app, from the project alone
-  /// (ADR 0014): plugins that build with CocoaPods, Run Script phases beyond
+  /// (ADR 0014): a Podfile that adds to Flutter's, Run Script phases beyond
   /// Flutter's own, a Flutter older than 3.47. A storyboard Linux cannot
   /// compile fails the build with ibtool's error instead; the owner can turn
   /// Linux iOS builds off for the app.
-  Future<List<String>> _iosLinuxLimits(
-    IosPackageManager packageManager,
-    String? flutterVersion,
-  ) async {
-    final pods = await _cocoaPodsPlugins();
+  Future<List<String>> _iosLinuxLimits(String? flutterVersion) async {
     final (major, minor) = _linuxMinimumFlutter;
     final version = RegExp(r'^(\d+)\.(\d+)').firstMatch(flutterVersion ?? '');
     final (pinMajor, pinMinor) = version == null
         ? (major, minor)
         : (int.parse(version[1]!), int.parse(version[2]!));
     final tooOld = pinMajor < major || (pinMajor == major && pinMinor < minor);
-    final reasons = <String>[];
-    if (packageManager == IosPackageManager.cocoapods) {
-      reasons.add(
-        'the app builds its iOS plugins with CocoaPods, and Linux iOS builds '
-        'need Swift Package Manager (flutter config '
-        '--enable-swift-package-manager)',
-      );
-    } else if (pods.isNotEmpty) {
-      final one = pods.length == 1;
-      reasons.add(
-        'the plugin${one ? '' : 's'} ${pods.join(', ')} '
-        '${one ? 'builds' : 'build'} with CocoaPods, without a Package.swift, '
-        'which Linux iOS builds cannot (omarchy-apple-dev: SwiftPM plugins '
-        'only)',
-      );
-    }
+    final reasons = <String>[?await _podfileLimit()];
     final target = _xcode?.appTarget;
     final scripts = [
       for (final phase in target?.scriptPhases ?? const <XcodeScriptPhase>[])
@@ -308,19 +289,94 @@ class _AppScan {
     return reasons;
   }
 
-  /// The plugins `ios/Podfile.lock` installs with CocoaPods: those of its
-  /// `DEPENDENCIES` from `.symlinks/plugins`.
-  Future<List<String>> _cocoaPodsPlugins() async {
-    final lock = await _source.read(_at('ios/Podfile.lock'));
-    if (lock == null) return const [];
-    return [
-      for (final match in RegExp(
-        r'^  - (\S+) \(from `\.symlinks/plugins/',
-        multiLine: true,
-      ).allMatches(lock))
-        match[1]!,
-    ]..sort();
+  /// What `ios/Podfile` adds to Flutter's that Linux iOS builds leave out,
+  /// or `null` when nothing. They build the plugins that have only a
+  /// podspec with a Podfile of their own (omarchy-apple-dev's
+  /// `flutter/tools/pod-plugins.py`) and never read the app's, so a build
+  /// would lack its own pods, the global variables podspecs may read
+  /// (`$FirebaseSDKVersion`), and what its install hooks change (such as the
+  /// `PERMISSION_` macros permission_handler reads). A hook that only sets
+  /// [_podSettingsLinuxIgnores] counts as Flutter's.
+  Future<String?> _podfileLimit() async {
+    final podfile = await _source.read(_at('ios/Podfile'));
+    if (podfile == null) return null;
+    final pods = <String>[];
+    final globals = <String>[];
+    final hooks = <String>[];
+    // The hook being read, and the indentation of its `end`.
+    (String, String)? hook;
+    for (final line in LineSplitter.split(podfile)) {
+      final code = line.trim();
+      if (code.isEmpty || code.startsWith('#')) continue;
+      if (hook case (final name, final indent)) {
+        final closing = line.trimRight();
+        if (closing == '${indent}end' || closing.startsWith('${indent}end ')) {
+          hook = null;
+        } else if (!_flutterHookLine.hasMatch(code) && !hooks.contains(name)) {
+          hooks.add(name);
+        }
+      } else if (_hookStart.firstMatch(line) case final match?) {
+        hook = (match[2]!, match[1]!);
+      } else if (_pod.firstMatch(code) case final match?) {
+        pods.add(match[1]!);
+      } else if (_global.firstMatch(code) case final match?) {
+        if (!globals.contains(match[1])) globals.add(match[1]!);
+      }
+    }
+    String plural(List<String> names, String one) =>
+        '$one${names.length == 1 ? '' : 's'} ${names.join(', ')}';
+    final hookNames = '${hooks.join(' and ')} hook';
+    final changes = [
+      if (pods.isNotEmpty) 'adds the ${plural(pods, 'pod')}',
+      if (globals.isNotEmpty) 'sets the ${plural(globals, 'variable')}',
+      if (hooks.isNotEmpty)
+        'changes the pods in its $hookNames${hooks.length == 1 ? '' : 's'}',
+    ];
+    if (changes.isEmpty) return null;
+    final what = changes.length == 1
+        ? changes.single
+        : '${changes.take(changes.length - 1).join(', ')} and '
+              '${changes.last}';
+    return "the app's Podfile $what, which Linux iOS builds leave out: they "
+        'build the plugins that have only a podspec with a Podfile of their '
+        "own (omarchy-apple-dev: the app's Podfile)";
   }
+
+  /// The start of a Podfile install hook: its indentation and its name.
+  static final _hookStart = RegExp(r'^(\s*)(pre_install|post_install)\s+do\b');
+
+  /// A `pod` line of a Podfile, and the name of the pod.
+  static final _pod = RegExp(r'''^pod\s+['"]([^'"]+)''');
+
+  /// A global variable a Podfile sets, with its `$`.
+  static final _global = RegExp(r'^(\$\w+)\s*(?:\|\|)?=(?![=~])');
+
+  /// The build settings a Podfile hook may set that Linux iOS builds of the
+  /// pods do not need: the deployment target pod-plugins.py sets itself, and
+  /// what concerns only bitcode, architectures and a Mac's signing.
+  static const _podSettingsLinuxIgnores = [
+    'IPHONEOS_DEPLOYMENT_TARGET',
+    'ENABLE_BITCODE',
+    'EXCLUDED_ARCHS',
+    'ONLY_ACTIVE_ARCH',
+    'CODE_SIGNING_ALLOWED',
+    'CODE_SIGNING_REQUIRED',
+    'CODE_SIGN_IDENTITY',
+    'DEVELOPMENT_TEAM',
+  ];
+
+  /// A line of a Podfile hook that Flutter's template has, or that sets one
+  /// of [_podSettingsLinuxIgnores].
+  static final _flutterHookLine = RegExp(
+    '^(?:end'
+    r'|\w+\.pods_project\.targets\.each do \|\w+\|'
+    r'|\w+\.build_configurations\.each do \|\w+\|'
+    r'|flutter_additional_ios_build_settings\(\w+\)'
+    r'''|\w+\.build_settings\[['"](?:'''
+    '${_podSettingsLinuxIgnores.join('|')}'
+    r''')(?:\[[^\]]*\])?['"]\]\s*=.*'''
+    r')$',
+  );
 
   static const _needsMacFix =
       'Nothing to do to build on a Mac. To build on Linux (ADR 0014), lift '

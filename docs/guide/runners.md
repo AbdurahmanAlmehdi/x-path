@@ -169,7 +169,11 @@ they differ, the dry run shows them, and such a job waits for a Mac:
   without an error. A single 1024x1024 icon lifts it.
 - A configuration whose `INFOPLIST_FILE` is not `Runner/Info.plist`.
 - An app icon set outside `ios/Runner/Assets.xcassets`.
-- Plugins that build with CocoaPods (enable Swift Package Manager).
+- A Podfile that adds to Flutter's: pods of its own, global variables (`$FirebaseSDKVersion`), or
+  hooks that change the pods' build settings, such as permission_handler's `PERMISSION_` macros.
+  Linux builds build the plugins that have no `Package.swift` with CocoaPods, from a Podfile of
+  their own, so they would leave those out. Hooks that only set the deployment target, bitcode,
+  architectures or signing count as Flutter's.
 - App extensions.
 - Debug and profile builds, Flutter older than 3.47, and the `ios.stripAndReexport` step.
 

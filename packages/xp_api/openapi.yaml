@@ -3946,8 +3946,8 @@ components:
           type: array
           description: >-
             Why Linux runners cannot build the iOS app, from the project alone
-            (ADR 0014): plugins that build with CocoaPods, storyboards beyond
-            Flutter's template, Run Script phases beyond Flutter's own, a
+            (ADR 0014): a Podfile that adds pods, global variables or hook
+            changes to Flutter's, Run Script phases beyond Flutter's own, a
             Flutter older than 3.47. A flavor's own reasons are in its
             iosLinuxLimits.
           items:

@@ -15,8 +15,8 @@ AppProfile only(ScanResult result) => result.profile.apps.single;
 Finding finding(ScanResult result, String code) =>
     result.findings.singleWhere((finding) => finding.code == code);
 
-/// The findings but `ios_needs_mac`, which every app here with a Podfile
-/// gets: its plugins build with CocoaPods, which Linux iOS builds cannot.
+/// The findings but `ios_needs_mac`, which the tests of Linux iOS builds
+/// look at.
 List<Finding> besidesMac(ScanResult result) => [
   for (final finding in result.findings)
     if (finding.code != 'ios_needs_mac') finding,
@@ -495,46 +495,130 @@ flavors:
       expect(only(result).iosLinuxLimits, isEmpty);
     });
 
-    test('plugins that build with CocoaPods need a Mac', () async {
-      final pods = await scanApp1({});
-      final both = await scanApp1({
-        'ios/Runner.xcodeproj/project.pbxproj': spm,
-        'ios/Podfile.lock': '''
-PODS:
-  - Flutter (1.0.0)
-  - GoogleUtilities (8.0.0)
-  - legacy_maps (2.0.0)
+    /// Flutter's own Podfile, with flavors and [hook] in its post_install.
+    String podfile({String target = '', String hook = ''}) =>
+        '''
+# Uncomment this line to define a global platform for your project
+platform :ios, '15.0'
 
-DEPENDENCIES:
-  - Flutter (from `Flutter`)
-  - legacy_maps (from `.symlinks/plugins/legacy_maps/ios`)
-  - old_camera (from `.symlinks/plugins/old_camera/ios`)
-''',
-      });
-      final one = await scanApp1({
-        'ios/Runner.xcodeproj/project.pbxproj': spm,
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
+
+project 'Runner', {
+  'Debug' => :debug,
+  'Release-dev' => :release,
+}
+
+def flutter_root
+  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'Generated.xcconfig'), __FILE__)
+  File.foreach(generated_xcode_build_settings_path) do |line|
+    matches = line.match(/FLUTTER_ROOT\\=(.*)/)
+    return matches[1].strip if matches
+  end
+  raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}"
+end
+
+require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
+
+flutter_ios_podfile_setup
+
+target 'Runner' do
+  use_frameworks!
+$target
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+  target 'RunnerTests' do
+    inherit! :search_paths
+  end
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    flutter_additional_ios_build_settings(target)
+$hook
+  end
+end
+''';
+
+    test('plugins that build with CocoaPods build on Linux', () async {
+      final template = await scanApp1({'ios/Podfile': podfile()});
+      final settings = await scanApp1({
+        'ios/Podfile': podfile(
+          hook: '''
+    # Pods built for an older iOS than the app warn.
+    target.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      config.build_settings["EXCLUDED_ARCHS[sdk=iphonesimulator*]"] = 'i386'
+      config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO'
+    end''',
+        ),
         'ios/Podfile.lock':
             'DEPENDENCIES:\n'
             '  - legacy_maps (from `.symlinks/plugins/legacy_maps/ios`)\n',
       });
 
+      for (final result in [template, settings]) {
+        expect(only(result).iosPackageManager, IosPackageManager.cocoapods);
+        expect(only(result).iosLinuxLimits, isEmpty);
+        expect(codes(result), isNot(contains('ios_needs_mac')));
+      }
+    });
+
+    test("a Podfile that adds to Flutter's needs a Mac", () async {
+      const permissions = r'''
+    target.build_configurations.each do |config|
+      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= [
+        '$(inherited)',
+        'PERMISSION_CAMERA=1',
+      ]
+    end''';
+      final pods = await scanApp1({
+        'ios/Podfile': podfile(
+          target: "  pod 'GoogleMLKit/TextRecognition'\n  pod \"Lottie\"",
+        ),
+      });
+      final everything = await scanApp1({
+        'ios/Runner.xcodeproj/project.pbxproj': spm,
+        'ios/Podfile':
+            r"$FirebaseSDKVersion = '11.4.0'"
+            '\n'
+            r'$iOSVersion ||= "15.0"'
+            '\n'
+            r'$FirebaseSDKVersion = "11.4.0"'
+            '\n'
+            'pre_install do |installer|\n'
+            '  Pod::Installer::Xcode::TargetValidator.send(:define_method, '
+            ':verify_no_static_framework_transitive_dependencies) {}\n'
+            'end\n'
+            '${podfile(target: "  pod 'Lottie'", hook: permissions)}',
+      });
+      final hookOnly = await scanApp1({
+        'ios/Podfile': podfile(hook: "    target.name == 'x' && puts(1)"),
+      });
+
+      const limit =
+          "the app's Podfile adds the pods GoogleMLKit/TextRecognition, "
+          'Lottie, which Linux iOS builds leave out: they build the plugins '
+          'that have only a podspec with a Podfile of their own '
+          "(omarchy-apple-dev: the app's Podfile)";
+      expect(only(pods).iosLinuxLimits, [limit]);
       expect(
         needsMac(pods),
-        contains('the app builds its iOS plugins with CocoaPods'),
+        contains("the app's Podfile adds the pods GoogleMLKit"),
       );
-      expect(only(pods).iosLinuxLimits, [
-        contains('--enable-swift-package-manager'),
-      ]);
       expect(
-        only(both).iosLinuxLimits.single,
+        only(everything).iosLinuxLimits.single,
         startsWith(
-          'the plugins legacy_maps, old_camera build with CocoaPods, without '
-          'a Package.swift',
+          "the app's Podfile adds the pod Lottie, sets the variables "
+          r'$FirebaseSDKVersion, $iOSVersion and changes the pods in its '
+          'pre_install and post_install hooks, which Linux iOS builds leave '
+          'out',
         ),
       );
       expect(
-        only(one).iosLinuxLimits.single,
-        startsWith('the plugin legacy_maps builds with CocoaPods'),
+        only(hookOnly).iosLinuxLimits.single,
+        startsWith(
+          "the app's Podfile changes the pods in its post_install hook, "
+          'which',
+        ),
       );
     });
 

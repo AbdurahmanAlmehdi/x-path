@@ -183,7 +183,7 @@ void main() {
         flutterVersion: '3.47.6',
         hasIos: true,
         flavors: [_main],
-        iosLinuxLimits: ['the app builds its iOS plugins with CocoaPods'],
+        iosLinuxLimits: ["the app's Podfile adds the pod Lottie"],
       ),
     );
 
@@ -195,7 +195,7 @@ void main() {
 
     final job = plan.stages.single.jobs.single;
     expect(job.capabilities, ['flutter', 'ios-sign']);
-    expect(job.narrowing, ['the app builds its iOS plugins with CocoaPods']);
+    expect(job.narrowing, ["the app's Podfile adds the pod Lottie"]);
   });
 
   test("a flavor's own reason from the scan narrows its job, in the dry "
