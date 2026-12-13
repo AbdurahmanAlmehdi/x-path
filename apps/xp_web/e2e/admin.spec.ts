@@ -175,8 +175,11 @@ test('an admin manages people, credentials and runners, and a demoted person los
     const dialog = page.getByRole('dialog', { name: 'Pair a runner' })
     await dialog.getByLabel('Name').fill(`e2e-runner-${Date.now()}`)
     await dialog.getByRole('button', { name: 'Create pairing token' }).click()
-    const command = dialog.locator('code').nth(1)
+    const command = dialog.locator('.setup code').nth(1)
     await expect(command).toContainText('xp runner pair --engine')
+    await expect(dialog.locator('.setup code').first()).toHaveText(
+      'curl -fsSL https://xpath.abdurahman.ly/install | sh -s -- --runner --with-android',
+    )
     const token = (await dialog.locator('code').first().textContent()) ?? ''
     expect(token).toMatch(/^xpp_/)
     expect(page.url()).not.toContain(token)

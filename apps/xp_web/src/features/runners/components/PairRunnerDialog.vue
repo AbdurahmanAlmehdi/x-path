@@ -6,8 +6,9 @@ import { useSettingsStore } from '@/features/settings/stores/settings'
 import Dialog from '@/ui/Dialog.vue'
 import SecretWell from '@/ui/SecretWell.vue'
 import { formatCountdown, formatTime } from '@/ui/format'
+import { guideUrl } from '@/ui/guide'
 
-import { pairingCommand } from '../labels'
+import { pairingCommand, type RunnerPlatform, runnerPlatforms, runnerSetup } from '../labels'
 import { useRunnersStore } from '../stores/runners'
 
 const emit = defineEmits<{ close: [] }>()
@@ -42,6 +43,10 @@ const command = computed(() =>
     ? pairingCommand(token.value, window.location.origin, settings.runnerUrl ?? undefined)
     : null,
 )
+/** The kind of machine the steps are for. */
+const platform = ref<RunnerPlatform>('linux')
+const steps = computed(() => (command.value ? runnerSetup(platform.value, command.value) : []))
+
 const expired = computed(() => token.value !== null && Date.parse(token.value.expiresAt) <= now.value)
 
 async function create(runnerName: string) {
@@ -76,7 +81,28 @@ function close() {
     </form>
     <template v-else-if="command">
       <SecretWell :label="`Pairing token for ${token.name}`" :text="token.token" copy-label="Copy token" />
-      <SecretWell label="On the runner, run" :text="command.text" copy-label="Copy command" />
+      <fieldset class="platforms">
+        <legend class="xp-type-label">On the runner machine</legend>
+        <label v-for="each in runnerPlatforms" :key="each.value" class="platform">
+          <input v-model="platform" type="radio" name="runner-platform" :value="each.value" />
+          {{ each.label }}
+        </label>
+      </fieldset>
+      <ol class="setup" :data-platform="platform">
+        <li v-for="(step, index) in steps" :key="step.command">
+          <SecretWell :label="`${index + 1}. ${step.label}`" :text="step.command" copy-label="Copy command" />
+        </li>
+      </ol>
+      <p class="muted">
+        <template v-if="platform === 'docker'">
+          The image builds Android and Flutter apps on amd64; the runner fetches the Flutter each project pins.
+        </template>
+        <template v-else-if="platform === 'macos'">
+          A Mac runner signs and builds iOS apps with its own Xcode.
+        </template>
+        <template v-else>The install script needs Debian or Ubuntu.</template>
+        <a :href="guideUrl('runners.md')" target="_blank" rel="noopener">Runners guide</a>
+      </p>
       <p v-if="command.onlyHere" class="notice" data-testid="only-here">
         This address only works on the engine's machine. Set the address runners reach the engine at in
         <RouterLink to="/settings">Settings</RouterLink>; pairing commands carry it.
@@ -103,3 +129,32 @@ function close() {
     </template>
   </Dialog>
 </template>
+
+<style scoped>
+.platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xp-space-12);
+  margin: var(--xp-space-12) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.platforms legend {
+  margin-bottom: var(--xp-space-6);
+}
+
+.platform {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xp-space-6);
+}
+
+.setup {
+  list-style: none;
+  margin: var(--xp-space-8) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--xp-space-8);
+}
+</style>

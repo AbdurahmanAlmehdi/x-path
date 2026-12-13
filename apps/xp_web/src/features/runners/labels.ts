@@ -59,3 +59,59 @@ export function pairingCommand(token: PairingToken, origin: string, runnerUrl?: 
       loopbackHosts.includes(new URL(origin).hostname),
   }
 }
+
+/** The kinds of machine the pair dialog has the steps of. */
+export type RunnerPlatform = 'linux' | 'macos' | 'docker'
+
+/** The kinds of machine, in the order the pair dialog offers them, with what it calls them. */
+export const runnerPlatforms: Array<{ value: RunnerPlatform; label: string }> = [
+  { value: 'linux', label: 'Linux' },
+  { value: 'macos', label: 'macOS' },
+  { value: 'docker', label: 'Docker' },
+]
+
+/** One step of a runner's setup: what it does, and the command that does it. */
+export interface RunnerSetupStep {
+  label: string
+  command: string
+}
+
+/** The script that installs `xp` (docs/guide/runners.md). */
+export const installScript = 'https://xpath.abdurahman.ly/install'
+
+/** The runner image, for Android and Flutter builds on amd64 (docs/guide/runners.md). */
+export const runnerImage = 'ghcr.io/abdurahmanalmehdi/xpath-runner'
+
+/**
+ * The commands that make a machine of [platform] a runner of the engine
+ * [pairing] names, in order: install `xp` (on Linux with what Android and
+ * Flutter jobs need), pair, keep it running, and see what it offers. The
+ * image has `xp` in it: its volume keeps the pairing.
+ */
+export function runnerSetup(platform: RunnerPlatform, pairing: Pick<PairingCommand, 'text'>): RunnerSetupStep[] {
+  if (platform === 'docker') {
+    const run = `docker run --rm -v xpath-runner:/data ${runnerImage}`
+    return [
+      { label: 'Make a volume for what the runner keeps', command: 'docker volume create xpath-runner' },
+      {
+        label: 'Pair it',
+        command: `docker run --rm -it -v xpath-runner:/data ${runnerImage} ${pairing.text.replace(/^xp /, '')}`,
+      },
+      { label: 'See what it offers', command: `${run} runner doctor` },
+      {
+        label: 'Keep it running',
+        command: `docker run -d --name xpath-runner --restart on-failure -v xpath-runner:/data ${runnerImage}`,
+      },
+    ]
+  }
+  const install =
+    platform === 'linux'
+      ? `curl -fsSL ${installScript} | sh -s -- --runner --with-android`
+      : `curl -fsSL ${installScript} | sh`
+  return [
+    { label: platform === 'linux' ? 'Install xp, a JDK and the Android SDK' : 'Install xp', command: install },
+    { label: 'Pair it', command: pairing.text },
+    { label: 'Keep it running', command: 'xp runner install-service' },
+    { label: 'See what it offers', command: 'xp runner doctor' },
+  ]
+}

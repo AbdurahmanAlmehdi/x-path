@@ -105,6 +105,40 @@ describe('RunnersView', () => {
     expect(app.html()).not.toContain('xpp_fake_token')
   })
 
+  it('shows the commands that make a Linux box, a Mac or a container a runner', async () => {
+    engine({
+      'POST /runners/pairing-tokens': {
+        status: 201,
+        body: { token: 'xpp_fake_token', name: 'box', expiresAt: new Date(Date.now() + 600_000).toISOString() },
+      },
+    })
+    ;({ app } = await openApp('/runners'))
+    await button('Pair runner…').trigger('click')
+    await app.find('[role="dialog"] input').setValue('box')
+    await button('Create pairing token').trigger('click')
+    await flushPromises()
+
+    const commands = () => app!.findAll('[role="dialog"] .setup code').map((code) => code.text())
+    expect(app.find('.setup').attributes('data-platform')).toBe('linux')
+    expect(commands()).toEqual([
+      'curl -fsSL https://xpath.abdurahman.ly/install | sh -s -- --runner --with-android',
+      'xp runner pair --engine http://localhost:3000 --token xpp_fake_token',
+      'xp runner install-service',
+      'xp runner doctor',
+    ])
+    expect(app.find('[role="dialog"] a[target="_blank"]').attributes('href')).toMatch(/runners\.md$/)
+
+    await app.find('input[value="macos"]').setValue(true)
+    expect(commands()[0]).toBe('curl -fsSL https://xpath.abdurahman.ly/install | sh')
+    expect(app.find('[role="dialog"]').text()).toContain('A Mac runner signs and builds iOS apps')
+
+    await app.find('input[value="docker"]').setValue(true)
+    expect(commands()[1]).toBe(
+      'docker run --rm -it -v xpath-runner:/data ghcr.io/abdurahmanalmehdi/xpath-runner runner pair --engine http://localhost:3000 --token xpp_fake_token',
+    )
+    expect(app.find('[role="dialog"]').text()).toContain('The image builds Android and Flutter apps on amd64')
+  })
+
   it('says why a pairing token was refused, and offers a new one once it expired', async () => {
     let calls = 0
     engine({
