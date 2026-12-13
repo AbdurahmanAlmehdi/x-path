@@ -2446,7 +2446,7 @@ export interface components {
             iosPackageManager: components["schemas"]["IosPackageManager"];
             /** @description The app extension targets of the Xcode project, which Linux iOS builds cannot make yet (ADR 0014). */
             iosAppExtensions?: string[];
-            /** @description Why Linux runners cannot build the iOS app, from the project alone (ADR 0014): plugins that build with CocoaPods, storyboards beyond Flutter's template, Run Script phases beyond Flutter's own, a Flutter older than 3.47. A flavor's own reasons are in its iosLinuxLimits. */
+            /** @description Why Linux runners cannot build the iOS app, from the project alone (ADR 0014): a Podfile that adds pods, global variables or hook changes to Flutter's, Run Script phases beyond Flutter's own, a Flutter older than 3.47. A flavor's own reasons are in its iosLinuxLimits. */
             iosLinuxLimits?: string[];
             /**
              * @description Whether Linux runners may build the iOS app (ADR 0014). Present, and false, only when the owner turned Linux iOS builds off, which sends every iOS job of the app to a Mac.
