@@ -1,0 +1,4 @@
+node_modules/
+out/
+# Written by `npm run soundtrack` (tool/soundtrack.mjs), byte for byte the same each time.
+public/audio/soundtrack.wav

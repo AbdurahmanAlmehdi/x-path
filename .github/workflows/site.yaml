@@ -1,10 +1,11 @@
 # Checks the website (site/, served at https://xpath.abdurahman.ly) on pull requests that touch it. It never
 # deploys: Cloudflare Workers Builds deploys site/ when it changes on main (see "Website" in docs/reference/development.md).
 #
+#   build-docs.mjs renders docs/guide into site/public/docs first, as the deploy does (wrangler's build command)
 #   check.mjs      internal links and #fragments, images, canonical URLs and the sitemap, JSON-LD (it must
 #                  parse; the FAQPage must match the visible FAQ), _redirects, and that the design tokens are
 #                  a copy of docs/design/system/project/assets/Handoff/xp-tokens.css
-#   html-validate  the HTML itself
+#   html-validate  the HTML itself (site/.htmlvalidate.json: ids may start with a digit, as GitHub's heading ids do)
 #   wrangler       site/wrangler.jsonc, with a dry run of the deploy (no account needed)
 name: site
 
@@ -16,6 +17,8 @@ on:
   pull_request:
     paths:
       - "site/**"
+      - "docs/guide/**"
+      - "README.md"
       - "docs/design/system/project/assets/Handoff/xp-tokens.css"
       - ".github/workflows/site.yaml"
 
@@ -37,6 +40,9 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: "22"
+
+      - name: Docs pages from docs/guide
+        run: node site/build-docs.mjs
 
       - name: Links, JSON-LD, sitemap and tokens
         run: node site/check.mjs

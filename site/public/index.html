@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XPath: self-hosted release tool for Flutter apps</title>
-<meta name="description" content="XPath is an open source, self-hosted release tool for Flutter apps. It builds, signs, uploads, tags and tracks your iOS and Android releases from your own Mac or Linux box.">
+<meta name="description" content="XPath is an open source, self-hosted release tool for Flutter apps. It builds, signs, uploads, tags and tracks your iOS and Android releases on machines you own, with a web dashboard, a Mac app, a CLI, and agents that stop at your approval.">
 <link rel="canonical" href="https://xpath.abdurahman.ly/">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F6F5F1" media="(prefers-color-scheme: light)">
@@ -16,16 +16,16 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="XPath">
 <meta property="og:title" content="XPath: self-hosted release tool for Flutter apps">
-<meta property="og:description" content="Build, sign, upload, tag and track iOS and Android releases of your Flutter apps from your own Mac or Linux box. Open source, Apache-2.0.">
+<meta property="og:description" content="Build, sign, upload, tag and track the iOS and Android releases of your Flutter apps on machines you own: Android on a Linux box, iOS on your Mac. Open source, Apache-2.0.">
 <meta property="og:url" content="https://xpath.abdurahman.ly/">
-<meta property="og:image" content="https://xpath.abdurahman.ly/assets/brand/social-preview.png">
+<meta property="og:image" content="https://xpath.abdurahman.ly/assets/brand/social-card.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="The XPath symbol: an outlined X whose stroke runs on into a node and an arrow.">
+<meta property="og:image:alt" content="Flutter releases on machines you own. Builds, signs and uploads to App Store Connect and Google Play. Android on a Linux box, iOS on your Mac. Agents start, you approve.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="XPath: self-hosted release tool for Flutter apps">
-<meta name="twitter:description" content="Build, sign, upload, tag and track iOS and Android releases of your Flutter apps from your own Mac or Linux box. Open source, Apache-2.0.">
-<meta name="twitter:image" content="https://xpath.abdurahman.ly/assets/brand/social-preview.png">
+<meta name="twitter:description" content="Build, sign, upload, tag and track the iOS and Android releases of your Flutter apps on machines you own: Android on a Linux box, iOS on your Mac. Open source, Apache-2.0.">
+<meta name="twitter:image" content="https://xpath.abdurahman.ly/assets/brand/social-card.png">
 <link rel="preload" href="/assets/fonts/XPSans-Regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="/assets/xp-tokens.css">
 <link rel="stylesheet" href="/assets/site.css">
@@ -37,11 +37,11 @@
       "@type": "SoftwareApplication",
       "@id": "https://xpath.abdurahman.ly/#app",
       "name": "XPath",
-      "description": "Open source, self-hosted release tool for Flutter apps. It builds, tests, signs, uploads, tags and tracks iOS and Android releases to App Store Connect, Google Play, Firebase App Distribution and Shorebird, from your own Mac or Linux machine. It comes as a macOS app, the xp command line, an MCP server for AI agents (xp mcp) and remote runners.",
+      "description": "Open source, self-hosted release tool for Flutter apps. It builds, tests, signs, uploads, tags and tracks iOS and Android releases to App Store Connect, Google Play and Firebase App Distribution, on your own Macs and Linux machines. It comes with a web dashboard served by the engine, a macOS app, the xp command line, an MCP server for AI agents (xp mcp) and self-hosted runners.",
       "url": "https://xpath.abdurahman.ly/",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "macOS, Linux",
-      "softwareVersion": "1.0.0",
+      "softwareVersion": "1.12.4",
       "license": "https://www.apache.org/licenses/LICENSE-2.0",
       "isAccessibleForFree": true,
       "offers": {
@@ -53,7 +53,7 @@
       "installUrl": "https://xpath.abdurahman.ly/#install",
       "releaseNotes": "https://github.com/AbdurahmanAlmehdi/x-path/releases",
       "screenshot": "https://xpath.abdurahman.ly/assets/shots/releases-light.webp",
-      "image": "https://xpath.abdurahman.ly/assets/brand/social-preview.png",
+      "image": "https://xpath.abdurahman.ly/assets/brand/social-card.png",
       "sameAs": [
         "https://github.com/AbdurahmanAlmehdi/x-path"
       ],
@@ -84,6 +84,7 @@
         <li><a href="#how">How it works</a></li>
         <li><a href="#safety">Safety</a></li>
         <li><a href="#install">Install</a></li>
+        <li><a href="/docs/">Docs</a></li>
         <li><a href="/vs/codemagic/">vs Codemagic</a></li>
         <li><a href="https://github.com/AbdurahmanAlmehdi/x-path">GitHub</a></li>
       </ul>
@@ -95,14 +96,15 @@
 <section class="hero" aria-labelledby="title">
   <div class="wrap">
     <p class="label">Release tool for Flutter apps</p>
-    <h1 id="title">Ship your Flutter apps to the App Store and Google Play from your own Mac</h1>
-    <p class="lede">XPath is a self-hosted, open source release tool for Flutter apps. It builds, signs, uploads, tags and tracks your iOS and Android releases from your Mac or your own Linux box, with a Mac app, a command line, an MCP server for agents and remote runners.</p>
+    <h1 id="title">Ship your Flutter apps to the App Store and Google Play from machines you own</h1>
+    <p class="lede">XPath is a self-hosted, open source release tool for Flutter apps. It builds, tests, signs and uploads your iOS and Android releases, tags them, follows each store's review and merges the release branch. Android builds run on any Linux box you own, iOS builds on your Mac, and you drive it from a web dashboard, a Mac app, the command line or your coding agent.</p>
     <p class="lede muted">An agent can start a release. Only you can approve it.</p>
     <div class="actions">
       <a class="btn primary" href="https://github.com/AbdurahmanAlmehdi/x-path/releases/latest">Download for Mac</a>
       <a class="btn" href="#install">Install on Linux or Docker</a>
+      <a class="btn" href="#demo">Watch the demo</a>
     </div>
-    <p class="meta">Apache-2.0 · macOS app (Apple silicon) · Linux x64 and arm64 · Docker</p>
+    <p class="meta">Apache-2.0 · web dashboard · macOS app (Apple silicon) · Linux x64 and arm64 · Docker</p>
     <!-- [NEED: one measured figure from the owner's own releases, e.g. minutes from dispatch to both store uploads for one prod release on a named Mac model] -->
     <figure>
       <div class="shot">
@@ -116,25 +118,40 @@
   </div>
 </section>
 
+<section id="demo" aria-labelledby="demo-title">
+  <div class="wrap">
+    <p class="label">One minute</p>
+    <h2 id="demo-title">Watch a release go from dispatch to both stores</h2>
+    <figure>
+      <a class="demo" href="/demo">
+        <img src="/assets/video/demo-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A frame of the demo: a production release of 2.4.1 running. Prepare and both checks passed; the Android build runs on linux-builder-01, a Linux runner, and the iOS build on This Mac, a macOS machine; upload and tag wait.">
+        <span class="play">Play the demo</span>
+      </a>
+      <figcaption>57 seconds, with sound: the scan, a workflow, dispatch, a production release with the Android build on a Linux runner and the iOS build on a Mac, store status, the command line, and an agent that stops at a gate.</figcaption>
+    </figure>
+  </div>
+</section>
+
 <section aria-labelledby="what">
   <div class="wrap">
     <p class="label">What it is</p>
     <h2 id="what">What is XPath?</h2>
-    <p>XPath is a release tool for Flutter apps that you run yourself. You point it at a GitHub repository; it scans the app's flavors, bundle IDs and signing setup without writing to your folder, then builds, tests, signs and uploads releases to App Store Connect, Google Play, Firebase App Distribution and Shorebird. It tags each release, opens the release pull request, follows each store's review until the build is live, and merges once both stores have it.</p>
-    <p>A headless engine, <code>xpd</code>, does the work and keeps the secrets. Four clients talk to it: the macOS app, the <code>xp</code> command line, <code>xp mcp</code> for AI agents, and <code>xp runner</code> on other Macs and Linux machines. XPath is free and licensed under Apache-2.0. It is not related to XPath, the XML query language.</p>
+    <p>XPath is a release tool for Flutter apps that you run yourself. You point it at a repository; it scans the app's flavors, bundle IDs and signing setup without writing to your folder, then builds, tests, signs and uploads releases to App Store Connect and TestFlight, Google Play and Firebase App Distribution. It tags each release, opens the release pull request, follows each store's review until the build is live, and merges once every store it targets has it.</p>
+    <p>A headless engine, <code>xpd</code>, does the work and keeps the secrets, on a Mac, a Linux machine or in Docker. Five clients talk to it: the web dashboard it serves itself, the macOS app, the <code>xp</code> command line, <code>xp mcp</code> for AI agents, and <code>xp runner</code> on your other Macs and Linux machines. XPath is free and licensed under Apache-2.0. It is not related to XPath, the XML query language.</p>
   </div>
 </section>
 
 <section aria-labelledby="who">
   <div class="wrap">
     <p class="label">Who it is for</p>
-    <h2 id="who">For Flutter developers who already release from a Mac</h2>
+    <h2 id="who">For Flutter developers and small teams who ship to both stores</h2>
     <!-- [NEED: a short first-person line from the owner on what he ships with XPath (no app or company names), and how long he has used it] -->
     <ul class="rows">
       <li><h3>You ship a Flutter app to both stores</h3><p>Today that means Xcode's Organizer, the Play Console, a version bump by hand and a script only you can run. XPath turns that into one dispatch with the same steps every time.</p></li>
-      <li><h3>Your signing keys should stay on your machine</h3><p>Keystores, App Store Connect keys and Play service accounts live in your Keychain or an encrypted file on the machine that runs the engine. Nothing is uploaded to a build service.</p></li>
+      <li><h3>Your signing keys should stay on machines you own</h3><p>Keystores, App Store Connect keys and Play service accounts live in your Keychain or an encrypted file on the machine that runs the engine. A runner gets the keystore only for the job it runs. Nothing is uploaded to a build service.</p></li>
+      <li><h3>Your team needs to see and approve releases</h3><p>The engine serves a web dashboard. Each person signs in with a one-time code and has a role: viewers watch, developers dispatch, releasers approve, admins manage people, credentials and runners.</p></li>
       <li><h3>You let a coding agent work in the repo</h3><p>The agent can dispatch builds, read logs and edit workflows through <code>xp mcp</code>. It cannot approve a production release, a push or a merge.</p></li>
-      <li><h3>Not a fit if you have no Mac</h3><p>iOS builds and App Store uploads need a Mac with Xcode. If you have no Mac, or you want build capacity someone else maintains, a hosted CI fits better. See <a href="/vs/codemagic/">XPath vs Codemagic</a>.</p></li>
+      <li><h3>Not a fit if you want someone else to run the machines</h3><p>XPath runs on hardware you own, and you keep Xcode, Flutter and the machines up to date and online. If you would rather rent build capacity someone else maintains, a hosted CI fits better. See <a href="/vs/codemagic/">XPath vs Codemagic</a>.</p></li>
     </ul>
   </div>
 </section>
@@ -143,7 +160,7 @@
   <div class="wrap">
     <p class="label">How a release flows</p>
     <h2 id="flow">One production release, start to merge</h2>
-    <p>The built-in <code>prod-release</code> workflow runs these stages in order. Steps that push, upload or talk to GitHub run on the engine; the build can go to any paired runner with the right tools. A stage marked <span class="badge attention">you approve</span> waits for you.</p>
+    <p>The built-in <code>prod-release</code> workflow runs these stages in order. Steps that push, upload or talk to GitHub run on the engine; each build goes to the engine's Mac or a paired runner with the right tools: a Mac for iOS, a Mac or a Linux machine for Android. A stage marked <span class="badge attention">you approve</span> waits for you.</p>
     <ol class="rail">
       <li>
         <p class="label">Dispatch</p>
@@ -159,12 +176,12 @@
       </li>
       <li>
         <p class="label">Build</p>
-        <p><code>flutter build</code> or <code>shorebird release</code> with the Flutter version the app pins in <code>.fvmrc</code>, then the symbols and a manifest with the SHA-256 of every artifact.</p>
-        <p class="where">This Mac, or a paired runner</p>
+        <p><code>flutter build</code> with the Flutter version the app pins in <code>.fvmrc</code>, then the symbols and a manifest with the SHA-256 of every artifact.</p>
+        <p class="where">iOS on a Mac · Android on a Mac or a Linux runner</p>
       </li>
       <li>
         <p class="label">Upload</p>
-        <p>App Store Connect, Google Play and Firebase App Distribution, for the stores the flavor has credentials for. An upload that Apple rejected after altool exited 0 still fails the step.</p>
+        <p>App Store Connect and TestFlight, Google Play and Firebase App Distribution, for the stores the flavor has credentials for. With an App Store Connect API key the iOS upload works from any engine, a Linux one included. An upload Apple refuses fails the step with the reason, even when altool exited 0.</p>
       </li>
       <li>
         <p class="label">Finalize</p>
@@ -172,7 +189,7 @@
       </li>
       <li>
         <p class="label">Stores</p>
-        <p>XPath asks each store for its status at most every ten minutes: uploaded, in review, approved, live. A rejection gets "New build, same version" with the next build number.</p>
+        <p>XPath reads each store's status at most every ten minutes: uploaded, in review, approved, live. A rejection gets "New build, same version" with the next build number.</p>
       </li>
       <li>
         <p class="label">Merge <span class="badge attention">you approve</span></p>
@@ -196,16 +213,16 @@
     <p class="label">What it does</p>
     <h2 id="features">What XPath handles for you</h2>
     <ul class="rows split">
-      <li><h3>Scan</h3><p>Reads the repository as text, with no tool installed and no write: apps in a monorepo, flavors from Gradle, Xcode schemes and <code>flavorizr.yaml</code>, bundle IDs, signing team, Shorebird app IDs, the <code>.fvmrc</code> pin. Problems come back as findings with a fix, such as an iOS bundle ID one character away from the Android one.</p></li>
+      <li><h3>Scan</h3><p>Reads the repository as text, with no tool installed and no write: apps in a monorepo, flavors from Gradle, Xcode schemes and <code>flavorizr.yaml</code>, bundle IDs, signing team, the <code>.fvmrc</code> pin. Problems come back as findings with a fix, such as an iOS bundle ID one character away from the Android one.</p></li>
       <li><h3>Builds</h3><p>Each app builds with the Flutter version it pins, through fvm or XPath's own cache. A build only takes files written after it started, so a stale APK from an earlier run is never uploaded. Artifacts are kept with their SHA-256 until housekeeping frees the space.</p></li>
       <li><h3>Stores</h3><p>App Store Connect with an API key or an Apple ID, Google Play with a service account, Firebase App Distribution with no Node and no Firebase CLI. Each credential is checked with the service before it is saved, every day after, and again before a build.</p></li>
-      <li><h3>Shorebird</h3><p>Releases and patches. A patch builds with the Flutter version the release was built with, not the app's current pin.</p></li>
+      <li><h3>Web dashboard</h3><p>The engine serves it on its own address: projects, runs, dispatch, the live log of a job, workflows, approvals, releases and test runs, in any browser. No passwords: one-time sign-in codes and four roles. Browsers sign in on the engine's machine or through your HTTPS proxy.</p></li>
       <li><h3>Tests</h3><p><code>flutter test</code> and <code>flutter analyze</code> as steps. A test run fails only on new failures against the last green run of the base branch, so the failures you already know about do not block a release.</p></li>
       <li><h3>Workflows</h3><p>YAML documents with stages, a platform and flavor matrix, conditions and approval gates, edited in a visual builder or as text. Validation points at the line and column; every save is a new version, and each job records the version it ran.</p></li>
-      <li><h3>Runners</h3><p>Pair another Mac for iOS or a Linux box for Android with a one-time token. Runners dial out to the engine, so nothing connects to them, and they take jobs that fit their tools and free slots.</p></li>
+      <li><h3>Runners</h3><p>Pair another Mac for iOS or a Linux box for Android with a one-time token. On Debian or Ubuntu one command sets up a runner with a JDK and the Android SDK, and the runner image for Docker fetches the Flutter version each project pins. Runners dial out to the engine, so you open no ports, and they take jobs that fit their tools and free slots.</p></li>
       <li><h3>Releases</h3><p>An App Store lane and a Play lane, a timeline, release notes grouped by commit type with "Copy for Slack" and "Copy for WhatsApp", and a reminder about <code>min_version</code> flags once a store is live.</p></li>
       <li><h3>Notifications</h3><p>macOS notifications and a menu bar item when something waits for you; an optional Slack webhook per project, masked like the logs.</p></li>
-      <li><h3>Clients</h3><p>The Mac app, the <code>xp</code> command line with <code>--json</code> on every command, <code>xp mcp</code> for agents, and a Docker image for the engine on a server.</p></li>
+      <li><h3>Clients</h3><p>The web dashboard, the Mac app, the <code>xp</code> command line with <code>--json</code> on every command, <code>xp mcp</code> for agents, and Docker images for the engine and for runners.</p></li>
     </ul>
     <figure>
       <div class="shot">
@@ -261,17 +278,17 @@
         <ul class="plain">
           <li>On macOS, secrets live in your login Keychain; large ones such as keystores go to a file encrypted with a key kept in the Keychain. On Linux, an XChaCha20-Poly1305 encrypted file.</li>
           <li>Every log line is masked against the secrets the engine knows. Secrets never go on a command line and the API never returns one once it is saved.</li>
-          <li>A runner gets the keystore or the Shorebird key only for the job it leased, once per key, and wipes it when the job ends. The GitHub token and store credentials never leave the engine.</li>
+          <li>A runner gets the keystore only for the job it leased and wipes it when the job ends. The GitHub token and store credentials never leave the engine.</li>
           <li>XPath writes nothing to your repository except the release commits, branch and tag. No telemetry: the daily update check is one anonymous request to GitHub's release list, and <code>XP_NO_UPDATE_CHECK=1</code> turns it off.</li>
         </ul>
       </div>
       <div>
         <h3>Approvals</h3>
         <ul class="plain">
-          <li>Each device gets its own token, stored as a SHA-256 hash: <code>app</code>, <code>cli</code>, <code>mcp</code> or <code>runner</code>. Only <code>app</code> and <code>cli</code> tokens approve.</li>
-          <li><code>xp mcp</code> has no tool to approve, deny, merge or change a gate, and the engine answers <code>403</code> to an <code>mcp</code> token that tries.</li>
+          <li>Each device gets its own token, stored as a SHA-256 hash. Only a releaser or an admin approves, from the app, the web dashboard or <code>xp</code>; the token <code>xp mcp</code> uses and a runner's token get <code>403</code> whatever the role.</li>
+          <li><code>xp mcp</code> has no tool to approve, deny, merge or change a gate, and no tool to add a credential.</li>
           <li>An approval is bound to the project, the commit and the version. If any of them changes it no longer counts, and one nobody decides expires after 24 hours.</li>
-          <li>In the app, Return never approves. Approve takes ⌘ Return after a one-second delay, from a sheet that says what happens if you approve.</li>
+          <li>In the app and the dashboard, Return never approves. Approve works after a one-second delay, from a review that says what happens if you approve.</li>
         </ul>
       </div>
     </div>
@@ -283,7 +300,7 @@
   <div class="wrap">
     <p class="label">Agents</p>
     <h2 id="agents">Let your coding agent run the release, up to the gate</h2>
-    <p><code>xp mcp</code> is an MCP server for agents such as Claude Code. It can list projects, read runs, jobs, log tails, test results and store status, validate and save workflows, and dispatch them. When a production release reaches a gate, the run waits; the agent tells you, you approve in the app or with <code>xp approvals approve</code>, and the agent carries on.</p>
+    <p><code>xp mcp</code> is an MCP server for agents such as Claude Code. It can list projects, read runs, jobs, log tails, test results and store status, validate and save workflows, and dispatch them. When a production release reaches a gate, the run waits; the agent tells you, you approve in the app, the dashboard or with <code>xp approvals approve</code>, and the agent carries on.</p>
 <pre><code>claude mcp add xpath -- xp mcp</code></pre>
     <p>Agent skills teach Claude Code, Cursor, Codex and other agents how to release with XPath, write workflows, set it up and change it. Install them from the repository of the app the agent will release:</p>
 <pre><code>npx skills add AbdurahmanAlmehdi/x-path</code></pre>
@@ -297,23 +314,23 @@
     <div class="install">
       <div>
         <h3>Mac app</h3>
-        <p>Download <code>XPath-&lt;version&gt;.dmg</code> from the latest release. It is signed with Developer ID and notarized by Apple, for Apple silicon Macs. The app carries the engine and the <code>xp</code> command. On first launch it starts the engine as a login item, links <code>xp</code> into your <code>PATH</code> and checks for Xcode, git, fvm, gh and Shorebird.</p>
+        <p>Download <code>XPath-&lt;version&gt;.dmg</code> from the latest release. It is signed with Developer ID and notarized by Apple, for Apple silicon Macs. The app carries the engine and the <code>xp</code> command. On first launch it starts the engine as a login item, links <code>xp</code> into your <code>PATH</code> and checks for Xcode, git, fvm and gh. The engine's address also serves the web dashboard.</p>
         <p><a class="btn primary" href="https://github.com/AbdurahmanAlmehdi/x-path/releases/latest">Download for Mac</a></p>
         <p>Or with Homebrew. It asks you to trust a third-party tap once:</p>
 <pre><code>brew trust abdurahmanalmehdi/tap
 brew install --cask abdurahmanalmehdi/tap/xpath</code></pre>
-        <p class="muted">You need Xcode, git and the Flutter toolchain your apps use. Shorebird only for over-the-air patches.</p>
+        <p class="muted">You need Xcode, git and the Flutter toolchain your apps use.</p>
       </div>
       <div>
         <h3>Linux</h3>
         <p>The engine and the command line for x64 and arm64. The script downloads the latest release, checks its SHA-256, installs into <code>~/.local</code> and, where systemd runs a user session, starts <code>xpd</code> as a user service. Run it again to update.</p>
 <pre><code>curl -fsSL https://xpath.abdurahman.ly/install | sh</code></pre>
-        <p>A machine that only runs jobs for an engine elsewhere:</p>
-<pre><code>curl -fsSL https://xpath.abdurahman.ly/install | sh -s -- --runner</code></pre>
+        <p>A runner, a machine that only runs jobs for an engine elsewhere. On Debian or Ubuntu, <code>--with-android</code> also installs a JDK 17 and the Android SDK:</p>
+<pre><code>curl -fsSL https://xpath.abdurahman.ly/install | sh -s -- --runner --with-android</code></pre>
       </div>
       <div>
         <h3>Docker</h3>
-        <p>The engine for <code>linux/amd64</code> and <code>linux/arm64</code>. The image has no Flutter: builds go to paired runners.</p>
+        <p>The engine for <code>linux/amd64</code> and <code>linux/arm64</code>, with the web dashboard. The image builds nothing itself: builds go to paired runners, such as <code>ghcr.io/abdurahmanalmehdi/xpath-runner</code> for Android.</p>
 <pre><code>docker run -d --name xpath -p 127.0.0.1:7480:7480 \
   -v xpath-data:/data ghcr.io/abdurahmanalmehdi/xpath:latest
 docker exec xpath xpd token create --name laptop --kind cli</code></pre>
@@ -326,7 +343,7 @@ docker exec xpath xpd token create --name laptop --kind cli</code></pre>
           <li>Add credentials per flavor. Each is checked before it is saved.</li>
           <li>Dispatch a dev build.</li>
         </ul>
-        <p>The <a href="https://github.com/AbdurahmanAlmehdi/x-path/blob/main/docs/guide/quickstart.md">guide</a> starts with a quickstart; the <a href="https://github.com/AbdurahmanAlmehdi/x-path#readme">README</a> indexes every page, the API and the workflow format.</p>
+        <p>The <a href="/docs/">guide</a> starts with a <a href="/docs/quickstart/">quickstart</a>; the <a href="https://github.com/AbdurahmanAlmehdi/x-path#readme">README</a> also indexes the reference, the API and the workflow format.</p>
       </div>
     </div>
   </div>
@@ -337,9 +354,10 @@ docker exec xpath xpd token create --name laptop --kind cli</code></pre>
     <p class="label">Questions</p>
     <h2 id="faq">Questions people ask</h2>
     <div class="faq">
-      <div><h3>Does XPath need a Mac?</h3><p>For iOS, yes. iOS builds need a Mac with Xcode, and App Store uploads run on the engine, so the engine must run on a Mac to ship to the App Store. An engine on Linux or in Docker can build and ship Android, and can send iOS builds to a paired Mac runner.</p></div>
+      <div><h3>Where does XPath run?</h3><p>On machines you own. The engine runs on a Mac, a Linux machine or in Docker, and serves the web dashboard from there. Builds go to the engine's own Mac or to paired runners: Android on any Mac or Linux machine, iOS on a Mac. With an App Store Connect API key, the upload to App Store Connect works from any engine.</p></div>
       <div><h3>How much does XPath cost?</h3><p>Nothing. XPath is open source under Apache-2.0. You run it on hardware you already have, and you still need your own Apple Developer and Google Play developer accounts.</p></div>
       <div><h3>Is XPath a CI service?</h3><p>No. It is software you install, and it runs only on your machines. It is narrower than a general CI: it does Flutter releases, from version bump and build to store review and merge.</p></div>
+      <div><h3>Can my team use it?</h3><p>Yes. The engine serves a web dashboard where each person signs in with a one-time code and has a role: viewer, developer, releaser or admin. Developers dispatch and ask for the gated actions, releasers approve them, and everyone sees the same runs and releases.</p></div>
       <div><h3>Does my app's repository need changes?</h3><p>No. XPath reads your repository and keeps its own mirror to build from. It writes only the release commit, branch, tag and pull request that a production release makes.</p></div>
       <div><h3>Who makes XPath?</h3><p>Abdurahman Almehdi, who built it to ship his own Flutter apps. Contributions are welcome under the rules in <a href="https://github.com/AbdurahmanAlmehdi/x-path/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p></div>
     </div>
@@ -352,7 +370,8 @@ docker exec xpath xpd token create --name laptop --kind cli</code></pre>
     <ul>
       <li><a href="https://github.com/AbdurahmanAlmehdi/x-path">GitHub</a></li>
       <li><a href="https://github.com/AbdurahmanAlmehdi/x-path/releases">Releases</a></li>
-      <li><a href="https://github.com/AbdurahmanAlmehdi/x-path/blob/main/docs/guide/quickstart.md">Docs</a></li>
+      <li><a href="/docs/">Docs</a></li>
+      <li><a href="/demo">Demo video</a></li>
       <li><a href="https://github.com/AbdurahmanAlmehdi/x-path/blob/main/CONTRIBUTING.md">Contributing</a></li>
       <li><a href="https://github.com/AbdurahmanAlmehdi/x-path/blob/main/SECURITY.md">Security</a></li>
       <li><a href="/vs/codemagic/">XPath vs Codemagic</a></li>

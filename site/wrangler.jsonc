@@ -1,9 +1,11 @@
-// xpath.abdurahman.ly: static assets only, no Worker script and no build step.
+// xpath.abdurahman.ly: static assets only, no Worker script. The one build step renders
+// docs/guide into public/docs (build-docs.mjs, no dependencies), before every deploy and preview.
 // Deployed by Cloudflare Workers Builds (root directory `site`, deploy command
 // `npx wrangler deploy`); see "Website" in docs/reference/development.md.
 {
   "name": "x-path",
   "compatibility_date": "2026-05-01",
+  "build": { "command": "node build-docs.mjs" },
   "assets": {
     "directory": "./public",
     "not_found_handling": "404-page",

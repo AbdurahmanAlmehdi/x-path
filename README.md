@@ -1,6 +1,14 @@
 # XPath
 
-XPath is an open source (Apache-2.0), self-hosted release tool for Flutter apps.
+XPath is an open source (Apache-2.0), self-hosted release tool for Flutter apps. It ships your
+app to the App Store and Google Play from machines you own: Android builds on any Linux box, iOS
+builds on your Mac. An agent can start a release. Only you can approve it.
+
+Website and guide: <https://xpath.abdurahman.ly> · [Docs](https://xpath.abdurahman.ly/docs/)
+
+[![A production release running: the Android build on a Linux runner, the iOS build on a Mac. Play the one-minute demo.](site/public/assets/video/demo-poster.webp)](https://xpath.abdurahman.ly/demo)
+
+https://github.com/user-attachments/assets/ab7cdd43-a06a-41d8-b6b6-55e5c4956568
 
 A headless engine, `xpd`, owns projects, secrets, jobs and store status. Five clients talk to it
 over HTTP/JSON (under `/api/v1`) and WebSockets:
@@ -12,8 +20,9 @@ over HTTP/JSON (under `/api/v1`) and WebSockets:
 - `xp runner`, remote runners on other Macs and Linux machines.
 
 You point it at a repo, it scans the app, and from then on it builds, tests, signs, uploads, tags
-and tracks releases to App Store Connect, Google Play, Firebase App Distribution and Shorebird.
-It writes nothing to the repo except release-model git changes.
+and tracks releases to App Store Connect, Google Play and Firebase App Distribution, and once the
+stores have the build live and you approve, merges the release branch. It writes nothing to the
+repo except release-model git changes.
 
 > **Status:** 1.0. The engine, the `xp` CLI, `xp mcp`, remote runners, the macOS app and
 > the web dashboard are released together. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
