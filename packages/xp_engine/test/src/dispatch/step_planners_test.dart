@@ -232,8 +232,6 @@ void main() {
               arguments: [hi]
               environment: {A: b}
               passThroughEnvironment: [HOME]
-              secretEnvironment: {S: key}
-              secretFiles: {F: key}
               sideEffect: true
           - kind: command
             with:
@@ -250,6 +248,88 @@ void main() {
       expect(first['sideEffect'], isTrue);
       expect(second['workingDirectory'], '/data/worktrees/42/${job.id}/lib');
       expect(job.steps.first.sideEffect, isTrue);
+    });
+
+    group('secrets', () {
+      Future<Run> withSecrets(String environment, String files) => dispatch(
+        '''
+          - kind: command
+            with:
+              executable: ./tool/sign.sh
+              secretEnvironment: $environment
+              secretFiles: $files
+''',
+        matrix: _flavorMatrix,
+        request: const DispatchRequest(
+          platforms: ['android'],
+          flavors: ['prod'],
+        ),
+      );
+
+      setUp(() async {
+        await harness.saveCredential('prod', CredentialKind.keystore);
+        await harness.saveCredential('prod', CredentialKind.playSa);
+        await harness.saveCredential('dev', CredentialKind.ascKey);
+      });
+
+      test('reach the credentials of the flavor and their parts', () async {
+        final run = await withSecrets(
+          '{P: credential.prod.keystore.storePassword, '
+              'K: credential.prod.keystore.keyPassword}',
+          '{F: credential.prod.keystore, S: credential.prod.play_sa}',
+        );
+
+        final job = await harness.job(run.jobs.single.id);
+        final input = await harness.input(job, 'command');
+        expect(input['secretEnvironment'], {
+          'P': 'credential.prod.keystore.storePassword',
+          'K': 'credential.prod.keystore.keyPassword',
+        });
+        expect(input['secretFiles'], {
+          'F': 'credential.prod.keystore',
+          'S': 'credential.prod.play_sa',
+        });
+      });
+
+      test('refuse the GitHub token and the keys of other flavors', () async {
+        for (final (field, variable, secret) in [
+          ('secretEnvironment', 'T', 'github.token'),
+          ('secretFiles', 'A', 'credential.dev.asc_key'),
+          ('secretEnvironment', 'X', 'anything'),
+        ]) {
+          final named = '{$variable: $secret}';
+          await expectLater(
+            field == 'secretFiles'
+                ? withSecrets('{}', named)
+                : withSecrets(named, '{}'),
+            throwsA(
+              isA<DispatchException>()
+                  .having(
+                    (e) => e.message,
+                    'message',
+                    endsWith(
+                      '"$field" names the secret "$secret" for $variable, '
+                      'which is not a credential of this flavor.',
+                    ),
+                  )
+                  .having((e) => e.details, 'details', {'secret': secret}),
+            ),
+            reason: secret,
+          );
+        }
+      });
+
+      test('are refused to a job without a flavor', () async {
+        await expectLater(
+          dispatch('''
+          - kind: command
+            with:
+              executable: env
+              secretEnvironment: {S: credential.prod.keystore}
+'''),
+          _fails(endsWith('which is not a credential of this flavor.')),
+        );
+      });
     });
 
     test('runs in the folder of the app in a monorepo', () async {

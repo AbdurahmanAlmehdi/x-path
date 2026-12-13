@@ -30,8 +30,12 @@ to be named.
 
 ## What is in scope
 
-- The engine `xpd`, the `xp` CLI, `xp mcp`, `xp runner`, the macOS app and the install scripts and
-  images in this repository.
+- The engine `xpd`, the web dashboard it serves, the `xp` CLI, `xp mcp`, `xp runner`, the macOS app
+  and the install scripts and images in this repository.
+- Ways a browser session can be taken over or misused: cross-site requests that get past the
+  CSRF and origin checks, a session that outlives its sign-out or its person, a sign-in code that
+  can be guessed or reused.
+- Ways a workflow can read a secret its flavor was not given.
 - Ways a secret can leave the engine machine, appear in a log, a process argument or a file outside
   the data directory, or reach a runner it was not leased to.
 - Ways to act without the right token: an `mcp` or `runner` token approving a gate, a runner token

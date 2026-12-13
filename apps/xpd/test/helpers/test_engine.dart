@@ -198,6 +198,7 @@ class TestEngine {
     bool realApprovals = false,
     Duration socketSweep = const Duration(seconds: 60),
     String? webDirectory,
+    BodyLimits limits = const BodyLimits(),
   }) async {
     const repo = GitHubRepo(
       id: 42,
@@ -431,6 +432,7 @@ class TestEngine {
       publicUrl: publicUrl,
       socketSweep: socketSweep,
       webDirectory: webDirectory,
+      limits: limits,
       events: events,
       projects: ProjectService(
         repository: projects,

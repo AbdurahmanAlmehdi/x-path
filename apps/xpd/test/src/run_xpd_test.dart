@@ -832,6 +832,58 @@ void main() {
       },
     );
 
+    test('rejects a trusted proxy that is not an address or a range', () async {
+      final byOption = await run([
+        'serve',
+        '--port',
+        '0',
+        '--trusted-proxy',
+        'proxy.local',
+        '--data-dir',
+        dataDir,
+      ]);
+      final byVariable = await run(
+        ['serve', '--port', '0', '--data-dir', dataDir],
+        environment: {trustedProxyVariable: '10.0.0.0/40'},
+      );
+
+      expect(byOption, 64);
+      expect(byVariable, 64);
+      expect(
+        err.toString(),
+        allOf(
+          contains(
+            '--trusted-proxy: "proxy.local" is not an address or a CIDR '
+            'range.',
+          ),
+          contains('--trusted-proxy: "10.0.0.0/40" has no valid prefix'),
+        ),
+      );
+    });
+
+    test('rejects a limit that is not a whole number of MiB', () async {
+      for (final (option, value) in [
+        ('--max-body', '0'),
+        ('--max-artifact', 'lots'),
+      ]) {
+        final code = await run([
+          'serve',
+          '--port',
+          '0',
+          option,
+          value,
+          '--data-dir',
+          dataDir,
+        ]);
+
+        expect(code, 64, reason: option);
+        expect(
+          err.toString(),
+          contains('$option must be a whole number of MiB, at least 1.'),
+        );
+      }
+    });
+
     test('warns when it is a test engine', () async {
       final exit = run(
         ['serve', '--port', '0', '--data-dir', dataDir],

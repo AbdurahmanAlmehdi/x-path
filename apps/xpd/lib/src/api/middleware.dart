@@ -2,6 +2,7 @@ import 'package:shelf/shelf.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 import 'package:xpd/src/api/allowed_origins.dart';
+import 'package:xpd/src/api/body_limits.dart';
 import 'package:xpd/src/api/legacy_alias.dart';
 import 'package:xpd/src/api/responses.dart';
 import 'package:xpd/src/api/session/session_cookie.dart';
@@ -42,6 +43,8 @@ Middleware errorMiddleware({
       } on HijackException {
         // The WebSocket upgrade took over the socket; not a failure.
         rethrow;
+      } on PayloadTooLargeException catch (error) {
+        return tooLarge(error.limit);
       } on Object catch (error, stackTrace) {
         onError?.call(error, stackTrace);
         return errorResponse(

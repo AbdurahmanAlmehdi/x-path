@@ -2261,7 +2261,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
-        ErrorCode: "invalid_request" | "unauthorized" | "forbidden" | "csrf" | "not_found" | "method_not_allowed" | "conflict" | "credential_in_use" | "already_decided" | "resync_required" | "credential_rejected" | "workflow_invalid" | "ssh_url_required" | "upgrade_required" | "rate_limited" | "internal" | "upstream_error" | "secrets_locked";
+        ErrorCode: "invalid_request" | "unauthorized" | "forbidden" | "csrf" | "not_found" | "method_not_allowed" | "conflict" | "credential_in_use" | "already_decided" | "resync_required" | "credential_rejected" | "workflow_invalid" | "ssh_url_required" | "payload_too_large" | "upgrade_required" | "rate_limited" | "internal" | "upstream_error" | "secrets_locked";
         ErrorResponse: {
             error: {
                 code: components["schemas"]["ErrorCode"];
@@ -3956,6 +3956,19 @@ export interface components {
         EngineFrame: components["schemas"]["WelcomeFrame"] | components["schemas"]["ProbeFrame"] | components["schemas"]["ProbedFrame"] | components["schemas"]["LeaseOfferFrame"] | components["schemas"]["HeartbeatAckFrame"] | components["schemas"]["ChunkAckFrame"] | components["schemas"]["DoneAckFrame"] | components["schemas"]["CancelFrame"] | components["schemas"]["SecretValueFrame"] | components["schemas"]["SecretDeniedFrame"] | components["schemas"]["FaultFrame"];
     };
     responses: {
+        /**
+         * @description The body is larger than the engine takes: any request body over
+         *     `xpd serve --max-body` (1 MiB by default), or an artifact over
+         *     `--max-artifact` (4 GiB by default). Nothing of it was kept.
+         */
+        PayloadTooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
         /**
          * @description The origin is an HTTPS URL on a host other than GitHub, which XPath
          *     has no credentials for; `sshUrl` is the SSH URL of the same
@@ -7133,6 +7146,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
             500: components["responses"]["InternalError"];
         };
     };

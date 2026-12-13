@@ -109,8 +109,13 @@ the JSON `404`.
   `frame-ancestors 'none'`, with `X-Content-Type-Options: nosniff` and
   `Referrer-Policy: no-referrer`. `xpd` sends no CORS headers.
 
+**Request size.** Every request body is read whole, so the API takes at most `--max-body` MiB (1 by
+default) and answers a larger one `413 payload_too_large`: at once when `Content-Length` says so,
+otherwise as soon as the body grows past it. A runner's artifact upload streams to disk instead and
+is checked against `--max-artifact` MiB (4096 by default) before any of it is written.
+
 **Sessions** (ADR 0018). `POST /api/v1/session` with a sign-in code (one use, 10 minutes, only its
-SHA-256 kept; 20 failures in 10 minutes and the next attempt gets `429`) answers with the person
+SHA-256 kept; 20 failures in 10 minutes from one client and the next attempt gets `429`; the client is the connection's address, or the forwarded one when the connection comes from a `--trusted-proxy`, ADR 0020) answers with the person
 and sets the cookie of a `web` token that lasts 8 hours: `__Host-xp_session` (`Secure`) through
 the HTTPS public URL, `xp_session` on a loopback origin, both `HttpOnly; SameSite=Strict; Path=/`.
 `DELETE /api/v1/session` revokes it. The engine has no TLS, so sign-in is refused (`403`, with a

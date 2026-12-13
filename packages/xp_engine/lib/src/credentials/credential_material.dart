@@ -203,22 +203,31 @@ sealed class CredentialMaterial {
     }
   }
 
+  /// Every key a credential of [kind] under [secretKey] keeps in the secret
+  /// store: [secretKey] itself, then the keystore's passwords or the Apple
+  /// Distribution certificate.
+  static List<String> keysOf(CredentialKind kind, String secretKey) => [
+    secretKey,
+    ...switch (kind) {
+      CredentialKind.keystore => [
+        KeystoreMaterial.storePasswordKey(secretKey),
+        KeystoreMaterial.keyPasswordKey(secretKey),
+      ],
+      CredentialKind.appleDistribution => [
+        AppleDistributionMaterial.certificateKey(secretKey),
+      ],
+      _ => const <String>[],
+    },
+  ];
+
   /// Deletes the secret of a credential of [kind] under [secretKey].
   static Future<void> erase(
     CredentialKind kind,
     String secretKey,
     SecretStore secrets,
   ) async {
-    await secrets.delete(secretKey);
-    switch (kind) {
-      case CredentialKind.keystore:
-        await secrets.delete(KeystoreMaterial.storePasswordKey(secretKey));
-        await secrets.delete(KeystoreMaterial.keyPasswordKey(secretKey));
-      case CredentialKind.appleDistribution:
-        await secrets.delete(
-          AppleDistributionMaterial.certificateKey(secretKey),
-        );
-      case _:
+    for (final key in keysOf(kind, secretKey)) {
+      await secrets.delete(key);
     }
   }
 

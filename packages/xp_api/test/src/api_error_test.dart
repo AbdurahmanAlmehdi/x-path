@@ -20,6 +20,7 @@ void main() {
           ApiErrorCode.credentialRejected: 422,
           ApiErrorCode.workflowInvalid: 422,
           ApiErrorCode.sshUrlRequired: 422,
+          ApiErrorCode.payloadTooLarge: 413,
           ApiErrorCode.upgradeRequired: 426,
           ApiErrorCode.rateLimited: 429,
           ApiErrorCode.internal: 500,

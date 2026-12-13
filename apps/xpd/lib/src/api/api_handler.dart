@@ -5,6 +5,7 @@ import 'package:xpd/src/api/allowed_origins.dart';
 import 'package:xpd/src/api/api_router.dart';
 import 'package:xpd/src/api/approvals/approvals_routes.dart';
 import 'package:xpd/src/api/artifacts/artifacts_routes.dart';
+import 'package:xpd/src/api/body_limits.dart';
 import 'package:xpd/src/api/credentials/credentials_routes.dart';
 import 'package:xpd/src/api/csrf_middleware.dart';
 import 'package:xpd/src/api/events_route.dart';
@@ -28,6 +29,7 @@ import 'package:xpd/src/api/storage/storage_routes.dart';
 import 'package:xpd/src/api/system_routes.dart';
 import 'package:xpd/src/api/tests/tests_routes.dart';
 import 'package:xpd/src/api/tokens/tokens_routes.dart';
+import 'package:xpd/src/api/trusted_proxies.dart';
 import 'package:xpd/src/api/workflows/workflows_routes.dart';
 
 /// Routes that need no device token: a client can probe an engine, and read
@@ -76,6 +78,8 @@ const publicPaths = {'/health', '/version', '/runners/pair'};
   required EngineDoctor engineDoctor,
   required SecretStore secrets,
   required String engineVersion,
+  TrustedProxies trustedProxies = TrustedProxies.none,
+  BodyLimits limits = const BodyLimits(),
   Handler site = notTheApi,
   void Function(Object error, StackTrace stackTrace)? onError,
   void Function(String address, String why)? onRunnerRefused,
@@ -105,11 +109,21 @@ const publicPaths = {'/health', '/version', '/runners/pair'};
   ApprovalsRoutes(approvals).addTo(router);
   ReleasesRoutes(releases, releaseNotes).addTo(router);
   StorageRoutes(housekeeping).addTo(router);
-  RunnersRoutes(runners, runnerArtifacts, runnerBundles).addTo(router);
+  RunnersRoutes(
+    runners,
+    runnerArtifacts,
+    runnerBundles,
+    maxArtifact: limits.artifact,
+  ).addTo(router);
   TokensRoutes(tokens).addTo(router);
   PeopleRoutes(people).addTo(router);
   const MeRoutes().addTo(router);
-  SessionRoutes(signIn: signIn, tokens: tokens, origins: origins).addTo(router);
+  SessionRoutes(
+    signIn: signIn,
+    tokens: tokens,
+    origins: origins,
+    proxies: trustedProxies,
+  ).addTo(router);
   SettingsRoutes(publicUrl).addTo(router);
   final handler = const Pipeline()
       .addMiddleware(errorMiddleware(onError: onError))
@@ -127,7 +141,9 @@ const publicPaths = {'/health', '/version', '/runners/pair'};
       .addHandler(router.call);
   return (
     handler: canonicalMethodMiddleware()(
-      legacyAlias(handler, publicPaths: publicPaths, site: site),
+      bodyLimitMiddleware(limits)(
+        legacyAlias(handler, publicPaths: publicPaths, site: site),
+      ),
     ),
     routes: router.routes,
   );

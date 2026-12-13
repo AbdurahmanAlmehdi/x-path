@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:xp_api/xp_api.dart';
+import 'package:xpd/xpd.dart';
 
 import 'test_engine.dart';
 
@@ -48,8 +49,10 @@ class RunnerClient {
   new _(this.engine, this.secrets, this.runner, this.credential);
 
   /// Starts an engine with a paired runner called `mac-mini`.
-  static Future<RunnerClient> start() async {
-    final engine = await TestEngine.start();
+  static Future<RunnerClient> start({
+    BodyLimits limits = const BodyLimits(),
+  }) async {
+    final engine = await TestEngine.start(limits: limits);
     final secrets = <DeviceTokenKind, String>{
       DeviceTokenKind.app: engine.secret,
       for (final kind in [

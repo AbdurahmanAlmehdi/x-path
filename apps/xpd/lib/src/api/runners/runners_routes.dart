@@ -2,6 +2,7 @@ import 'package:shelf/shelf.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 import 'package:xpd/src/api/api_router.dart';
+import 'package:xpd/src/api/body_limits.dart';
 import 'package:xpd/src/api/jobs/jobs_routes.dart';
 import 'package:xpd/src/api/middleware.dart';
 import 'package:xpd/src/api/request_body.dart';
@@ -32,9 +33,15 @@ import 'package:xpd/src/api/responses.dart';
 ///   it from approving and from changing gates, D-13.)
 class RunnersRoutes {
   /// Creates the routes.
-  const new(this._runners, this._artifacts, this._bundles);
+  const new(
+    this._runners,
+    this._artifacts,
+    this._bundles, {
+    this._maxArtifact = BodyLimits.defaultArtifact,
+  });
 
   final RunnerService _runners;
+  final int _maxArtifact;
   final RunnerArtifacts _artifacts;
   final RunnerBundles _bundles;
 
@@ -121,6 +128,7 @@ class RunnersRoutes {
             'checked against.',
           );
         }
+        if (size > _maxArtifact) return tooLarge(_maxArtifact);
         final record = await _artifacts.upload(
           runnerId: runner.id,
           jobId: id,

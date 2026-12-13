@@ -220,8 +220,8 @@ class StepPlanners implements StepCatalog {
           'workingDirectory': _inJob(p, directory),
           'environment': p.strings('environment'),
           'passThroughEnvironment': p.list('passThroughEnvironment'),
-          'secretEnvironment': p.strings('secretEnvironment'),
-          'secretFiles': p.strings('secretFiles'),
+          'secretEnvironment': _flavorSecrets(p, 'secretEnvironment'),
+          'secretFiles': _flavorSecrets(p, 'secretFiles'),
           'sideEffect': p.flag('sideEffect'),
         };
       },
@@ -1129,6 +1129,33 @@ class StepPlanners implements StepCatalog {
         '${flavor == null || flavor.implicit ? 'app' : flavor.name}'
         '-$version';
     return '$label.${extension ?? (p.job.platform == 'ios' ? 'ipa' : 'apk')}';
+  }
+
+  /// The map at [key] of a `command` step: variable to secret key. A step
+  /// may name only the secrets of the credentials its flavor uses, so a
+  /// workflow cannot read the GitHub token, another project's keys or any
+  /// other secret of the engine.
+  static Map<String, String> _flavorSecrets(StepPlanning p, String key) {
+    final named = p.strings(key);
+    if (named.isEmpty) return named;
+    final allowed = {
+      for (final credential in p.job.credentials)
+        ...CredentialMaterial.keysOf(credential.kind, credential.secretKey),
+    };
+    for (final MapEntry(key: variable, value: secret) in named.entries) {
+      if (!allowed.contains(secret)) {
+        p.fail(
+          '"$key" names the secret "$secret" for $variable, which is not a '
+          'credential of this flavor.',
+          hint:
+              'A command step may read only the credentials assigned to its '
+              'flavor. Assign the credential to the flavor, or name one of '
+              'its keys.',
+          details: {'secret': secret},
+        );
+      }
+    }
+    return named;
   }
 
   /// The stored settings of a build step, the part `BuildSettings` reads.

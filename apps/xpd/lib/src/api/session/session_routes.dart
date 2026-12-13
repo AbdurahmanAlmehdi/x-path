@@ -9,6 +9,7 @@ import 'package:xpd/src/api/request_body.dart';
 import 'package:xpd/src/api/responses.dart';
 import 'package:xpd/src/api/session/session_cookie.dart';
 import 'package:xpd/src/api/tokens/tokens_routes.dart';
+import 'package:xpd/src/api/trusted_proxies.dart';
 
 /// Browser sessions of the web dashboard (ADR 0018):
 ///
@@ -28,12 +29,14 @@ class SessionRoutes {
     required this._signIn,
     required this._tokens,
     required this._origins,
+    this._proxies = TrustedProxies.none,
   });
 
   /// The routes that need no token.
   static const publicRoutes = {'POST /session'};
 
   final SignInCodeService _signIn;
+  final TrustedProxies _proxies;
   final TokenService _tokens;
   final AllowedOrigins _origins;
 
@@ -89,7 +92,7 @@ class SessionRoutes {
     try {
       issued = await _signIn.signIn(
         body.code,
-        address: AllowedOrigins.remoteAddressOf(request) ?? 'unknown',
+        address: _proxies.clientOf(request) ?? 'unknown',
       );
     } on SignInRejectedException catch (error) {
       return errorResponse(

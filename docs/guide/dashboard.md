@@ -225,5 +225,18 @@ engine's own machine it is `xp_session_<port>` (for example `xp_session_7480`), 
 engine's port so two engines on one machine keep separate sessions. The public URL is the one address, besides the engine's
 own, that the engine accepts a browser from: a page of any other site cannot use your session.
 
+**Tell the engine about the proxy.** The engine stops taking sign-in codes from an address after 20
+wrong ones in 10 minutes. Behind a proxy every browser comes from the proxy's address, so one
+person's typos would lock everyone out. Start the engine with the proxy's address, and it counts
+each browser the proxy forwards (from `X-Forwarded-For`) on its own:
+
+```sh
+xpd serve --trusted-proxy 127.0.0.1          # a proxy on the engine machine
+XPATH_TRUSTED_PROXY=172.17.0.0/16 xpd serve  # or from a variable, for example in Docker
+```
+
+It takes addresses and CIDR ranges, separated by commas. Name only your proxy: the engine believes
+what a trusted address forwards, and nothing else reads the header.
+
 The public URL and the runner URL (`xp runners url`) are separate settings. They can be the same
 address when runners reach the engine through the same proxy.
