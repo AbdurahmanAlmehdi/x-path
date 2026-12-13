@@ -3,12 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import type { AppProfile, GateAction } from '@/api/client'
+import { gateAction } from '@/features/approvals/labels'
 import { useSessionStore } from '@/features/session/stores/session'
 import Dialog from '@/ui/Dialog.vue'
 import { useFollowing } from '@/ui/following'
 
 import StoreIdsForm from '../components/StoreIdsForm.vue'
-import { gateActions, gateLabels, type StoreIds, useProjectSettingsStore } from '../stores/projectSettings'
+import { gateActions, type StoreIds, useProjectSettingsStore } from '../stores/projectSettings'
 
 const route = useRoute()
 const router = useRouter()
@@ -180,7 +181,7 @@ const iosApps = computed(() => store.project?.profile.apps.filter((app) => app.h
                 "
                 @change="toggleGate(action, $event)"
               />
-              {{ gateLabels[action] }}
+              {{ gateAction(action) }}
             </label>
           </li>
         </ul>
@@ -198,9 +199,9 @@ const iosApps = computed(() => store.project?.profile.apps.filter((app) => app.h
     </template>
     <p v-else-if="!store.missing && !store.error" class="muted">Loading…</p>
 
-    <Dialog v-if="turningOff" :title="`Turn the ${gateLabels[turningOff]} gate off?`" @close="closeDialogs">
-      <p>Every {{ gateLabels[turningOff] }} of this project then happens without asking anyone.</p>
-      <p class="muted">Jobs that wait for a {{ gateLabels[turningOff] }} approval go on at once, without review.</p>
+    <Dialog v-if="turningOff" :title="`Turn the ${gateAction(turningOff)} gate off?`" @close="closeDialogs">
+      <p>Every {{ gateAction(turningOff) }} of this project then happens without asking anyone.</p>
+      <p class="muted">Jobs that wait for a {{ gateAction(turningOff) }} approval go on at once, without review.</p>
       <p v-if="store.saveError" class="alert" role="alert">{{ store.saveError }}</p>
       <template #footer>
         <button type="button" @click="closeDialogs">Keep the gate</button>

@@ -9,7 +9,6 @@ import { openEventFeed, stubSockets } from '@/testing/sockets'
 
 import {
   gateActions,
-  gateLabels,
   storeIdProblem,
   storeIdsEdit,
   storeIdsOf,
@@ -60,9 +59,6 @@ describe('store ids', () => {
     expect(storeIdProblem('firebaseIos', 'nope')).toContain(':ios:')
   })
 
-  it('names every gate', () => {
-    expect(gateActions.map((action) => gateLabels[action])).toContain('production release')
-  })
 })
 
 describe('useProjectSettingsStore', () => {

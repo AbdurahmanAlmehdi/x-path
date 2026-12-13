@@ -29,16 +29,6 @@ export const gateActions: GateAction[] = [
   'delete',
 ]
 
-/** What people call each gate, as the Mac app says it. */
-export const gateLabels: Record<GateAction, string> = {
-  prod_release: 'production release',
-  prod_patch: 'production patch',
-  store_submission: 'store submission',
-  push: 'push',
-  merge: 'merge',
-  rollout: 'rollout change',
-  delete: 'delete',
-}
 
 /** The store ids of a flavor as the form edits them; empty is none. */
 export interface StoreIds {
