@@ -97,6 +97,50 @@ Shorebird iOS stays on `ios-sign` until Shorebird ships Linux support; the featu
 [Shorebird issue 4455](https://github.com/shorebirdtech/shorebird/issues/4455). Everything
 else in this ADR stands.
 
+## Amendment (pin 7ca15300, CocoaPods plugins)
+
+On 2026-12-13 XPath moved its omarchy-apple-dev pin from `79bda716bf20` (28 Oct 2026) to
+`7ca15300e5e2` (11 Dec 2026), 175 commits later. Each case the planner narrows to `ios-sign` was
+checked against the Flutter path of the new pin (`flutter/README.md`, `flutter/build.sh`,
+`flutter/ship.sh` and `tools/asc.py`), and only a case that path builds was lifted.
+
+**Lifted: plugins that build with CocoaPods.** `flutter/build.sh` builds the plugins that have only a
+podspec with CocoaPods and xcbuild (`flutter/tools/pod-plugins.py`, upstream #213), and every other
+plugin from its `Package.swift`, whatever the app uses on a Mac. The runner probe now asks for
+CocoaPods (`pod`), which `install-toolchain.sh` installs, or `--cocoapods` alone, so such a build
+cannot stop part-way for want of it. `pod-plugins.py` writes a Podfile of its own and never reads the
+app's, so an app whose `ios/Podfile` adds to Flutter's stays on `ios-sign`: pods of its own, global
+variables podspecs read (`$FirebaseSDKVersion`), or install hooks that change the pods
+(permission_handler's `PERMISSION_` macros). Hooks that only set the deployment target, bitcode,
+architectures or signing count as Flutter's. Upstream built the pods and linked the Runner for
+`flutter_inappwebview` but did not run a whole build with them, so this rests on the experimental
+label and the per-app opt-out above.
+
+**Newly packaged, nothing to lift.** The rest of the Runner target's Copy Bundle Resources phase
+now reaches the app, at the bundle root as on a Mac (upstream #193, #226), so a
+`GoogleService-Info.plist` listed there is in a Linux build. A Run Script phase that copies one is
+still skipped, and its rule stays. The Linux `ibtool` compiles more storyboards (upstream #211); one it
+cannot compile still fails the build with its error, as before.
+
+**Unchanged, still narrowed to `ios-sign`:**
+
+- App extensions. The Flutter path builds them, but `asc.py given-identity`, the signing Linux runners
+  do, refuses an app with extensions: it signs them only with the profiles `asc.py identity` creates
+  with the App Store Connect key, which stays on the engine. Lifting it needs upstream to take a given
+  profile per extension and the engine to create one per extension bundle id. The reason now says so.
+- A Run Script phase beyond Flutter's own: `build.sh` runs none.
+- A multi-size app icon set: `build.sh` still warns that App Store processing can hang on one.
+- An `INFOPLIST_FILE` other than `Runner/Info.plist`: `build.sh` stops the build.
+- An app icon set outside `Runner/Assets.xcassets`: `build.sh` compiles that catalog only.
+- Debug and profile builds, and the iOS Simulator: the Flutter path makes release device builds only.
+- Shorebird iOS, as settled above.
+- `ios.stripAndReexport`. Upstream's `STRIP_FRAMEWORKS` predates the old pin; the step narrows the job
+  because XPath has not wired it into the Linux build, which is XPath's work, not upstream's.
+
+**Distributions.** Upstream's installer has verified runs on Fedora 44 and 45 with the Xcode SDK and on
+Ubuntu 24.04 without it; Flutter builds with the Xcode SDK have receipts on Arch only. The runner guide
+says so. Everything else in this ADR stands.
+
 ## Consequences
 
 - A Linux engine (including the Docker image) with a Linux runner can run a whole release

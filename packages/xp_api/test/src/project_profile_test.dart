@@ -107,7 +107,7 @@ void main() {
       hasAndroid: true,
       iosPackageManager: IosPackageManager.cocoapods,
       iosAppExtensions: ['Widgets'],
-      iosLinuxLimits: ['the app builds its iOS plugins with CocoaPods'],
+      iosLinuxLimits: ["the app's Podfile adds the pod Lottie"],
       iosLinux: false,
       flavors: [flavor],
       plists: [

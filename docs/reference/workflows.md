@@ -101,8 +101,8 @@ stages:                        # required; run in order
   and the planner narrows a job Linux cannot build to `ios-sign` with the reasons (`iosLinuxLimits`): the
   owner turned Linux iOS builds off for the app, Shorebird iOS, a debug or profile build, an app
   extension, the iOS Simulator, the strip step, a flavor without an Apple Distribution identity and an ASC
-  key, and what the scan found (`AppProfile.iosLinuxLimits`: plugins that build with CocoaPods, a Run
-  Script phase beyond Flutter's own, a Flutter older than 3.47; `FlavorProfile.iosLinuxLimits`: a
+  key, and what the scan found (`AppProfile.iosLinuxLimits`: a Podfile that adds pods, global variables
+  or hook changes to Flutter's, a Run Script phase beyond Flutter's own, a Flutter older than 3.47; `FlavorProfile.iosLinuxLimits`: a
   multi-size app icon set, an `INFOPLIST_FILE` other than `Runner/Info.plist`, an icon set outside
   `Runner/Assets.xcassets`). Flavors and entry points build on Linux. The queue message and the dry run
   repeat them; with no paired runner that offers `ios-sign` the dispatch fails. A workflow cannot name `ios-linux`.

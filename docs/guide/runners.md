@@ -95,7 +95,11 @@ are free.
 **What you supply.** XPath never downloads, bundles or redistributes Apple software. Download
 `Xcode.xip` yourself, in a browser on any machine, from Apple's developer site. Using the Xcode SDK
 on hardware that is not Apple's is likely outside Apple's SDK agreement: that question is yours,
-not XPath's. omarchy-apple-dev is tested on Arch Linux (Omarchy), x86_64 and arm64.
+not XPath's. omarchy-apple-dev is tested on Arch Linux (Omarchy), x86_64 and arm64. Its installer
+also has verified runs on Fedora 44 and 45 with the Xcode SDK and on Ubuntu 24.04 without it; its
+[`docs/DISTROS.md`](https://github.com/joshuaswarren/omarchy-apple-dev/blob/main/docs/DISTROS.md)
+lists the packages to install by hand there. Flutter builds with the Xcode SDK have receipts on Arch
+only.
 
 1. Check out omarchy-apple-dev at the commit this XPath pins. `xp runner doctor` prints it:
 
@@ -105,8 +109,9 @@ not XPath's. omarchy-apple-dev is tested on Arch Linux (Omarchy), x86_64 and arm
    ```
 
 2. Run its `install-toolchain.sh` with your `Xcode.xip`, as the user the runner runs as. It
-   installs Swift, rcodesign, the LLVM tools and the pymobile3 python, and cuts the darwin SDK
-   bundle from the `.xip`.
+   installs Swift, rcodesign, the LLVM tools, CocoaPods and the pymobile3 python, and cuts the
+   darwin SDK bundle from the `.xip`. A checkout set up before CocoaPods was part of the install
+   adds it alone with `./install-toolchain.sh --cocoapods`.
 3. Set `XP_IOS_LINUX_DIR` to the checkout before you start or install the runner, so the service
    keeps it:
 
@@ -164,8 +169,13 @@ they differ, the dry run shows them, and such a job waits for a Mac:
   without an error. A single 1024x1024 icon lifts it.
 - A configuration whose `INFOPLIST_FILE` is not `Runner/Info.plist`.
 - An app icon set outside `ios/Runner/Assets.xcassets`.
-- Plugins that build with CocoaPods (enable Swift Package Manager).
-- App extensions.
+- A Podfile that adds to Flutter's: pods of its own, global variables (`$FirebaseSDKVersion`), or
+  hooks that change the pods' build settings, such as permission_handler's `PERMISSION_` macros.
+  Linux builds build the plugins that have no `Package.swift` with CocoaPods, from a Podfile of
+  their own, so they would leave those out. Hooks that only set the deployment target, bitcode,
+  architectures or signing count as Flutter's.
+- App extensions. omarchy-apple-dev builds them, but signs an app with extensions only with
+  profiles it creates with the App Store Connect key, which Linux runners never get.
 - Debug and profile builds, Flutter older than 3.47, and the `ios.stripAndReexport` step.
 
 There is no iOS Simulator on Linux: iOS device tests and screenshots are not offered there; run

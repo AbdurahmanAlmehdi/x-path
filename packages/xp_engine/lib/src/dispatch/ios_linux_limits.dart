@@ -58,11 +58,16 @@ FlavorProfile? _flavorOf(AppProfile app, Object? name) => app.flavors
 /// Why an app whose owner turned Linux iOS builds off builds on a Mac.
 const iosLinuxOff = 'Linux iOS builds are turned off for this app';
 
-/// Why Linux iOS builds cannot build an app with the app [extensions].
+/// Why Linux iOS builds cannot build an app with the app [extensions]:
+/// omarchy-apple-dev builds them, but signs them only with profiles it
+/// creates with the App Store Connect key (`asc.py identity`), and its
+/// `given-identity`, the signing Linux runners do (ADR 0014), refuses them.
 String extensionsLimit(List<String> extensions) =>
     'the app has the app extension${extensions.length == 1 ? '' : 's'} '
-    '${extensions.join(', ')}, which Linux iOS builds do not support yet '
-    '(omarchy-apple-dev: app extensions)';
+    '${extensions.join(', ')}, which Linux iOS builds cannot sign yet: '
+    'omarchy-apple-dev signs an app with extensions only with the profiles '
+    'it creates itself, with the App Store Connect key that Linux runners '
+    'never get (omarchy-apple-dev: a given profile per extension)';
 
 /// What a `command` step uses that Linux iOS builds lack: the iOS Simulator
 /// (`xcrun simctl`, `--simulator`, an `iphonesimulator` SDK or destination),

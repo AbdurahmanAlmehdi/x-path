@@ -393,9 +393,9 @@ class AppProfile extends Equatable {
   final List<String> iosAppExtensions;
 
   /// Why Linux runners cannot build the iOS app, from the project alone
-  /// (ADR 0014): plugins that build with CocoaPods, storyboards beyond
-  /// Flutter's template, Run Script phases beyond Flutter's own, a Flutter
-  /// older than Linux iOS builds need. Its flavors, their own
+  /// (ADR 0014): a Podfile that adds to Flutter's, Run Script phases
+  /// beyond Flutter's own, a Flutter older than Linux iOS builds need. Its
+  /// flavors, their own
   /// [FlavorProfile.iosLinuxLimits] and [iosAppExtensions] are reasons too,
   /// which the planner reads from the job. Empty when the project does not
   /// rule Linux out.

@@ -145,7 +145,7 @@ sends an iOS build to a Mac (narrows it to `ios-sign`, with the reasons in the d
 message) when Linux cannot build it: Linux iOS turned off for the app (`xp projects set <p>
 --no-ios-linux`), Shorebird iOS, a debug or profile build, an app extension, the iOS Simulator,
 `ios.stripAndReexport`, a flavor without an Apple Distribution identity and an ASC key, or what the
-scan found (CocoaPods plugins, a Run Script phase beyond Flutter's own, Flutter older than 3.47, and
+scan found (a Podfile that adds to Flutter's, a Run Script phase beyond Flutter's own, Flutter older than 3.47, and
 per flavor a multi-size icon set, an Info.plist other than `Runner/Info.plist` or an icon set outside
 `Runner/Assets.xcassets`). Flavors and entry points build on Linux. A Linux workflow has no iOS Simulator:
 device tests and screenshots run on an Android emulator; a `command` step calling `xcrun simctl`

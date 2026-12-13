@@ -78,8 +78,8 @@ sends fixed commands (`RunnerProbe`) and derives the capabilities from what they
 Studio, `ios-sign` on macOS (`uname -s`) when `xcode-select -p` and `xcodebuild -version` find an Xcode, `swift-linux` on
 Linux when `swift --version` runs, and `ios-linux` on a Linux runner started with `XP_IOS_LINUX_DIR`: the runner adds
 the commands of that omarchy-apple-dev checkout and sends the folder (`iosLinuxDir`), and the engine checks its
-commit against the pin of this release, Swift, the darwin SDK bundle, `rcodesign`, the llvm tools and
-the pymobile3 python, each missing piece with its fix (`xp runner doctor` runs the same checks, and
+commit against the pin of this release, Swift, the darwin SDK bundle, `rcodesign`, the llvm tools,
+CocoaPods (`pod`) and the pymobile3 python, each missing piece with its fix (`xp runner doctor` runs the same checks, and
 `install-service` writes the variable into the service). A runner without the variable never lists `ios-linux` as
 missing. Nothing touches a keychain, and `xcodebuild` and `swift` are not even started where
 macOS would answer with a dialog (`requires` and `onlyOn` in the command). A runner gets jobs only after it answered; a

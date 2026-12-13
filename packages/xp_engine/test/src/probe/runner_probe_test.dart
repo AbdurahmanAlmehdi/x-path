@@ -431,7 +431,7 @@ void main() {
         expect(missing(findings), [
           (
             'omarchy-apple-dev is at 0123456789ab; this XPath needs '
-                '79bda716bf20',
+                '7ca15300e5e2',
             'git -C $dir fetch ${RunnerProbe.iosLinuxRepository} $pin && '
                 'git -C $dir checkout $pin',
           ),
@@ -468,13 +468,13 @@ void main() {
           ),
           ...iosLinuxProbe(
             sdk: false,
-            missingTools: 'rcodesign llvm-lipo pymobile3 other',
+            missingTools: 'rcodesign llvm-lipo pymobile3 pod other',
           ).skip(1),
         ], swift: false);
 
         expect(missing(findings), [
           (
-            'omarchy-apple-dev is at nothing; this XPath needs 79bda716bf20',
+            'omarchy-apple-dev is at nothing; this XPath needs 7ca15300e5e2',
             'git -C $dir fetch ${RunnerProbe.iosLinuxRepository} $pin && '
                 'git -C $dir checkout $pin',
           ),
@@ -489,6 +489,11 @@ void main() {
             'no rcodesign, llvm-lipo, ~/pymobile3-venv/bin/python: '
                 'omarchy-apple-dev needs them',
             setup,
+          ),
+          (
+            'no CocoaPods (pod): omarchy-apple-dev builds the plugins that '
+                'have only a podspec with it',
+            'run install-toolchain.sh --cocoapods in $dir',
           ),
         ]);
       });
@@ -521,13 +526,26 @@ void main() {
         expect(missing(findings), [
           (
             'omarchy-apple-dev is at ffffffffffff; this XPath needs '
-                '79bda716bf20',
+                '7ca15300e5e2',
             'git -C $quoted fetch ${RunnerProbe.iosLinuxRepository} $pin && '
                 'git -C $quoted checkout $pin',
           ),
           (
             'no llvm-ar: omarchy-apple-dev needs it',
             'run install-toolchain.sh in $quoted',
+          ),
+        ]);
+      });
+
+      test('CocoaPods alone has its own fix', () {
+        final findings = evaluate(iosLinuxProbe(missingTools: 'pod'));
+
+        expect(findings.capabilities, isNot(contains(Capability.iosLinux)));
+        expect(missing(findings), [
+          (
+            'no CocoaPods (pod): omarchy-apple-dev builds the plugins that '
+                'have only a podspec with it',
+            'run install-toolchain.sh --cocoapods in $dir',
           ),
         ]);
       });
