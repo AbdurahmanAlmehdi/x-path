@@ -8,7 +8,9 @@ import { useFollowing } from '@/ui/following'
 import { formatDuration, statusOf, stepKind } from '@/ui/format'
 import StatusBadge from '@/ui/StatusBadge.vue'
 
+import ArtifactList from '../components/ArtifactList.vue'
 import LogView from '../components/LogView.vue'
+import { useArtifactsStore } from '../stores/artifacts'
 import { useJobStore } from '../stores/job'
 import { useJobLogStore } from '../stores/log'
 
@@ -16,16 +18,18 @@ const route = useRoute()
 const session = useSessionStore()
 const store = useJobStore()
 const log = useJobLogStore()
+const artifacts = useArtifactsStore()
 
 watch(
   () => String(route.params.id),
   (id) => {
     void store.open(id)
+    void artifacts.open(id)
     log.follow(id)
   },
   { immediate: true },
 )
-useFollowing(store.follow)
+useFollowing(store.follow, artifacts.follow)
 onBeforeUnmount(() => log.stop())
 
 // A job resumed after its log ended writes on: follow it again, from the
@@ -110,6 +114,11 @@ function took(step: JobStep): string | null {
             <span v-if="step.message" class="muted message">{{ step.message }}</span>
           </li>
         </ol>
+      </section>
+
+      <section class="panel" data-testid="artifacts">
+        <h2 class="xp-type-title">Artifacts</h2>
+        <ArtifactList />
       </section>
 
       <section class="panel">

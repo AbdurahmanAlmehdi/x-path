@@ -1,5 +1,6 @@
 import type {
   Approval,
+  Artifact,
   Credential,
   DispatchPlan,
   Job,
@@ -316,6 +317,21 @@ export function storageReportOf(overrides: Partial<StorageReport> = {}): Storage
       },
     ],
     retention: { keepPerFlavor: 5, logDays: 90 },
+    ...overrides,
+  }
+}
+
+/** The APK of the dev build `job_2`. */
+export function artifactOf(overrides: Partial<Artifact> = {}): Artifact {
+  return {
+    id: 'art_1',
+    jobId: 'job_2',
+    kind: 'apk',
+    name: 'dev-1.2.0+8.apk',
+    size: 42_000_000,
+    sha256: 'a'.repeat(64),
+    pinned: false,
+    createdAt: '2026-11-14T09:05:00Z',
     ...overrides,
   }
 }
