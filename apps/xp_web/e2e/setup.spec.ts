@@ -58,9 +58,9 @@ test('an admin sets a project up from the browser alone', async ({ page }) => {
     await page.getByRole('textbox', { name: 'Folder' }).fill(fixtureRepository('setup'))
     await page.getByRole('button', { name: 'Add and scan' }).click()
     await page.getByRole('button', { name: 'Done' }).click()
-    await expect(page).toHaveURL(/\/projects\/[^/]+$/)
-    projectId = page.url().split('/').at(-1)!
     await expect(page.getByRole('heading', { name: 'build_app' })).toBeVisible()
+    await expect(page).toHaveURL(/\/projects\/prj_[0-9a-f]+$/)
+    projectId = page.url().split('/').at(-1)!
   })
 
   await test.step('the store ids set in the settings are what the next dev build uploads to', async () => {
