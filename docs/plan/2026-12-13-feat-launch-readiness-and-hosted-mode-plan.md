@@ -153,7 +153,19 @@ export PATH="$PWD/.fvm/flutter_sdk/bin:$HOME/.pub-cache/bin:$PATH"
 
 #### Phase A1: Secrets and internet-exposure fixes (S)
 
-- **Status:** In progress
+- **Status:** In review
+- **Built (notes for later phases):**
+  - `CredentialMaterial.keysOf(kind, secretKey)` lists every secret key of a credential; the `command`
+    planner (`_flavorSecrets`) and `erase` use it. A job without a flavor may name no secret.
+  - `TrustedProxies` (`apps/xpd/lib/src/api/trusted_proxies.dart`) is a serve option, ADR 0020. Hosted mode
+    passes its edge proxy here.
+  - `BodyLimits` (`apps/xpd/lib/src/api/body_limits.dart`): `--max-body` and `--max-artifact` in MiB, `413
+    payload_too_large`. Hosted mode's limits (B3) can reuse it.
+  - Review triage: 44 of the 51 web dashboard findings were already fixed and 2 are by design. Open, all P3
+    cleanups: FINDING-26 (stores not on `useLoad`/`useCommand`), 30 (workflow keys copied in `xp_web`), 35 (no
+    ADR note on which layer is authoritative for roles), 36 (`TokenInfo`/`Me` mapping repeated), 45
+    (`Permission.minimumRole` in `xp_api`). The global sign-in ceiling (200 in 10 minutes) can still keep
+    everyone out for 10 minutes; a code has 80 random bits, so it stays.
 - **Scope:**
   - A `command` step may name only secrets of credentials assigned to the job's project and flavor (and their
     passwords); `github.token` and other projects' credentials are refused when the run is planned, with a clear
