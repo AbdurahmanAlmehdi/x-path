@@ -55,7 +55,7 @@ test('an admin sets a project up from the browser alone', async ({ page }) => {
   await test.step('the admin adds the fixture app from a folder of the engine machine', async () => {
     await page.goto('/projects/add')
     await page.getByLabel("A folder on the engine's machine").check()
-    await page.getByLabel('Folder').fill(fixtureRepository('setup'))
+    await page.getByRole('textbox', { name: 'Folder' }).fill(fixtureRepository('setup'))
     await page.getByRole('button', { name: 'Add and scan' }).click()
     await page.getByRole('button', { name: 'Done' }).click()
     await expect(page).toHaveURL(/\/projects\/[^/]+$/)
