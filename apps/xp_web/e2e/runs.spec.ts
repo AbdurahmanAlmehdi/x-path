@@ -132,7 +132,9 @@ test('a viewer sees the project with no Dispatch button', async ({ page }) => {
 test('dispatching from the browser starts a run of the person, which they can cancel', async ({ page }) => {
   const violations = watchPolicy(page)
   await signIn(page, developer)
-  // The shell follows the events from sign-in on: wait for the socket of the project page.
+  // The shell follows the events from sign-in on: leave the home page, so the socket waited for
+  // is the project page's and not one the home page was still opening.
+  await page.goto('about:blank')
   const events = page.waitForEvent('websocket', (socket) => socket.url().includes('/api/v1/events'))
   await page.goto(`/projects/${projectId}`)
 
