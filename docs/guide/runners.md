@@ -174,7 +174,8 @@ they differ, the dry run shows them, and such a job waits for a Mac:
   Linux builds build the plugins that have no `Package.swift` with CocoaPods, from a Podfile of
   their own, so they would leave those out. Hooks that only set the deployment target, bitcode,
   architectures or signing count as Flutter's.
-- App extensions.
+- App extensions. omarchy-apple-dev builds them, but signs an app with extensions only with
+  profiles it creates with the App Store Connect key, which Linux runners never get.
 - Debug and profile builds, Flutter older than 3.47, and the `ios.stripAndReexport` step.
 
 There is no iOS Simulator on Linux: iOS device tests and screenshots are not offered there; run

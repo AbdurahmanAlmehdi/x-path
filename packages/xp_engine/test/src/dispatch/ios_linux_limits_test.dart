@@ -25,8 +25,10 @@ const _signing = {
   'linuxSigning': {'ASC_PROFILE': 'identity.profile:ly.demo'},
 };
 const _widgets =
-    'the app has the app extension Widgets, which Linux iOS builds do not '
-    'support yet (omarchy-apple-dev: app extensions)';
+    'the app has the app extension Widgets, which Linux iOS builds cannot '
+    'sign yet: omarchy-apple-dev signs an app with extensions only with the '
+    'profiles it creates itself, with the App Store Connect key that Linux '
+    'runners never get (omarchy-apple-dev: a given profile per extension)';
 
 StepPlan _step(String kind, [Map<String, dynamic> input = const {}]) =>
     StepPlan(kind: kind, input: input, sideEffect: false);
