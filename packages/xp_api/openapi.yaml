@@ -2169,6 +2169,52 @@ paths:
           $ref: "#/components/responses/SecretsLocked"
         "500":
           $ref: "#/components/responses/InternalError"
+  /releases/{id}/promote:
+    parameters:
+      - $ref: "#/components/parameters/ReleaseId"
+    post:
+      operationId: promoteRelease
+      summary: Request the promotion of the release to another Google Play track.
+      description: |
+        Open once the stores approved the release (`approved`, `live` or
+        `merged`), if it went to Google Play on another track. It dispatches
+        the `release-promote` workflow, whose change is a gated action
+        (D-13): the run waits for a releaser or an admin to approve it with
+        an `app`, `cli` or `web` token, and then the engine copies the
+        release of the build, with its notes, to `track`, for every user of
+        the track or for `userFraction` of them. From then on the release
+        follows the build on that track. `400 invalid_request` for a request
+        that is not valid, `409 conflict` before the stores approved the
+        release or when it is on that track already.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PromoteRequest"
+      responses:
+        "202":
+          description: The run that promotes the release.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/WorkflowInvalid"
+        "503":
+          $ref: "#/components/responses/SecretsLocked"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /releases/{id}/history:
     parameters:
       - $ref: "#/components/parameters/ReleaseId"
@@ -6193,6 +6239,23 @@ components:
           exclusiveMinimum: 0
           maximum: 1
           description: For `fraction`, the share of users to reach.
+    PromoteRequest:
+      type: object
+      required: [track]
+      additionalProperties: false
+      properties:
+        track:
+          type: string
+          minLength: 1
+          description: >-
+            The Google Play track the build goes to, such as `production`.
+        userFraction:
+          type: number
+          exclusiveMinimum: 0
+          exclusiveMaximum: 1
+          description: >-
+            The share of users of the track who get the build; all of them
+            when it is left out.
     AbandonRequest:
       type: object
       additionalProperties: false

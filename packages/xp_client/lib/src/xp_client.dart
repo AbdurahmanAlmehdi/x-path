@@ -864,6 +864,20 @@ class XpClient {
         ),
       );
 
+  /// `POST /releases/{id}/promote`: asks to move the Android build of the
+  /// release to another Google Play track. Returns the run that does it,
+  /// which waits for the owner.
+  Future<Run> requestPromotion(String id, PromoteRequest request) async =>
+      Run.fromJson(
+        await _json(
+          await _send('POST', [
+            'releases',
+            id,
+            'promote',
+          ], body: request.toJson()),
+        ),
+      );
+
   /// `GET /releases/{id}/history`: what happened to the release, oldest
   /// first.
   Future<ReleaseHistory> getReleaseHistory(String id) async =>

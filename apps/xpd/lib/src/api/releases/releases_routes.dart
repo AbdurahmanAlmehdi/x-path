@@ -11,12 +11,14 @@ import 'package:xpd/src/api/workflows/workflows_routes.dart';
 /// of one for Slack and WhatsApp (D-22), ask the stores
 /// about one now, say what a store did by hand, build the same version again
 /// after a rejection, request the merge of the pull request, request a change
-/// of the rollout in a store (U7a), read the history of a release, set the
+/// of the rollout in a store (U7a), promote its Android build to another
+/// Google Play track, read the history of a release, set the
 /// texts its uploads send, promote or roll back a Shorebird patch (U7b) and
 /// give a release up.
 ///
 /// Anyone with a token may read. A refresh, a new build and the requests of
-/// a merge, a rollout change or a patch move need the developer role, as a
+/// a merge, a rollout change, a promotion or a patch move need the developer
+/// role, as a
 /// dispatch does: they start gated workflows, which wait for a releaser's
 /// approval (D-13), and an agent may ask for them. Setting a store status,
 /// the texts and abandoning need the releaser role and an `app`, `cli` or
@@ -43,6 +45,7 @@ class ReleasesRoutes {
       ..post('/releases/<id>/builds', _newBuild)
       ..post('/releases/<id>/merge', _merge)
       ..post('/releases/<id>/rollout', _rollout)
+      ..post('/releases/<id>/promote', _promote)
       ..get('/releases/<id>/history', _history)
       ..put('/releases/<id>/texts', _setTexts)
       ..post('/releases/<id>/patches/<number>/<action>', _patch)
@@ -119,6 +122,17 @@ class ReleasesRoutes {
     final body = await readJsonBody(request, RolloutRequest.fromJson);
     return _accepted(
       await _releases.requestRollout(
+        id,
+        body,
+        origin: deviceTokenOf(request).runOrigin,
+      ),
+    );
+  });
+
+  Future<Response> _promote(Request request, String id) => _guard(() async {
+    final body = await readJsonBody(request, PromoteRequest.fromJson);
+    return _accepted(
+      await _releases.requestPromotion(
         id,
         body,
         origin: deviceTokenOf(request).runOrigin,

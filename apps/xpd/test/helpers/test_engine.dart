@@ -262,6 +262,11 @@ class TestEngine {
         playCredentials: FakePlayCredentialSource(),
         googlePlay: (_) => FakeGooglePlay(),
       ),
+      PlayPromoteStep(
+        releases: releaseRepository,
+        playCredentials: FakePlayCredentialSource(),
+        googlePlay: (_) => FakeGooglePlay(),
+      ),
       ShorebirdTrackStep(FakeShorebirdPatches()),
     ]);
     final jobs = JobRunner(

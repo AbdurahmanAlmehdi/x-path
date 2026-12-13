@@ -652,6 +652,33 @@ List<McpTool> buildXpTools(
       required: ['release', 'store', 'action'],
     ),
     tool(
+      'request_promotion',
+      'Ask to move the Android build of a release to another Google Play '
+          'track, such as from internal to production, for every user of the '
+          'track or a percent of them. Returns the run, which waits for the '
+          'owner to approve the rollout change; only the owner can.',
+      {
+        'release': text('The release id (rel_...).'),
+        'track': text('The Google Play track the build goes to.'),
+        'percent': integer(
+          'The share of users of the track from 1 to 99; all of them when '
+          'left out.',
+        ),
+      },
+      (args) async {
+        final percent = args.optionalInt('percent');
+        final run = await client.requestPromotion(
+          args.string('release'),
+          PromoteRequest(
+            track: args.string('track'),
+            userFraction: percent == null ? null : percent / 100,
+          ),
+        );
+        return await _runWithApprovals(client, run);
+      },
+      required: ['release', 'track'],
+    ),
+    tool(
       'list_approvals',
       'List the approvals, newest first.',
       {

@@ -175,6 +175,29 @@ void main() {
     expect(step.pollInterval, const Duration(milliseconds: 50));
     expect(step.processingTimeout, const Duration(seconds: 6));
   });
+
+  test('wires the steps after the upload, waiting for processing', () {
+    final texts = FakeReleaseTextsSource();
+
+    final steps = apple.releaseSteps(secrets: secrets, texts: texts);
+    final short = apple.releaseSteps(
+      secrets: secrets,
+      texts: texts,
+      processingWait: const Duration(seconds: 6),
+    );
+
+    expect(
+      [for (final step in steps) step.kind],
+      ['appStore.prepareVersion', 'appStore.submit', 'testFlight.distribute'],
+    );
+    final prepare = steps.first as PrepareAppStoreVersionStep;
+    expect(prepare.connect, apple.connect);
+    expect(prepare.processingTimeout, const Duration(minutes: 60));
+    expect(prepare.pollInterval, const Duration(seconds: 30));
+    final distribute = short.last as DistributeTestFlightStep;
+    expect(distribute.processingTimeout, const Duration(seconds: 6));
+    expect(distribute.pollInterval, const Duration(milliseconds: 50));
+  });
 }
 
 class _Store extends InMemoryArtifactStore implements LocalArtifactStore {

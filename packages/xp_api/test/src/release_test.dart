@@ -218,6 +218,35 @@ void main() {
     });
   });
 
+  group('PromoteRequest', () {
+    test('round-trips through JSON', () {
+      const request = PromoteRequest(track: 'production', userFraction: 0.1);
+
+      expect(request.toJson(), {'track': 'production', 'userFraction': 0.1});
+      expect(PromoteRequest.fromJson(request.toJson()), request);
+      expect(const PromoteRequest(track: 'beta').toJson(), {'track': 'beta'});
+    });
+
+    test('says what is wrong with it', () {
+      expect(const PromoteRequest(track: 'production').problem, isNull);
+      expect(
+        const PromoteRequest(track: 'production', userFraction: 0.5).problem,
+        isNull,
+      );
+      expect(
+        const PromoteRequest(track: ' ').problem,
+        contains('Name the track'),
+      );
+      for (final fraction in [0.0, 1.0, 1.5]) {
+        expect(
+          PromoteRequest(track: 'production', userFraction: fraction).problem,
+          contains('above 0 and below 1'),
+          reason: '$fraction',
+        );
+      }
+    });
+  });
+
   group('RolloutRequest', () {
     test('round-trips through JSON', () {
       const request = RolloutRequest(
