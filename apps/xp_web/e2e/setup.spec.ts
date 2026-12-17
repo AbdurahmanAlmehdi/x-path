@@ -102,7 +102,7 @@ test('an admin sets a project up from the browser alone', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Project settings' })).toBeVisible()
     const dev = page.locator('form[data-flavor="dev"]')
     await dev.getByLabel('Firebase Android app id').fill('1:123456789012:android:abcdef')
-    await dev.getByRole('button', { name: 'Save ids' }).click()
+    await dev.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByTestId('saved')).toContainText('The next dispatch uploads to these apps.')
 
     // The dev build now uploads to that id with no input: all it lacks is the Firebase service
