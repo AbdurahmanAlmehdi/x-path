@@ -2279,7 +2279,11 @@ stages:
         {
           'path': '.',
           'flavors': [
-            {'name': 'prod', 'iosBundleId': iosBundleId},
+            {
+              'name': 'prod',
+              'iosBundleId': iosBundleId,
+              'appStoreRelease': 'manual',
+            },
           ],
         },
       ],
@@ -2291,6 +2295,10 @@ stages:
         .firstWhere((flavor) => flavor['name'] == 'prod');
     final bundleId = prod['iosBundleId'] as String?;
     final androidId = prod['androidAppId'] as String?;
+    _expect(
+      prod['appStoreRelease'] == 'manual',
+      'the prod flavor keeps its App Store release choice: $prod',
+    );
     _expect(
       bundleId == iosBundleId && androidId != null,
       'the prod flavor has the iOS bundle id $iosBundleId and an Android '
@@ -2305,6 +2313,12 @@ stages:
       ..addApp(bundleId!, id: appleAppId)
       ..addBuild(appleAppId, buildNumber: '40', version: '0.9.0');
     final appleVersion = _asc!.addVersion(appleAppId, '1.0.0');
+    // Apple processes the uploaded build after a look or two, and the app has
+    // an internal and an external TestFlight group.
+    _asc!
+      ..buildReadsBeforeValid = 1
+      ..addBetaGroup(appleAppId, 'Team', isInternal: true)
+      ..addBetaGroup(appleAppId, 'Friends');
     _asc!.uploadOutcomes.addAll(const [
       FakeAscUploadOutcome.rejected([
         FakeAscIssue('90186', 'The version train 1.0.0 is closed.'),
@@ -2358,6 +2372,8 @@ stages:
         'inputs': {
           'appleAppIds': {'prod': appleAppId},
           'playTrack': 'internal',
+          'submitForReview': true,
+          'testFlightGroups': ['Team', 'Friends'],
         },
       },
       expect: 202,
@@ -2394,7 +2410,7 @@ stages:
       runId,
       const Duration(minutes: 30),
       approvals,
-      {'prod_release', 'push'},
+      {'prod_release', 'push', 'store_submission'},
       failures: [
         ('Upload prod for ios', 'App Store Connect rejected the build'),
         ('Upload prod for ios', 'did not accept or refuse the upload'),
@@ -2402,15 +2418,17 @@ stages:
     );
     _expect(
       approvals.map((a) => a['action']).toList().toString() ==
-          ['prod_release', 'push'].toString(),
-      'the release asked for the owner approval of prod_release, then push: '
-      '${approvals.map((a) => a['action'])}',
+          ['prod_release', 'push', 'store_submission'].toString(),
+      'the release asked for the owner approval of prod_release, push, then '
+      'store_submission: ${approvals.map((a) => a['action'])}',
     );
     _expect(
       approvals.every((a) => a['version'] == '$version+$build'),
-      'both approvals are bound to $version+$build',
+      'every approval is bound to $version+$build',
     );
-    release = await _waitForRelease(releaseId, {'uploaded'});
+    // The run submitted the iOS build for review, so the engine may read
+    // that already: the release is uploaded or in review.
+    release = await _waitForRelease(releaseId, {'uploaded', 'in_review'});
     final head = release['headSha']! as String;
     _expect(
       release['tag'] == tag &&
@@ -2418,7 +2436,8 @@ stages:
           release['baseBranch'] == 'main' &&
           release['prNumber'] == 1 &&
           '${release['prUrl']}'.endsWith('/pull/1') &&
-          _storeStates(release).values.every((s) => s == 'uploaded'),
+          _storeStates(release).values
+              .every((s) => s == 'uploaded' || s == 'in_review'),
       'the release is uploaded, tagged, on its branch and has its pull '
       'request: $release',
     );
@@ -2483,8 +2502,29 @@ stages:
     );
     _log('App Store Connect took build $build on the third upload');
 
+    // The run gave the build to both TestFlight groups, sent it to beta
+    // review for the external one, and submitted version 1.0.0 with it for
+    // App Store review, to be released by hand (the flavor's choice).
+    final appleBuild = uploads.last.build!;
+    _expect(
+      _asc!.betaGroups.values.every(
+            (group) => group.buildIds.contains(appleBuild.id),
+          ) &&
+          _asc!.betaReviews[appleBuild.id] == 'WAITING_FOR_REVIEW',
+      'both TestFlight groups have build $build and it waits for beta '
+      'review: ${_asc!.betaReviews}',
+    );
+    _expect(
+      appleVersion.buildId == appleBuild.id &&
+          appleVersion.releaseType == 'MANUAL' &&
+          appleVersion.appVersionState == 'WAITING_FOR_REVIEW',
+      'version 1.0.0 holds build $build, is released by hand and waits for '
+      'review: ${appleVersion.buildId} ${appleVersion.releaseType} '
+      '${appleVersion.appVersionState}',
+    );
+    _log('submitted 1.0.0 for review and gave it to TestFlight');
+
     // ---- the stores review it: in_review, approved, live
-    appleVersion.appVersionState = 'WAITING_FOR_REVIEW';
     release = await _refreshTo(releaseId, 'in_review');
     appleVersion.appVersionState = 'IN_REVIEW';
     release = await _refreshTo(releaseId, 'in_review');

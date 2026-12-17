@@ -108,6 +108,10 @@ FlavorProfile _$FlavorProfileFromJson(Map<String, dynamic> json) =>
         (k, e) => MapEntry(k, e as String),
       ),
       appleAppId: json['appleAppId'] as String?,
+      appStoreRelease: $enumDecodeNullable(
+        _$AppStoreReleaseEnumMap,
+        json['appStoreRelease'],
+      ),
       iosLinuxLimits:
           (json['iosLinuxLimits'] as List<dynamic>?)
               ?.map((e) => e as String)
@@ -132,8 +136,15 @@ Map<String, dynamic> _$FlavorProfileToJson(FlavorProfile instance) =>
       'sources': instance.sources,
       'firebaseAppId': ?instance.firebaseAppId,
       'appleAppId': ?instance.appleAppId,
+      'appStoreRelease': ?_$AppStoreReleaseEnumMap[instance.appStoreRelease],
       'iosLinuxLimits': ?_nonEmpty(instance.iosLinuxLimits),
     };
+
+const _$AppStoreReleaseEnumMap = {
+  AppStoreRelease.manual: 'manual',
+  AppStoreRelease.automatic: 'automatic',
+  AppStoreRelease.phased: 'phased',
+};
 
 AppProfile _$AppProfileFromJson(Map<String, dynamic> json) => AppProfile(
   name: json['name'] as String,

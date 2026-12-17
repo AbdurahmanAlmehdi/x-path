@@ -114,6 +114,47 @@ Each change starts the `release-rollout` workflow, which waits at the `rollout` 
 approve it. An agent asks with the MCP tool `request_rollout` and waits for you the same way. A
 change the store cannot make is refused with `400`.
 
+## Promote on Google Play
+
+A release that went to a testing track of Google Play (`internal` by default) can move on to
+another track once the stores approved it. The Google Play lane has **Promote from internal to
+production**. From the command line:
+
+```sh
+xp releases promote rel_...                      # to production, for every user
+xp releases promote rel_... --percent 10         # a staged rollout to 10 % of them
+xp releases promote rel_... --track beta
+```
+
+It starts the `release-promote` workflow, which waits at the `rollout` gate until you approve
+it, then copies the release of the build, with its notes, to the track. From then on the release
+follows the build there. An agent asks with the MCP tool `request_promotion`.
+
+## Submit to App Store review and TestFlight
+
+`prod-release` can take the iOS build further than the upload. Both are off unless the dispatch
+asks for them:
+
+- **`submitForReview: true`** submits the build to App Store review after the release is tagged.
+  The engine waits for Apple to process the build, makes (or takes) the App Store version, chooses
+  the build, sets What's new and submits it. The submission waits at the `store_submission` gate.
+- **`testFlightGroups: ["Team", "Friends"]`** gives the build to those TestFlight groups, with
+  What to test. An external group waits for Apple's beta review, which the engine asks for.
+
+Both need the flavor's App Store Connect API key: they use the API, which takes no Apple ID. The
+build needs its export compliance answer (`ITSAppUsesNonExemptEncryption` in `Info.plist`), or
+Apple lets it go neither to testers nor to review.
+
+What happens once Apple approves the version is a setting of each flavor, in Project settings ▸
+Store ids (`appStoreRelease` in the profile):
+
+| Setting | Once approved |
+|---|---|
+| (none) | As App Store Connect has it. |
+| `manual` | It waits for you to release it in App Store Connect. |
+| `automatic` | It goes to everyone at once. |
+| `phased` | It goes out over 7 days; change it with the rollout controls. |
+
 ## Read the history
 
 The release page shows a timeline. It comes from `GET /releases/{id}/history`: the dispatch and

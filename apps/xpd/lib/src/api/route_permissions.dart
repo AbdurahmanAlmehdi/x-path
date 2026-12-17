@@ -106,6 +106,10 @@ const routePermissions = <String, RouteAccess>{
     'refresh a release',
   ),
   'POST /releases/<id>/rollout': .needs(Permission.develop, 'change a rollout'),
+  'POST /releases/<id>/promote': .needs(
+    Permission.develop,
+    'promote a release',
+  ),
   'POST /releases/<id>/stores/<store>/status': .needs(
     Permission.release,
     'set the status of a store',

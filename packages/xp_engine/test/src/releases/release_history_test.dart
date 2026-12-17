@@ -193,6 +193,78 @@ void main() {
     );
   });
 
+  group('a promotion on Google Play', () {
+    test('is recorded once, and the Play entry follows the build', () async {
+      await live();
+      Future<String> promote(String runId, Map<String, dynamic>? result) =>
+          h.addJob(
+            id,
+            [('play.promote', StepState.succeeded, result)],
+            runId: runId,
+            state: JobState.succeeded,
+          );
+      final first = await promote('run_2', {
+        'from': 'internal',
+        'track': 'production',
+        'status': 'inProgress',
+        'userFraction': 0.1,
+      });
+
+      await h.service.syncJob(first);
+      await h.service.syncJob(first);
+
+      expect(_lines(await h.service.history(id)).skip(5), [
+        'rollout play promoted to production · 10 % run_2',
+      ]);
+      final release = await h.record(id);
+      expect(
+        release.stores[ReleaseStore.play]!.identity['track'],
+        'production',
+      );
+
+      final again = await promote('run_3', {
+        'from': 'internal',
+        'track': 'production',
+        'status': 'completed',
+      });
+      await h.service.syncJob(again);
+      expect(
+        _lines(await h.service.history(id)).last,
+        'rollout play promoted to production run_3',
+      );
+      expect(await h.record(id), release, reason: 'on that track already');
+
+      final noTrack = await promote('run_4', null);
+      await h.service.syncJob(noTrack);
+      expect(
+        (await h.record(id)).stores[ReleaseStore.play]!.identity['track'],
+        'production',
+      );
+    });
+
+    test('of a release without Google Play changes no entry', () async {
+      await live();
+      final record = await h.record(id);
+      await h.releases.update(
+        record.copyWith(
+          stores: {ReleaseStore.apple: record.stores[ReleaseStore.apple]!},
+        ),
+      );
+      final job = await h.addJob(
+        id,
+        [
+          ('play.promote', StepState.succeeded, {'track': 'production'}),
+        ],
+        runId: 'run_2',
+        state: JobState.succeeded,
+      );
+
+      await h.service.syncJob(job);
+
+      expect((await h.record(id)).stores.keys, [ReleaseStore.apple]);
+    });
+  });
+
   group('the texts', () {
     test('are kept on the release, trimmed, and recorded', () async {
       id = await h.open();

@@ -34,16 +34,25 @@ Inputs: `firebaseAppIds` (by flavor and platform, `{dev: {android: "1:..."}}`), 
 | `build` | `build` (runner-eligible) | platform x flavor | `git.checkout` (`commitFrom: prepare`); `shorebird.release` for a Shorebird flavor, else `build.android` (`artifact: aab`) or `build.ios`, all `obfuscate: true`; `symbols.archive`; `record.manifest` |
 | `upload` | `upload` (engine) | platform x flavor, only cells with somewhere to go | `upload.play` if the flavor has a `play_sa` credential (`track: ${{ inputs.playTrack }}`, `releaseNotes: {en-US: ...}`); `upload.firebase` for a Shorebird flavor with a Firebase app id; `upload.appStore` for ios with an Apple app id |
 | `finalize` | `tag` (engine) | flavor | `git.checkout` (`commitFrom: prepare`); `git.tag`; `git.push` (`branch: false`) behind `gate: push`; `github.createPr` |
+| `submit` | `appStore` (engine) | platform x flavor, ios with an Apple app id and an `asc_key`, only when asked | `testFlight.distribute` if `testFlightGroups`; `appStore.prepareVersion` and `appStore.submit` behind `gate: store_submission` if `submitForReview` |
 
 Inputs: `firebaseAppIds`, `testerGroups`, `notes`, `appleAppIds`, `playTrack` (default
-`internal`), `exportOptionsPlist`, `dartDefineFile`. The approval of the first `push` covers the
-tag push too: it binds to the same project, commit, version and run.
+`internal`), `exportOptionsPlist`, `dartDefineFile`, `submitForReview` (default `false`) and
+`testFlightGroups` (group names). The approval of the first `push` covers the tag push too: it
+binds to the same project, commit, version and run.
 
 ## `release-merge`
 
 One stage `merge`, one job: `github.mergePr` behind `gate: merge`. Started by
 `POST /releases/{id}/merge` (`xp releases merge <release>`) once every store the release went to
 is live. No project lock.
+
+## `release-promote`
+
+One stage `promote`, one engine job: `play.promote` behind `gate: rollout`. Inputs `track`
+(default `production`) and `userFraction`. Started by `POST /releases/{id}/promote`
+(`xp releases promote <release> [--track <track>] [--percent <n>]`, or the MCP tool
+`request_promotion`) once the stores approved a release that went to Google Play. No project lock.
 
 ## `release-rollout`
 

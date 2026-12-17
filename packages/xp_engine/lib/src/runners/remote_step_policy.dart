@@ -7,6 +7,8 @@
 ///
 /// - `upload.*` (`upload.appStore`, `upload.play`, `upload.firebase`): store
 ///   uploads always run on the engine (D-09).
+/// - `appStore.*`, `testFlight.*`, `play.*`: they talk to the stores with
+///   the store keys, like the uploads.
 /// - `git.push`, `git.tag`, `git.releaseBranch`, `github.*`: they push to the
 ///   origin and talk to GitHub with the GitHub token, which never leaves the
 ///   engine (D-05, D-07).
@@ -39,7 +41,13 @@ abstract final class RemoteStepPolicy {
   };
 
   /// The prefixes of the step kinds that only the engine runs.
-  static const engineOnlyPrefixes = ['upload.', 'github.'];
+  static const engineOnlyPrefixes = [
+    'upload.',
+    'github.',
+    'appStore.',
+    'testFlight.',
+    'play.',
+  ];
 
   /// Whether only the engine may run a step of [kind].
   static bool isEngineOnly(String kind) =>

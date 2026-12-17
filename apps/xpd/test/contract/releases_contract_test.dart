@@ -343,6 +343,69 @@ void main() {
       );
     });
 
+    test('POST promote 202, 400, 401, 403, 404 and 409', () async {
+      final id = await client.uploaded();
+      final path = '/releases/$id/promote';
+      const production = {'track': 'production'};
+
+      expectContract(
+        await client.send('POST', path, body: production),
+        path: path,
+        method: 'POST',
+        status: 409,
+      );
+      for (final store in ['apple', 'play']) {
+        await client.send(
+          'POST',
+          '/releases/$id/stores/$store/status',
+          body: {'state': 'live'},
+        );
+      }
+      expectContract(
+        await client.send('POST', path, body: production),
+        path: path,
+        method: 'POST',
+        status: 202,
+      );
+      expectContract(
+        await client.send(
+          'POST',
+          path,
+          body: {'track': 'production', 'userFraction': 1},
+        ),
+        path: path,
+        method: 'POST',
+        status: 400,
+      );
+      expectContract(
+        await client.send(
+          'POST',
+          path,
+          body: production,
+          kind: DeviceTokenKind.runner,
+        ),
+        path: path,
+        method: 'POST',
+        status: 403,
+      );
+      expectContract(
+        await client.engine.request(path, method: 'POST', token: ''),
+        path: path,
+        method: 'POST',
+        status: 401,
+      );
+      expectContract(
+        await client.send(
+          'POST',
+          '/releases/rel_nope/promote',
+          body: production,
+        ),
+        path: '/releases/rel_nope/promote',
+        method: 'POST',
+        status: 404,
+      );
+    });
+
     test('GET history 200, 401 and 404', () async {
       final id = await client.uploaded();
       final path = '/releases/$id/history';

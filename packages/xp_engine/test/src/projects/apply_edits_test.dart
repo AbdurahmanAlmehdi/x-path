@@ -157,6 +157,44 @@ void main() {
       expect(removed.appleAppId, isNull);
     });
 
+    test('sets, keeps and removes the App Store release', () {
+      FlavorProfile edit(ProjectProfile from, String? release) => applyEdits(
+        from,
+        ProfileEdits(
+          apps: [
+            AppEdit(
+              path: '.',
+              flavors: [FlavorEdit(name: 'dev', appStoreRelease: release)],
+            ),
+          ],
+        ),
+      ).apps.single.flavors.single;
+      const scanned = ProjectProfile(
+        apps: [
+          AppProfile(
+            name: 'one',
+            path: '.',
+            flavors: [
+              FlavorProfile(name: 'dev', entrypoint: 'lib/main_dev.dart'),
+            ],
+          ),
+        ],
+      );
+
+      final phased = edit(scanned, 'phased');
+      expect(phased.appStoreRelease, AppStoreRelease.phased);
+      final kept = edit(
+        scanned.copyWith(
+          apps: [
+            scanned.apps.single.copyWith(flavors: [phased]),
+          ],
+        ),
+        null,
+      );
+      expect(kept.appStoreRelease, AppStoreRelease.phased);
+      expect(edit(scanned, '').appStoreRelease, isNull);
+    });
+
     test('ignores edits of apps and flavors that are gone', () {
       final edited = applyEdits(
         profile,
@@ -225,6 +263,17 @@ void main() {
 
     test('rejects a blank base branch', () {
       expectInvalid(const ProfileEdits(defaultBaseBranch: '  '), 'blank');
+      expectInvalid(
+        const ProfileEdits(
+          apps: [
+            AppEdit(
+              path: '.',
+              flavors: [FlavorEdit(name: 'dev', appStoreRelease: 'later')],
+            ),
+          ],
+        ),
+        'appStoreRelease is one of manual, automatic, phased, not "later".',
+      );
     });
 
     test('rejects an app that is not in the profile', () {

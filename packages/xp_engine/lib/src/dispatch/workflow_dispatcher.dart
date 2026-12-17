@@ -48,6 +48,7 @@ const _unversionedKinds = {
   'git.checkout',
   'github.mergePr',
   'guard',
+  'play.promote',
   'shorebird.track',
   'store.rollout',
   'test',
@@ -532,7 +533,8 @@ class WorkflowDispatcher {
         kind = ReleaseRunKind.merge;
       } else if (kinds.contains('version.bump')) {
         kind = ReleaseRunKind.build;
-      } else if (kinds.contains('store.rollout')) {
+      } else if (kinds.contains('store.rollout') ||
+          kinds.contains('play.promote')) {
         kind = ReleaseRunKind.rollout;
       } else if (kinds.contains('shorebird.track')) {
         kind = ReleaseRunKind.patch;
@@ -540,8 +542,8 @@ class WorkflowDispatcher {
         throw const DispatchException(
           'A run of a release has to build it again (a "version.bump" step), '
           'merge its pull request (a "github.mergePr" step), change its '
-          'rollout (a "store.rollout" step) or move a patch (a '
-          '"shorebird.track" step).',
+          'rollout (a "store.rollout" or "play.promote" step) or move a '
+          'patch (a "shorebird.track" step).',
         );
       }
       try {

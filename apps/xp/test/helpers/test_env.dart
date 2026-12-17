@@ -199,6 +199,7 @@ void registerFallbacks() {
       action: RolloutAction.pause,
     ),
   );
+  registerFallbackValue(const PromoteRequest(track: 'production'));
   registerFallbackValue(const CreateWorkflowRequest(name: 'n', yaml: 'y'));
   registerFallbackValue(const UpdateWorkflowRequest());
   registerFallbackValue(const FreeSpaceRequest());

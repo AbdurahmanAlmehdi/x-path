@@ -66,14 +66,29 @@ only ever faked or read from captured output.
 - **`alreadyDone`** asks whether App Store Connect has the build: the builds API for an API key (by app,
   version and build number); for an Apple ID `altool --build-status`, which counts only if its output names the
   build number. When it cannot ask, the step runs, and Apple refuses a build number it has seen.
+- **After the upload** (all side effects, engine only, API key only). An upload returns while Apple still
+  processes the build, so `appStore.prepareVersion` and `testFlight.distribute` first look at the build (by app,
+  version and build number) every 30 seconds for up to an hour, until it is `VALID`; a build that is `INVALID` or
+  `FAILED`, or that has no export compliance answer (`usesNonExemptEncryption` is null: Apple calls it "Missing
+  Compliance"), fails them. `appStore.prepareVersion` creates the iOS version (`POST /v1/appStoreVersions`) or takes
+  the one with the same version string while it can still change, `PATCH`es its `releaseType` (`MANUAL` or
+  `AFTER_APPROVAL`), creates a phased release for `phased` or deletes one that has not started for `automatic`,
+  sets its build (`PATCH .../relationships/build`) and What's new (`appStoreVersionLocalizations`).
+  `appStore.submit` reuses a `READY_FOR_REVIEW` review submission a stopped run left, else makes one with the
+  version, and submits it. `testFlight.distribute` sets What to test (`betaBuildLocalizations`), adds the build to
+  each group (`POST /v1/betaGroups/{id}/relationships/builds`) and, for an external group, submits it to beta review
+  (`POST /v1/betaAppReviewSubmissions`) unless the build has one.
 
 ### Fake App Store Connect
 
 `tool/e2e/fake_stores/asc` is the workspace package `xp_fake_asc`: a `dart:io` server on a loopback port
 (`FakeAscServer.start`) with apps, builds, App Store versions, review submissions, phased releases and the iTunes
-lookup in memory, in JSON:API shape. It verifies every bearer token (signature with the registered public key,
+lookup in memory, in JSON:API shape, and the version localizations, TestFlight groups, beta reviews and What to
+test of a build. A version can hold a build only once it is `VALID` with an export compliance answer, and is
+submitted only with one; `buildReadsBeforeValid` makes an uploaded build `VALID` after that many reads of the
+build list. It verifies every bearer token (signature with the registered public key,
 `kid`, `aud`, `exp`, at most 20 minutes, `iss` or `sub` per key kind) and says what is wrong in the 401. Tests fill
-it with `addApp`, `addBuild`, `addVersion`, `addPhasedRelease` and `addItunes`, make it misbehave with
+it with `addApp`, `addBuild`, `addVersion`, `addPhasedRelease`, `addBetaGroup` and `addItunes`, make it misbehave with
 `failNext` and `rateLimitNext`, and read `requests`. The test key (`fakeAscTestKey`, made with `openssl`) signs
 nothing real. `release_e2e.sh` (Phases 11 and 12b) will reuse it. The layer rules let `xp_adapters` and `xpd` use it
 (as a dev dependency).
@@ -135,6 +150,11 @@ here calls Google in a test: the adapters run against `tool/e2e/fake_stores/play
   `PUBLISHED`) and is done when one holds the version code. Google's `googleapis` Dart package has no
   `tracks.releases.list`, which is one more reason the client is hand-written against the REST shapes in the
   discovery document.
+- **`play.promote`** (side effect, engine only, behind `gate: rollout`) opens an edit, finds the release of the
+  build on the track the release went to, writes a release with the same version codes, name and notes to the
+  target track (`completed`, or `inProgress` with a `userFraction`), replacing what that track held, and commits.
+  The source track keeps its release. Once it succeeded, the release's Play entry follows the build to the new
+  track, where its status is read from then on.
 - **Build numbers.** `PlayStoreBuildNumbers` reads every bundle of the app (`edits.bundles.list` in a short edit
   that is deleted again): Play refuses a version code it has seen on any track. It needs a service account and
   covers bundles only (XPath uploads bundles). `CombinedStoreBuildNumbers` asks App Store Connect for the iOS

@@ -26,6 +26,7 @@ class FakeAscBuild {
     required this.processingState,
     required this.uploadedDate,
     this.expired = false,
+    this.usesNonExemptEncryption = false,
   });
 
   /// The id.
@@ -33,6 +34,15 @@ class FakeAscBuild {
 
   /// The app it belongs to.
   final String appId;
+
+  /// The export compliance answer; `null` while it is missing.
+  bool? usesNonExemptEncryption;
+
+  /// How often the build list showed it while it was `PROCESSING`.
+  int processingReads = 0;
+
+  /// "What to Test", by locale.
+  final whatToTest = <String, String>{};
 
   /// The build number (`CFBundleVersion`).
   final String buildNumber;
@@ -176,6 +186,7 @@ class FakeAscVersion {
     required this.appVersionState,
     required this.createdDate,
     this.platform = 'IOS',
+    this.releaseType = 'AFTER_APPROVAL',
   });
 
   /// The id.
@@ -183,6 +194,15 @@ class FakeAscVersion {
 
   /// The app it belongs to.
   final String appId;
+
+  /// `MANUAL`, `AFTER_APPROVAL` or `SCHEDULED`.
+  String releaseType;
+
+  /// The build it holds.
+  String? buildId;
+
+  /// "What's New", by locale; a version is made with an empty `en-US`.
+  final whatsNew = <String, String>{'en-US': ''};
 
   /// The marketing version.
   final String versionString;
@@ -380,4 +400,30 @@ class FakeAscProfile {
   /// The `.mobileprovision` the fake hands out: names what it was made from.
   List<int> get content =>
       utf8.encode('fake profile $name $bundleIdId ${certificateIds.join(',')}');
+}
+
+/// A TestFlight group of the fake server.
+class FakeAscBetaGroup {
+  /// Creates a group.
+  new({
+    required this.id,
+    required this.appId,
+    required this.name,
+    this.isInternal = false,
+  });
+
+  /// The id.
+  final String id;
+
+  /// The app it belongs to.
+  final String appId;
+
+  /// Its name.
+  final String name;
+
+  /// Whether its testers are members of the team.
+  final bool isInternal;
+
+  /// The builds in it.
+  final buildIds = <String>{};
 }

@@ -457,6 +457,38 @@ void main() {
     });
   });
 
+  group('POST /releases/{id}/promote', () {
+    test('requests the promotion, which waits for the owner', () async {
+      final id = await client.uploaded();
+      for (final store in ['apple', 'play']) {
+        await client.send(
+          'POST',
+          '/releases/$id/stores/$store/status',
+          body: {'state': 'live'},
+        );
+      }
+
+      final response = await client.send(
+        'POST',
+        '/releases/$id/promote',
+        body: {'track': 'production', 'userFraction': 0.1},
+        kind: DeviceTokenKind.mcp,
+      );
+
+      expect(response.statusCode, 202);
+      final approvals = await client.engine.approvals.list();
+      expect(approvals.single.action, 'rollout');
+
+      final again = await client.send(
+        'POST',
+        '/releases/$id/promote',
+        body: {'track': ' '},
+      );
+      expect(again.statusCode, 400);
+      expect(errorOf(again).error.message, contains('Name the track'));
+    });
+  });
+
   group('GET /releases/{id}/history', () {
     test('lists what happened, oldest first', () async {
       final id = await client.uploaded();

@@ -1449,6 +1449,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/releases/{id}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The release id, for example `rel_1a2b3c4d5e6f7a8b`. */
+                id: components["parameters"]["ReleaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request the promotion of the release to another Google Play track.
+         * @description Open once the stores approved the release (`approved`, `live` or
+         *     `merged`), if it went to Google Play on another track. It dispatches
+         *     the `release-promote` workflow, whose change is a gated action
+         *     (D-13): the run waits for a releaser or an admin to approve it with
+         *     an `app`, `cli` or `web` token, and then the engine copies the
+         *     release of the build, with its notes, to `track`, for every user of
+         *     the track or for `userFraction` of them. From then on the release
+         *     follows the build on that track. `400 invalid_request` for a request
+         *     that is not valid, `409 conflict` before the stores approved the
+         *     release or when it is on that track already.
+         */
+        post: operations["promoteRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/releases/{id}/history": {
         parameters: {
             query?: never;
@@ -2424,6 +2456,14 @@ export interface components {
              *     workflows upload iOS builds to it when no input gives one.
              */
             appleAppId?: string;
+            /**
+             * @description How an App Store version of the flavor goes live once Apple
+             *     approves it: manual (waits for a release), automatic (everyone at
+             *     once) or phased (Apple's 7-day phased release). Absent: XPath
+             *     leaves the version as App Store Connect has it.
+             * @enum {string}
+             */
+            appStoreRelease?: "manual" | "automatic" | "phased";
             /** @description Why Linux runners cannot build the iOS app of this flavor, from its own Xcode configuration (ADR 0014): a multi-size app icon set. Its jobs also get the app's iosLinuxLimits. Present only when not empty. */
             iosLinuxLimits?: string[];
         };
@@ -2537,6 +2577,12 @@ export interface components {
             };
             /** @description The App Store Connect app id. Empty removes it. */
             appleAppId?: string;
+            /**
+             * @description How an App Store version goes live once approved. Empty removes
+             *     it.
+             * @enum {string}
+             */
+            appStoreRelease?: "" | "manual" | "automatic" | "phased";
         };
         AppEdit: {
             path: string;
@@ -3476,6 +3522,8 @@ export interface components {
              *     what the owner should know.
              */
             note?: string;
+            /** @description For Google Play, the track the build is on, such as `internal`; `POST /releases/{id}/promote` moves it. */
+            track?: string;
         };
         ReleaseBuild: {
             build: number;
@@ -3561,6 +3609,12 @@ export interface components {
             store: components["schemas"]["ReleaseStore"];
             action: components["schemas"]["RolloutAction"];
             /** @description For `fraction`, the share of users to reach. */
+            userFraction?: number;
+        };
+        PromoteRequest: {
+            /** @description The Google Play track the build goes to, such as `production`. */
+            track: string;
+            /** @description The share of users of the track who get the build; all of them when it is left out. */
             userFraction?: number;
         };
         AbandonRequest: {
@@ -6106,6 +6160,41 @@ export interface operations {
         };
         responses: {
             /** @description The run that changes the rollout. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["WorkflowInvalid"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["SecretsLocked"];
+        };
+    };
+    promoteRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The release id, for example `rel_1a2b3c4d5e6f7a8b`. */
+                id: components["parameters"]["ReleaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoteRequest"];
+            };
+        };
+        responses: {
+            /** @description The run that promotes the release. */
             202: {
                 headers: {
                     [name: string]: unknown;

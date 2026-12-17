@@ -17,6 +17,7 @@ void main() {
     sources: ['gradle'],
     firebaseAppId: {'android': '1:1:android:a'},
     appleAppId: '123',
+    appStoreRelease: AppStoreRelease.phased,
     iosLinuxLimits: ['its configuration Release-dev uses a multi-size set'],
   );
 
@@ -92,6 +93,16 @@ void main() {
       expect(changed.firebaseAppId, {'ios': '1:1:ios:b'});
       expect(changed.appleAppId, isNull);
       expect(changed.toJson().containsKey('appleAppId'), isFalse);
+    });
+
+    test('keeps how the App Store version goes live', () {
+      expect(flavor.toJson()['appStoreRelease'], 'phased');
+      expect(flavor.copyWith().appStoreRelease, AppStoreRelease.phased);
+      final cleared = flavor.copyWith(appStoreRelease: () => null);
+      expect(cleared.appStoreRelease, isNull);
+      expect(cleared.toJson().containsKey('appStoreRelease'), isFalse);
+      expect(AppStoreRelease.fromWire('manual'), AppStoreRelease.manual);
+      expect(AppStoreRelease.fromWire('later'), isNull);
     });
   });
 

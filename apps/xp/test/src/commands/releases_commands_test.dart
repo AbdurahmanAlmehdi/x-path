@@ -259,6 +259,36 @@ void main() {
       }
       verifyNever(() => env.client.requestRollout(any(), any()));
     });
+
+    test('promote asks to move the build to a track', () async {
+      when(() => env.client.requestPromotion('rel_1', any()))
+          .thenAnswer((_) async => sample.run(state: RunState.queued));
+
+      await env.runOk(['releases', 'promote', 'rel_1']);
+      await env.runOk([
+        'releases',
+        'promote',
+        'rel_1',
+        '--track',
+        'beta',
+        '--percent',
+        '10',
+      ]);
+
+      expect(env.logger.out, contains('Started run_1.'));
+      expect(
+        verify(() => env.client.requestPromotion('rel_1', captureAny()))
+            .captured,
+        const [
+          PromoteRequest(track: 'production'),
+          PromoteRequest(track: 'beta', userFraction: 0.1),
+        ],
+      );
+      expect(
+        await env.run(['releases', 'promote', 'rel_1', '--percent', 'some']),
+        64,
+      );
+    });
   });
 
   group('notes', () {

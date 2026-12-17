@@ -8,6 +8,7 @@ import {
   type Approval,
   type Credential,
   type PatchAction,
+  type PromoteRequest,
   type Release,
   type ReleaseEvent,
   type ReleaseNotes,
@@ -37,6 +38,7 @@ export type ReleaseCommand =
   | 'marking'
   | 'merging'
   | 'rollingOut'
+  | 'promoting'
   | 'savingTexts'
   | 'movingPatch'
   | 'building'
@@ -46,6 +48,7 @@ const doneNotices: Partial<Record<ReleaseCommand, string>> = {
   marking: 'Store status saved',
   merging: 'Merge requested: approve it to merge',
   rollingOut: 'Rollout change requested: approve it to apply',
+  promoting: 'Promotion requested: approve it to apply',
   savingTexts: 'Store texts saved',
   movingPatch: 'Patch change requested: approve it to apply',
 }
@@ -265,6 +268,10 @@ export const useReleasesStore = defineStore('releases', () => {
   const rollout = (request: RolloutRequest) =>
     send('rollingOut', (id) => api.POST('/releases/{id}/rollout', { ...path(id), body: request }))
 
+  /** Asks to move the Android build to another Google Play track; it waits for an approval. */
+  const promote = (request: PromoteRequest) =>
+    send('promoting', (id) => api.POST('/releases/{id}/promote', { ...path(id), body: request }))
+
   /** Builds the rejected version again with a new build number: the run that does. */
   const newBuild = (): Promise<Run | null> =>
     send('building', (id) => api.POST('/releases/{id}/builds', path(id)))
@@ -307,6 +314,7 @@ export const useReleasesStore = defineStore('releases', () => {
     mark,
     merge,
     rollout,
+    promote,
     newBuild,
     saveTexts,
     movePatch,

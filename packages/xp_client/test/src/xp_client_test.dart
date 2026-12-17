@@ -1052,6 +1052,19 @@ void main() {
       body: {'store': 'play', 'action': 'fraction', 'userFraction': 0.2},
     ),
     _Endpoint(
+      'requestPromotion',
+      method: 'POST',
+      path: '/releases/rel_1/promote',
+      status: 202,
+      response: sample.run.toJson(),
+      call: (client) => client.requestPromotion(
+        'rel_1',
+        const PromoteRequest(track: 'production', userFraction: 0.1),
+      ),
+      expected: sample.run,
+      body: {'track': 'production', 'userFraction': 0.1},
+    ),
+    _Endpoint(
       'getReleaseHistory',
       method: 'GET',
       path: '/releases/rel_1/history',

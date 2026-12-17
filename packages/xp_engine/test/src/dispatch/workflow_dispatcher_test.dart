@@ -575,6 +575,78 @@ stages:
       },
     );
 
+    test('gives the iOS build to TestFlight and submits it for review only '
+        'when asked, behind the store submission gate', () async {
+      await harness.saveCredential('prod', CredentialKind.ascKey);
+      const inputs = {
+        'appleAppIds': {'prod': '1234567890'},
+        'submitForReview': true,
+        'testFlightGroups': ['Team'],
+      };
+
+      final run = await harness.dispatchBuiltin(
+        'prod-release',
+        const DispatchRequest(version: '2.0.0', inputs: inputs),
+      );
+
+      final store = await jobNamed(run, 'App Store prod');
+      expect(harness.kinds(store), [
+        'testFlight.distribute',
+        'appStore.prepareVersion',
+        'gate',
+        'appStore.submit',
+      ]);
+      expect(
+        (await harness.input(store, 'gate'))['action'],
+        'store_submission',
+      );
+      const target = {
+        'appleAppId': '1234567890',
+        'version': '2.0.0+1',
+        'keySecret': 'credential.prod.asc_key',
+      };
+      expect(await harness.input(store, 'testFlight.distribute'), {
+        ...target,
+        'groups': ['Team'],
+      });
+      expect(await harness.input(store, 'appStore.prepareVersion'), target);
+      expect(await harness.input(store, 'appStore.submit'), target);
+
+      final plain = await harness.dispatchBuiltin(
+        'prod-release',
+        const DispatchRequest(
+          version: '2.0.1',
+          inputs: {
+            'appleAppIds': {'prod': '1234567890'},
+          },
+        ),
+      );
+      expect(
+        plain.jobs.map((job) => job.name),
+        isNot(contains('App Store prod')),
+      );
+
+      await expectLater(
+        harness.dispatchBuiltin(
+          'prod-release',
+          const DispatchRequest(
+            version: '2.0.2',
+            inputs: {
+              'appleAppIds': {'prod': '1234567890'},
+              'testFlightGroups': <String>[],
+            },
+          ),
+        ),
+        throwsA(
+          isA<DispatchException>().having(
+            (e) => e.message,
+            'message',
+            contains('names no TestFlight group'),
+          ),
+        ),
+      );
+    });
+
     test('builds a Shorebird flavor with shorebird release', () async {
       await harness.saveCredential('prod', CredentialKind.shorebird);
       await harness.saveCredential('prod', CredentialKind.playSa);

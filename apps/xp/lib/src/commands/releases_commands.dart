@@ -20,6 +20,7 @@ XpGroup releasesCommand(XpContext context) => XpGroup(
     ReleasesBuildCommand(context),
     ReleasesMergeCommand(context),
     ReleasesRolloutCommand(context),
+    ReleasesPromoteCommand(context),
     ReleasesAbandonCommand(context),
     ReleasesNotesCommand(context),
   ],
@@ -331,6 +332,58 @@ class ReleasesRolloutCommand extends XpCommand {
       RolloutRequest(
         store: store.single,
         action: actions.single,
+        userFraction: share == null ? null : share / 100,
+      ),
+    );
+    emit(run.toJson(), () => 'Started ${run.id}.\n\n${describeRun(run)}');
+    return XpExit.ok;
+  }
+}
+
+/// `xp releases promote <release> --track <track> [--percent <n>]`.
+class ReleasesPromoteCommand extends XpCommand {
+  /// Creates the command.
+  new(super.context) {
+    argParser
+      ..addOption(
+        'track',
+        help: 'The Google Play track the build goes to.',
+        defaultsTo: 'production',
+      )
+      ..addOption(
+        'percent',
+        help:
+            'Give it to this share of the users of the track; all of them '
+            'by default.',
+        valueHelp: '1-99',
+      );
+  }
+
+  @override
+  String get name => 'promote';
+
+  @override
+  String get description =>
+      'Move the Android build of a release to another Google Play track '
+      '(waits for the rollout approval).';
+
+  @override
+  String get invocation =>
+      'xp releases promote <release> [--track <track>] [--percent <n>]';
+
+  @override
+  Future<int> execute(XpClient client) async {
+    final [id] = positionals(['release']);
+    final args = argResults!;
+    final percent = args.option('percent');
+    final share = percent == null ? null : num.tryParse(percent);
+    if (percent != null && share == null) {
+      usageException('--percent takes a number, such as 10.');
+    }
+    final run = await client.requestPromotion(
+      id,
+      PromoteRequest(
+        track: args.option('track')!,
         userFraction: share == null ? null : share / 100,
       ),
     );

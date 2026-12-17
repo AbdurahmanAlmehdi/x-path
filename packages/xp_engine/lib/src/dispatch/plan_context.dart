@@ -198,6 +198,7 @@ Map<String, Object?> flavorScope(
   'shorebirdAppId': flavor.shorebirdAppId,
   'firebaseAppId': {...?flavor.firebaseAppId},
   'appleAppId': flavor.appleAppId,
+  'appStoreRelease': flavor.appStoreRelease?.wire,
   'credentials': {
     for (final credential in credentials) credential.kind.wire: true,
   },

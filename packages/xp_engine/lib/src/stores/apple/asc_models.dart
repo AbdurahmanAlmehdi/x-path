@@ -55,6 +55,7 @@ class AscBuild extends Equatable {
     this.version,
     this.uploadedDate,
     this.expired = false,
+    this.usesNonExemptEncryption,
   });
 
   /// The id of the build resource.
@@ -78,6 +79,12 @@ class AscBuild extends Equatable {
   /// counts as a used build number.
   final bool expired;
 
+  /// The build's export compliance answer: whether it uses encryption that
+  /// is not exempt. `null` until someone answers, which `Info.plist` does
+  /// with `ITSAppUsesNonExemptEncryption`; until then the build can go
+  /// neither to testers nor to review ("Missing Compliance").
+  final bool? usesNonExemptEncryption;
+
   @override
   List<Object?> get props => [
     id,
@@ -86,6 +93,7 @@ class AscBuild extends Equatable {
     processingState,
     uploadedDate,
     expired,
+    usesNonExemptEncryption,
   ];
 }
 
@@ -263,6 +271,27 @@ enum AppVersionState {
   }.contains(this);
 }
 
+/// When an App Store version goes live once Apple approves it.
+enum AscReleaseType {
+  /// When the developer releases it.
+  manual('MANUAL'),
+
+  /// As soon as Apple approves it.
+  afterApproval('AFTER_APPROVAL'),
+
+  /// On a date the developer set.
+  scheduled('SCHEDULED');
+
+  new(this.wire);
+
+  /// The value the API uses.
+  final String wire;
+
+  /// The type called [wire], or `null`.
+  static AscReleaseType? fromWire(String? wire) =>
+      values.where((type) => type.wire == wire).firstOrNull;
+}
+
 /// An App Store version of an app.
 class AscAppStoreVersion extends Equatable {
   /// Creates a version.
@@ -272,6 +301,7 @@ class AscAppStoreVersion extends Equatable {
     required this.platform,
     required this.state,
     this.createdDate,
+    this.releaseType,
   });
 
   /// The id of the version resource.
@@ -289,8 +319,18 @@ class AscAppStoreVersion extends Equatable {
   /// When the version was created in App Store Connect.
   final DateTime? createdDate;
 
+  /// When it goes live once approved, if the answer said.
+  final AscReleaseType? releaseType;
+
   @override
-  List<Object?> get props => [id, versionString, platform, state, createdDate];
+  List<Object?> get props => [
+    id,
+    versionString,
+    platform,
+    state,
+    createdDate,
+    releaseType,
+  ];
 }
 
 /// Where a review submission is.
@@ -484,4 +524,67 @@ class AscProfile extends Equatable {
 
   @override
   List<Object?> get props => [id, name, content, expirationDate];
+}
+
+/// A TestFlight group of testers.
+class AscBetaGroup extends Equatable {
+  /// Creates a group.
+  const new({required this.id, required this.name, required this.isInternal});
+
+  /// The id of the group.
+  final String id;
+
+  /// Its name in App Store Connect.
+  final String name;
+
+  /// Whether its testers are members of the team. A build reaches an
+  /// external group only after Apple's beta review.
+  final bool isInternal;
+
+  @override
+  List<Object?> get props => [id, name, isInternal];
+}
+
+/// Where Apple's beta review of a build is (TestFlight, external testers).
+enum BetaReviewState {
+  /// Submitted, waiting for Apple.
+  waitingForReview('WAITING_FOR_REVIEW'),
+
+  /// Apple is reviewing it.
+  inReview('IN_REVIEW'),
+
+  /// Apple refused it.
+  rejected('REJECTED'),
+
+  /// Apple approved it: external testers can install the build.
+  approved('APPROVED'),
+
+  /// A state this version of XPath does not know.
+  unknown('');
+
+  new(this.wire);
+
+  /// The value the API uses.
+  final String wire;
+
+  /// The state called [wire]; [unknown] for any other.
+  static BetaReviewState fromWire(String? wire) => values.firstWhere(
+    (state) => state.wire == wire && state != unknown,
+    orElse: () => unknown,
+  );
+}
+
+/// A submission of a build to Apple's beta review.
+class AscBetaReviewSubmission extends Equatable {
+  /// Creates a submission.
+  const new({required this.id, required this.state});
+
+  /// The id of the submission.
+  final String id;
+
+  /// Where the review is.
+  final BetaReviewState state;
+
+  @override
+  List<Object?> get props => [id, state];
 }

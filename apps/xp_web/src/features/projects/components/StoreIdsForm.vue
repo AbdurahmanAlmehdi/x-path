@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 
 import type { AppProfile, FlavorProfile } from '@/api/client'
 
-import { type StoreIds, storeIdProblem, storeIdsOf } from '../stores/projectSettings'
+import { appStoreReleases, type StoreIds, storeIdProblem, storeIdsOf } from '../stores/projectSettings'
 
 const props = defineProps<{
   app: AppProfile
@@ -65,8 +65,16 @@ const valid = computed(() => Object.values(problems.value).every((problem) => pr
       />
       <span v-if="problems[field.key]" class="xp-type-caption problem">{{ problems[field.key] }}</span>
     </label>
+    <label v-if="app.hasIos" class="field">
+      <span class="xp-type-label">When Apple approves a version</span>
+      <select v-model="ids.appStoreRelease" :disabled="!editable" data-testid="app-store-release">
+        <option v-for="choice in appStoreReleases" :key="choice.value" :value="choice.value">
+          {{ choice.label }}
+        </option>
+      </select>
+    </label>
     <div v-if="editable && fields.length > 0" class="actions">
-      <button type="submit" :disabled="busy || !changed || !valid">Save ids</button>
+      <button type="submit" :disabled="busy || !changed || !valid">Save</button>
     </div>
   </form>
 </template>

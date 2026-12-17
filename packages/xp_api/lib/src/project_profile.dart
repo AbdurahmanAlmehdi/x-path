@@ -30,6 +30,30 @@ enum IosPackageManager {
   none,
 }
 
+/// How an App Store version goes live once Apple approves it: the flavor's
+/// choice, which `appStore.prepareVersion` writes to the version.
+@JsonEnum(valueField: 'wire')
+enum AppStoreRelease {
+  /// It waits for someone to release it ("pending developer release").
+  manual('manual'),
+
+  /// It goes live to everyone as soon as Apple approves it.
+  automatic('automatic'),
+
+  /// It goes live as soon as Apple approves it, in Apple's 7-day phased
+  /// release, which the release page can pause, resume and complete.
+  phased('phased');
+
+  new(this.wire);
+
+  /// The name on the wire.
+  final String wire;
+
+  /// The value named [wire], or `null` for any other name.
+  static AppStoreRelease? fromWire(String wire) =>
+      values.where((value) => value.wire == wire).firstOrNull;
+}
+
 /// The repository's branches as far as a scan could tell.
 @JsonSerializable(includeIfNull: false)
 class BranchLayout extends Equatable {
@@ -203,6 +227,7 @@ class FlavorProfile extends Equatable {
     this.sources = const [],
     this.firebaseAppId,
     this.appleAppId,
+    this.appStoreRelease,
     this.iosLinuxLimits = const [],
   });
 
@@ -267,6 +292,11 @@ class FlavorProfile extends Equatable {
   /// input gives one.
   final String? appleAppId;
 
+  /// How an App Store version of the flavor goes live once Apple approves
+  /// it. Only the owner sets it; unset, XPath leaves the version as App
+  /// Store Connect has it.
+  final AppStoreRelease? appStoreRelease;
+
   /// Why Linux runners cannot build the iOS app of this flavor, from its
   /// own Xcode configuration (ADR 0014): a multi-size app icon set. Added to
   /// the app's [AppProfile.iosLinuxLimits] for its jobs. Written to JSON
@@ -285,6 +315,7 @@ class FlavorProfile extends Equatable {
     List<String>? versionFiles,
     Map<String, String>? Function()? firebaseAppId,
     String? Function()? appleAppId,
+    AppStoreRelease? Function()? appStoreRelease,
   }) => FlavorProfile(
     name: name,
     implicit: implicit,
@@ -301,6 +332,9 @@ class FlavorProfile extends Equatable {
     sources: sources,
     firebaseAppId: firebaseAppId == null ? this.firebaseAppId : firebaseAppId(),
     appleAppId: appleAppId == null ? this.appleAppId : appleAppId(),
+    appStoreRelease: appStoreRelease == null
+        ? this.appStoreRelease
+        : appStoreRelease(),
     iosLinuxLimits: iosLinuxLimits,
   );
 
@@ -324,6 +358,7 @@ class FlavorProfile extends Equatable {
     sources,
     firebaseAppId,
     appleAppId,
+    appStoreRelease,
     iosLinuxLimits,
   ];
 }

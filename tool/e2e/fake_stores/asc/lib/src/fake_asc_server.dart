@@ -68,6 +68,16 @@ class FakeAscServer {
   /// The phased releases, by id.
   final phasedReleases = <String, FakeAscPhasedRelease>{};
 
+  /// The TestFlight groups, by id.
+  final betaGroups = <String, FakeAscBetaGroup>{};
+
+  /// Apple's beta review of each build: `WAITING_FOR_REVIEW`, ...
+  final betaReviews = <String, String>{};
+
+  /// How often a `PROCESSING` build shows in the build list before Apple
+  /// finishes it (`VALID`); `null` keeps it processing.
+  int? buildReadsBeforeValid;
+
   /// The iTunes lookup entries, by `bundleId country`.
   final itunes = <String, FakeItunesEntry>{};
 
@@ -156,6 +166,21 @@ class FakeAscServer {
     );
     versions.add(version);
     return version;
+  }
+
+  /// Adds a TestFlight group to [appId].
+  FakeAscBetaGroup addBetaGroup(
+    String appId,
+    String name, {
+    bool isInternal = false,
+  }) {
+    final group = FakeAscBetaGroup(
+      id: 'group-${++_ids}',
+      appId: appId,
+      name: name,
+      isInternal: isInternal,
+    );
+    return betaGroups[group.id] = group;
   }
 
   /// Adds a phased release to the version [versionId].
@@ -389,6 +414,155 @@ class FakeAscServer {
         return (200, {'data': _phased(release)});
       case ('PATCH', ['appStoreVersionPhasedReleases', final id]):
         return _updatePhased(id, body);
+      case ('POST', ['appStoreVersionPhasedReleases']):
+        final versionId = _relationship(_data(body), 'appStoreVersion');
+        _version404(versionId);
+        if (phasedReleases.values.any((r) => r.versionId == versionId)) {
+          throw const _AscError(
+            409,
+            'ENTITY_ERROR',
+            'The version has a phased release.',
+          );
+        }
+        return (201, {'data': _phased(addPhasedRelease(versionId))});
+      case ('DELETE', ['appStoreVersionPhasedReleases', final id]):
+        if (phasedReleases.remove(id) == null) {
+          throw _AscError(404, 'NOT_FOUND', 'Not found.', 'No phased $id.');
+        }
+        return (204, null);
+      case ('POST', ['appStoreVersions']):
+        return _createVersion(body);
+      case ('PATCH', ['appStoreVersions', final id]):
+        final version = _version404(id);
+        final attributes = _data(body)['attributes'] as Map<String, dynamic>?;
+        if (attributes?['releaseType'] case final String type) {
+          version.releaseType = type;
+        }
+        return (200, {'data': _version(version)});
+      case ('GET', ['appStoreVersions', final id, 'relationships', 'build']):
+        final buildId = _version404(id).buildId;
+        return (
+          200,
+          {
+            'data': buildId == null ? null : {'type': 'builds', 'id': buildId},
+          },
+        );
+      case ('PATCH', ['appStoreVersions', final id, 'relationships', 'build']):
+        final version = _version404(id);
+        final build = _usableBuild(_relationshipOf(body));
+        version.buildId = build.id;
+        return (204, null);
+      case (
+        'GET',
+        ['appStoreVersions', final id, 'appStoreVersionLocalizations'],
+      ):
+        final version = _version404(id);
+        return _ok(uri, [
+          for (final MapEntry(key: locale, value: text)
+              in version.whatsNew.entries)
+            {
+              'type': 'appStoreVersionLocalizations',
+              'id': '${version.id}~$locale',
+              'attributes': {'locale': locale, 'whatsNew': text},
+            },
+        ]);
+      case ('PATCH', ['appStoreVersionLocalizations', final id]):
+        final [versionId, locale] = id.split('~');
+        _version404(versionId).whatsNew[locale] = _attribute(body, 'whatsNew');
+        return (200, {'data': <String, Object?>{}});
+      case ('POST', ['appStoreVersionLocalizations']):
+        final data = _data(body);
+        final version = _version404(_relationship(data, 'appStoreVersion'));
+        version.whatsNew[_attribute(body, 'locale')] = _attribute(
+          body,
+          'whatsNew',
+        );
+        return (201, {'data': <String, Object?>{}});
+      case ('GET', ['apps', final id, 'betaGroups']):
+        _app404(id);
+        return _ok(uri, [
+          for (final group in betaGroups.values)
+            if (group.appId == id)
+              {
+                'type': 'betaGroups',
+                'id': group.id,
+                'attributes': {
+                  'name': group.name,
+                  'isInternalGroup': group.isInternal,
+                },
+              },
+        ]);
+      case ('GET', ['betaGroups', final id, 'relationships', 'builds']):
+        return _ok(uri, [
+          for (final buildId in _group404(id).buildIds)
+            {'type': 'builds', 'id': buildId},
+        ]);
+      case ('POST', ['betaGroups', final id, 'relationships', 'builds']):
+        final group = _group404(id);
+        final data = (body as Map<String, dynamic>?)?['data'];
+        for (final item in data is List<dynamic> ? data : const <Object?>[]) {
+          if (item case {'id': final String buildId}) {
+            group.buildIds.add(_usableBuild(buildId).id);
+          }
+        }
+        return (204, null);
+      case ('GET', ['builds', final id, 'betaAppReviewSubmission']):
+        _build404(id);
+        final state = betaReviews[id];
+        return (
+          200,
+          {
+            'data': state == null
+                ? null
+                : {
+                    'type': 'betaAppReviewSubmissions',
+                    'id': 'beta-$id',
+                    'attributes': {'betaReviewState': state},
+                  },
+          },
+        );
+      case ('POST', ['betaAppReviewSubmissions']):
+        final build = _usableBuild(_relationship(_data(body), 'build'));
+        if (betaReviews.containsKey(build.id)) {
+          throw const _AscError(
+            409,
+            'ENTITY_ERROR',
+            'The build was submitted already.',
+          );
+        }
+        betaReviews[build.id] = 'WAITING_FOR_REVIEW';
+        return (
+          201,
+          {
+            'data': {
+              'type': 'betaAppReviewSubmissions',
+              'id': 'beta-${build.id}',
+              'attributes': {'betaReviewState': 'WAITING_FOR_REVIEW'},
+            },
+          },
+        );
+      case ('GET', ['builds', final id, 'betaBuildLocalizations']):
+        final build = _build404(id);
+        return _ok(uri, [
+          for (final MapEntry(key: locale, value: text)
+              in build.whatToTest.entries)
+            {
+              'type': 'betaBuildLocalizations',
+              'id': '${build.id}~$locale',
+              'attributes': {'locale': locale, 'whatsNew': text},
+            },
+        ]);
+      case ('PATCH', ['betaBuildLocalizations', final id]):
+        final [buildId, locale] = id.split('~');
+        _build404(buildId).whatToTest[locale] = _attribute(body, 'whatsNew');
+        return (200, {'data': <String, Object?>{}});
+      case ('POST', ['betaBuildLocalizations']):
+        final build = _build404(_relationship(_data(body), 'build'));
+        build.whatToTest[_attribute(body, 'locale')] = _attribute(
+          body,
+          'whatsNew',
+        );
+        return (201, {'data': <String, Object?>{}});
       case ('POST', ['buildUploads']):
         return _createUpload(body);
       case ('GET', ['buildUploads', final id]):
@@ -493,6 +667,15 @@ class FakeAscServer {
                 build.processingState == query['filter[processingState]']))
           build,
     ]..sort((a, b) => b.uploadedDate.compareTo(a.uploadedDate));
+    final readsBeforeValid = buildReadsBeforeValid;
+    if (readsBeforeValid != null) {
+      for (final build in matching) {
+        if (build.processingState == 'PROCESSING' &&
+            ++build.processingReads > readsBeforeValid) {
+          build.processingState = 'VALID';
+        }
+      }
+    }
     final withTrain = (query['include'] ?? '').contains('preReleaseVersion');
     return _ok(
       uri,
@@ -529,6 +712,86 @@ class FakeAscServer {
     return (201, {'data': _submission(submission)});
   }
 
+  (int, Object?) _createVersion(Object? body) {
+    final data = _data(body);
+    final appId = _relationship(data, 'app');
+    _app404(appId);
+    const done = {
+      'READY_FOR_DISTRIBUTION',
+      'REPLACED_WITH_NEW_VERSION',
+      'REMOVED_FROM_SALE',
+      'DEVELOPER_REMOVED_FROM_SALE',
+    };
+    if (versions.any(
+      (v) => v.appId == appId && !done.contains(v.appVersionState),
+    )) {
+      throw const _AscError(
+        409,
+        'ENTITY_ERROR',
+        'You cannot create a new version of the App in the current state.',
+      );
+    }
+    final version = addVersion(
+      appId,
+      _attribute(body, 'versionString'),
+      createdDate: _now(),
+    );
+    return (201, {'data': _version(version)});
+  }
+
+  /// The build [id], if Apple would let it go to testers or review: it is
+  /// processed and its export compliance is answered.
+  FakeAscBuild _usableBuild(String id) {
+    final build = _build404(id);
+    if (build.processingState != 'VALID') {
+      throw _AscError(
+        409,
+        'ENTITY_ERROR',
+        'The build is not processed.',
+        'Build $id is ${build.processingState}.',
+      );
+    }
+    if (build.usesNonExemptEncryption == null) {
+      throw const _AscError(
+        409,
+        'ENTITY_ERROR',
+        'The build is missing export compliance.',
+      );
+    }
+    return build;
+  }
+
+  FakeAscVersion _version404(String id) =>
+      versions.where((version) => version.id == id).firstOrNull ??
+      (throw _AscError(404, 'NOT_FOUND', 'Not found.', 'No version $id.'));
+
+  FakeAscBuild _build404(String id) =>
+      builds.where((build) => build.id == id).firstOrNull ??
+      (throw _AscError(404, 'NOT_FOUND', 'Not found.', 'No build $id.'));
+
+  FakeAscBetaGroup _group404(String id) =>
+      betaGroups[id] ??
+      (throw _AscError(404, 'NOT_FOUND', 'Not found.', 'No group $id.'));
+
+  /// The id of the one resource a relationship body links to.
+  String _relationshipOf(Object? body) {
+    final id = _data(body)['id'];
+    if (id is String) return id;
+    throw const _AscError(400, 'PARAMETER_ERROR.INVALID', 'No id.');
+  }
+
+  /// The string attribute [name] of the body's data.
+  String _attribute(Object? body, String name) {
+    final value = (_data(body)['attributes'] as Map<String, dynamic>?)?[name];
+    if (value is String) return value;
+    throw _AscError(
+      409,
+      'ENTITY_ERROR.ATTRIBUTE.REQUIRED',
+      'A required attribute is missing.',
+      'The attribute $name is required.',
+    );
+  }
+
   (int, Object?) _addItem(Object? body) {
     final data = _data(body);
     final submission = _submission404(_relationship(data, 'reviewSubmission'));
@@ -556,6 +819,17 @@ class FakeAscServer {
           'The submission has no items.',
           'Add the app store version to the submission first.',
         );
+      }
+      for (final version in versions) {
+        if (submission.versionIds.contains(version.id) &&
+            version.buildId == null) {
+          throw const _AscError(
+            409,
+            'ENTITY_ERROR',
+            'The version has no build.',
+            'Choose a build for the app store version first.',
+          );
+        }
       }
       submission
         ..state = 'WAITING_FOR_REVIEW'
@@ -918,6 +1192,7 @@ class FakeAscServer {
       'uploadedDate': build.uploadedDate.toIso8601String(),
       'processingState': build.processingState,
       'expired': build.expired,
+      'usesNonExemptEncryption': build.usesNonExemptEncryption,
     },
     'relationships': {
       'preReleaseVersion': {
@@ -937,6 +1212,7 @@ class FakeAscServer {
       'appStoreState': 'LEGACY_${version.appVersionState}',
       'appVersionState': version.appVersionState,
       'createdDate': version.createdDate.toIso8601String(),
+      'releaseType': version.releaseType,
     },
   };
 

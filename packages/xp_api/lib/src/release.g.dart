@@ -18,6 +18,7 @@ StoreStatus _$StoreStatusFromJson(Map<String, dynamic> json) => StoreStatus(
       ? null
       : DateTime.parse(json['changedAt'] as String),
   note: json['note'] as String?,
+  track: json['track'] as String?,
 );
 
 Map<String, dynamic> _$StoreStatusToJson(StoreStatus instance) =>
@@ -29,6 +30,7 @@ Map<String, dynamic> _$StoreStatusToJson(StoreStatus instance) =>
       'checkedAt': ?instance.checkedAt?.toIso8601String(),
       'changedAt': ?instance.changedAt?.toIso8601String(),
       'note': ?instance.note,
+      'track': ?instance.track,
     };
 
 const _$ReleaseStoreEnumMap = {
@@ -191,3 +193,15 @@ const _$RolloutActionEnumMap = {
   RolloutAction.halt: 'halt',
   RolloutAction.fraction: 'fraction',
 };
+
+PromoteRequest _$PromoteRequestFromJson(Map<String, dynamic> json) =>
+    PromoteRequest(
+      track: json['track'] as String,
+      userFraction: (json['userFraction'] as num?)?.toDouble(),
+    );
+
+Map<String, dynamic> _$PromoteRequestToJson(PromoteRequest instance) =>
+    <String, dynamic>{
+      'track': instance.track,
+      'userFraction': ?instance.userFraction,
+    };

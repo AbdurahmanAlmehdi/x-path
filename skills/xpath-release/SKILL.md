@@ -83,8 +83,8 @@ MCP: `list_projects`, `get_project`, `list_workflows`, `get_workflow`. Every CLI
 `--json`, before or after the command (`xp runs show run_... --json`), to print what the API
 answered; an error is then `{"code", "message", "hint"}` on standard error.
 
-Every project has the built-ins `dev-build`, `prod-release`, `release-merge`, `release-rollout`,
-`shorebird-patch`, `shorebird-track`, `smoke-build` and `test`. Read a workflow's `inputs` before dispatching it. `plan_dispatch` (or
+Every project has the built-ins `dev-build`, `prod-release`, `release-merge`, `release-promote`,
+`release-rollout`, `shorebird-patch`, `shorebird-track`, `smoke-build` and `test`. Read a workflow's `inputs` before dispatching it. `plan_dispatch` (or
 `xp dispatch ... --dry-run`) says what a dispatch would start and which jobs it leaves out and
 why, without starting anything; check it before a release.
 
@@ -234,6 +234,12 @@ What only the owner does, and you only suggest:
   `xp releases rollout <release> --store apple --pause` (or `--resume`, `--complete`), or
   `--store play --percent 50` (or `--halt`, `--complete`); the MCP tool is `request_rollout`. It
   starts `release-rollout`, which waits at the `rollout` gate for the owner.
+- Promote a release from its Google Play testing track, only when the owner asks:
+  `xp releases promote <release>` (to `production`; `--track`, `--percent 10`); the MCP tool is
+  `request_promotion`. It starts `release-promote`, behind the `rollout` gate.
+- Submit to App Store review or give the build to TestFlight only when the owner asks: dispatch
+  `prod-release` with `submitForReview: true` (the submission waits at the `store_submission`
+  gate) or `testFlightGroups: ["<group>"]`. Both need the flavor's App Store Connect API key.
 - The history of a release (`GET /releases/{id}/history`): dispatch, builds, store changes, merge,
   rollout changes and Shorebird patches, with who acted. A Shorebird patch of a released version
   is promoted or rolled back from the release page (`POST /releases/{id}/patches/{n}/promote`

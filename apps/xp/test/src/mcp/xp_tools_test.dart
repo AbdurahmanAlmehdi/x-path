@@ -1029,6 +1029,44 @@ void main() {
     });
   });
 
+  group('request_promotion', () {
+    test(
+      'requests the promotion and shows the approval it waits for',
+      () async {
+        when(() => client.requestPromotion('rel_1', any())).thenAnswer(
+          (_) async => sample.run(state: RunState.waitingForApproval),
+        );
+        when(
+          () => client.listApprovals(
+            projectId: 'prj_1',
+            state: ApprovalState.pending,
+          ),
+        ).thenAnswer((_) async => [sample.approval()]);
+
+        await call('request_promotion', {
+          'release': 'rel_1',
+          'track': 'production',
+        });
+        final result = await call('request_promotion', {
+          'release': 'rel_1',
+          'track': 'production',
+          'percent': 20,
+        });
+
+        expect(
+          verify(() => client.requestPromotion('rel_1', captureAny())).captured,
+          const [
+            PromoteRequest(track: 'production'),
+            PromoteRequest(track: 'production', userFraction: 0.2),
+          ],
+        );
+        final json = decoded(result)! as Map<String, dynamic>;
+        expect(json['note'], contains('Only the owner can approve'));
+        expect(tools['request_promotion']!.readOnly, isFalse);
+      },
+    );
+  });
+
   group('approvals', () {
     test('get_approval polls by id', () async {
       when(() => client.getApproval('apr_1'))

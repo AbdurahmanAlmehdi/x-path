@@ -155,5 +155,7 @@ class FakeApprovalGate implements ApprovalGate {
 /// in a workflow an agent wrote too.
 const Map<String, GateAction> requiredGates = {
   'store.rollout': GateAction.rollout,
+  'play.promote': GateAction.rollout,
+  'appStore.submit': GateAction.storeSubmission,
   'shorebird.track': GateAction.prodPatch,
 };

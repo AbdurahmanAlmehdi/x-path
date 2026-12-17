@@ -120,6 +120,8 @@ void main() {
 
       expect(planners.kinds, [
         'analyze',
+        'appStore.prepareVersion',
+        'appStore.submit',
         'build.android',
         'build.ios',
         'build.verifyCompiledConfig',
@@ -132,6 +134,7 @@ void main() {
         'github.mergePr',
         'guard',
         'ios.stripAndReexport',
+        'play.promote',
         'record.manifest',
         'shorebird.patch',
         'shorebird.release',
@@ -139,6 +142,7 @@ void main() {
         'store.rollout',
         'symbols.archive',
         'test',
+        'testFlight.distribute',
         'upload.appStore',
         'upload.firebase',
         'upload.play',

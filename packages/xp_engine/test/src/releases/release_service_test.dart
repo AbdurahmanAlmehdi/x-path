@@ -1059,6 +1059,77 @@ void main() {
     });
   });
 
+  group('the promotion', () {
+    late String id;
+
+    Future<void> live() async {
+      id = await h.open();
+      await h.finishBuild(id);
+      await h.service.sync(id);
+      for (final store in ReleaseStore.values) {
+        await h.service.setStoreStatus(id, store, StoreState.live, by: owner());
+      }
+    }
+
+    test('is requested through the release-promote workflow', () async {
+      await live();
+
+      final run = await h.service.requestPromotion(
+        id,
+        const PromoteRequest(track: 'production', userFraction: 0.1),
+        origin: _sam,
+      );
+
+      expect(run.id, 'run_2');
+      final call = h.dispatched.single;
+      final workflow = (await h.workflows.list('prj_1'))
+          .firstWhere((w) => w.name == 'release-promote');
+      expect(call.workflow, workflow.id);
+      expect(call.origin, _sam);
+      expect(call.request.release, id);
+      expect(call.request.inputs, {'track': 'production', 'userFraction': 0.1});
+    });
+
+    test('refuses a request that is not valid, or a release that cannot '
+        'be promoted', () async {
+      id = await h.open();
+      await expectLater(
+        h.service.requestPromotion(id, const PromoteRequest(track: '')),
+        _throws<ReleaseRequestException>('Name the track'),
+      );
+      await expectLater(
+        h.service.requestPromotion(
+          id,
+          const PromoteRequest(track: 'production'),
+        ),
+        _throws<ReleaseStateException>('once the stores approved'),
+      );
+
+      await h.finishBuild(id);
+      await h.service.sync(id);
+      for (final store in ReleaseStore.values) {
+        await h.service.setStoreStatus(id, store, StoreState.live, by: owner());
+      }
+      await expectLater(
+        h.service.requestPromotion(id, const PromoteRequest(track: 'internal')),
+        _throws<ReleaseStateException>('on the internal track already'),
+      );
+      final record = await h.record(id);
+      await h.releases.update(
+        record.copyWith(
+          stores: {ReleaseStore.apple: record.stores[ReleaseStore.apple]!},
+        ),
+      );
+      await expectLater(
+        h.service.requestPromotion(
+          id,
+          const PromoteRequest(track: 'production'),
+        ),
+        _throws<ReleaseStateException>('did not go to Google Play'),
+      );
+    });
+  });
+
   group('the merge', () {
     late String id;
 

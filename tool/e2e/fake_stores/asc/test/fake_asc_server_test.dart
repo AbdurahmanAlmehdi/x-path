@@ -66,6 +66,281 @@ void main() {
     });
   });
 
+  group('versions, builds and TestFlight', () {
+    late FakeAscApp app;
+    late FakeAscBuild build;
+
+    Map<String, Object?> data(
+      String type, {
+      Map<String, Object?>? attributes,
+      Map<String, Object?>? relationships,
+      String? id,
+    }) => {
+      'data': {
+        'type': type,
+        'id': ?id,
+        'attributes': ?attributes,
+        'relationships': ?relationships,
+      },
+    };
+
+    Map<String, Object?> link(String type, String id) => {
+      'data': {'type': type, 'id': id},
+    };
+
+    setUp(() {
+      app = server.addApp('ly.example.app');
+      build = server.addBuild(app.id, buildNumber: '7', version: '1.2.3');
+    });
+
+    test('a version is created once, typed, given a build and texts', () async {
+      final created = await call(
+        'POST',
+        '/v1/appStoreVersions',
+        body: data(
+          'appStoreVersions',
+          attributes: {'platform': 'IOS', 'versionString': '1.2.3'},
+          relationships: {'app': link('apps', app.id)},
+        ),
+      );
+      final id = (json(created)['data'] as Map<String, dynamic>)['id'];
+      final again = await call(
+        'POST',
+        '/v1/appStoreVersions',
+        body: data(
+          'appStoreVersions',
+          attributes: {'versionString': '1.2.4'},
+          relationships: {'app': link('apps', app.id)},
+        ),
+      );
+      final typed = await call(
+        'PATCH',
+        '/v1/appStoreVersions/$id',
+        body: data('appStoreVersions', attributes: {'releaseType': 'MANUAL'}),
+      );
+      final noBuild = await call(
+        'GET',
+        '/v1/appStoreVersions/$id/relationships/build',
+      );
+      final chosen = await call(
+        'PATCH',
+        '/v1/appStoreVersions/$id/relationships/build',
+        body: link('builds', build.id),
+      );
+      final withBuild = await call(
+        'GET',
+        '/v1/appStoreVersions/$id/relationships/build',
+      );
+      final texts = await call(
+        'GET',
+        '/v1/appStoreVersions/$id/appStoreVersionLocalizations',
+      );
+      await call(
+        'PATCH',
+        '/v1/appStoreVersionLocalizations/$id~en-US',
+        body: data('x', attributes: {'whatsNew': 'Faster.'}),
+      );
+      await call(
+        'POST',
+        '/v1/appStoreVersionLocalizations',
+        body: data(
+          'x',
+          attributes: {'locale': 'de-DE', 'whatsNew': 'Schneller.'},
+          relationships: {'appStoreVersion': link('appStoreVersions', '$id')},
+        ),
+      );
+
+      expect(created.statusCode, 201);
+      expect(again.statusCode, 409);
+      expect(typed.statusCode, 200);
+      expect(json(noBuild)['data'], isNull);
+      expect(chosen.statusCode, 204);
+      expect((json(withBuild)['data'] as Map<String, dynamic>)['id'], build.id);
+      expect(ids(texts), ['$id~en-US']);
+      final version = server.versions.single;
+      expect(version.releaseType, 'MANUAL');
+      expect(version.whatsNew, {'en-US': 'Faster.', 'de-DE': 'Schneller.'});
+    });
+
+    test('refuses a build that is processing or misses compliance, and '
+        'makes it valid after the reads it was told', () async {
+      final version = server.addVersion(app.id, '1.2.3');
+      final processing = server.addBuild(
+        app.id,
+        buildNumber: '8',
+        version: '1.2.3',
+        processingState: 'PROCESSING',
+      );
+      build.usesNonExemptEncryption = null;
+
+      for (final id in [processing.id, build.id, 'nope']) {
+        final response = await call(
+          'PATCH',
+          '/v1/appStoreVersions/${version.id}/relationships/build',
+          body: link('builds', id),
+        );
+        expect(response.statusCode, id == 'nope' ? 404 : 409, reason: id);
+      }
+      final noId = await call(
+        'PATCH',
+        '/v1/appStoreVersions/${version.id}/relationships/build',
+        body: {'data': <String, Object?>{}},
+      );
+      expect(noId.statusCode, 400);
+
+      server.buildReadsBeforeValid = 1;
+      await call('GET', '/v1/builds', query: {'filter[app]': app.id});
+      expect(processing.processingState, 'PROCESSING');
+      await call('GET', '/v1/builds', query: {'filter[app]': app.id});
+      expect(processing.processingState, 'VALID');
+    });
+
+    test('a version without its version string is a 409', () async {
+      final response = await call(
+        'POST',
+        '/v1/appStoreVersions',
+        body: data(
+          'appStoreVersions',
+          attributes: {'platform': 'IOS'},
+          relationships: {'app': link('apps', app.id)},
+        ),
+      );
+
+      expect(response.statusCode, 409);
+    });
+
+    test('a phased release is made once and deleted', () async {
+      final version = server.addVersion(app.id, '1.2.3');
+      Future<http.Response> make() => call(
+        'POST',
+        '/v1/appStoreVersionPhasedReleases',
+        body: data(
+          'appStoreVersionPhasedReleases',
+          attributes: {'phasedReleaseState': 'INACTIVE'},
+          relationships: {
+            'appStoreVersion': link('appStoreVersions', version.id),
+          },
+        ),
+      );
+
+      final made = await make();
+      final twice = await make();
+      final id = (json(made)['data'] as Map<String, dynamic>)['id'];
+      final deleted = await call(
+        'DELETE',
+        '/v1/appStoreVersionPhasedReleases/$id',
+      );
+      final gone = await call(
+        'DELETE',
+        '/v1/appStoreVersionPhasedReleases/$id',
+      );
+
+      expect(made.statusCode, 201);
+      expect(twice.statusCode, 409);
+      expect(deleted.statusCode, 204);
+      expect(gone.statusCode, 404);
+      expect(server.phasedReleases, isEmpty);
+    });
+
+    test('groups take builds, and a build goes to beta review once', () async {
+      final group = server.addBetaGroup(app.id, 'Friends');
+      server.addBetaGroup(app.id, 'Team', isInternal: true);
+
+      final groups = await call('GET', '/v1/apps/${app.id}/betaGroups');
+      final added = await call(
+        'POST',
+        '/v1/betaGroups/${group.id}/relationships/builds',
+        body: {
+          'data': [
+            {'type': 'builds', 'id': build.id},
+          ],
+        },
+      );
+      final inGroup = await call(
+        'GET',
+        '/v1/betaGroups/${group.id}/relationships/builds',
+      );
+      final missing = await call(
+        'GET',
+        '/v1/betaGroups/nope/relationships/builds',
+      );
+      final none = await call(
+        'GET',
+        '/v1/builds/${build.id}/betaAppReviewSubmission',
+      );
+      Future<http.Response> submit() => call(
+        'POST',
+        '/v1/betaAppReviewSubmissions',
+        body: data(
+          'betaAppReviewSubmissions',
+          relationships: {'build': link('builds', build.id)},
+        ),
+      );
+      final submitted = await submit();
+      final twice = await submit();
+      final review = await call(
+        'GET',
+        '/v1/builds/${build.id}/betaAppReviewSubmission',
+      );
+
+      expect(ids(groups), hasLength(2));
+      expect(added.statusCode, 204);
+      expect(ids(inGroup), [build.id]);
+      expect(missing.statusCode, 404);
+      expect(json(none)['data'], isNull);
+      expect(submitted.statusCode, 201);
+      expect(twice.statusCode, 409);
+      expect(
+        ((json(review)['data'] as Map<String, dynamic>)['attributes']
+            as Map<String, dynamic>)['betaReviewState'],
+        'WAITING_FOR_REVIEW',
+      );
+    });
+
+    test('a build keeps What to Test by locale', () async {
+      await call(
+        'POST',
+        '/v1/betaBuildLocalizations',
+        body: data(
+          'betaBuildLocalizations',
+          attributes: {'locale': 'en-US', 'whatsNew': 'Sync.'},
+          relationships: {'build': link('builds', build.id)},
+        ),
+      );
+      final listed = await call(
+        'GET',
+        '/v1/builds/${build.id}/betaBuildLocalizations',
+      );
+      await call(
+        'PATCH',
+        '/v1/betaBuildLocalizations/${build.id}~en-US',
+        body: data('x', attributes: {'whatsNew': 'Sync, again.'}),
+      );
+
+      expect(ids(listed), ['${build.id}~en-US']);
+      expect(build.whatToTest, {'en-US': 'Sync, again.'});
+    });
+
+    test('a version without a build cannot be submitted', () async {
+      final version = server.addVersion(app.id, '1.2.3');
+      final submission = FakeAscSubmission(
+        id: 'empty-build',
+        appId: app.id,
+        platform: 'IOS',
+      )..versionIds.add(version.id);
+      server.submissions[submission.id] = submission;
+
+      final response = await call(
+        'PATCH',
+        '/v1/reviewSubmissions/${submission.id}',
+        body: data('reviewSubmissions', attributes: {'submitted': true}),
+      );
+
+      expect(response.statusCode, 409);
+      expect(response.body, contains('Choose a build'));
+    });
+  });
+
   group('apps', () {
     test('are found by bundle id', () async {
       final app = server.addApp('ly.example.app', name: 'Example');
@@ -237,7 +512,10 @@ void main() {
 
     setUp(() {
       app = server.addApp('ly.example.app');
-      version = server.addVersion(app.id, '1.2.3');
+      version = server.addVersion(app.id, '1.2.3')
+        ..buildId = server
+            .addBuild(app.id, buildNumber: '7', version: '1.2.3')
+            .id;
     });
 
     Future<http.Response> create() => call(

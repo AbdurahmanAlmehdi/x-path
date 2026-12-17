@@ -39,6 +39,10 @@ AppProfile _applyToApp(AppProfile app, AppEdit edit) {
               null => null,
               final id => () => id.isEmpty ? null : id,
             },
+            appStoreRelease: switch (change.appStoreRelease) {
+              null => null,
+              final wire => () => AppStoreRelease.fromWire(wire),
+            },
           )
         else
           flavor,
@@ -129,6 +133,15 @@ AppEdit _validateApp(AppEdit edit, AppProfile? app) {
     if (apple != null && apple.isNotEmpty && !_appleAppId.hasMatch(apple)) {
       throw ProjectInvalidException(
         'appleAppId is the number App Store Connect shows, not "$apple".',
+      );
+    }
+    final release = flavor.appStoreRelease;
+    if (release != null &&
+        release.isNotEmpty &&
+        AppStoreRelease.fromWire(release) == null) {
+      final names = AppStoreRelease.values.map((value) => value.wire);
+      throw ProjectInvalidException(
+        'appStoreRelease is one of ${names.join(', ')}, not "$release".',
       );
     }
   }

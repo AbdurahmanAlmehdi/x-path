@@ -11,6 +11,7 @@ void main() {
       'dev-build',
       'prod-release',
       'release-merge',
+      'release-promote',
       'release-rollout',
       'shorebird-patch',
       'shorebird-track',
@@ -38,6 +39,7 @@ void main() {
       expect(locks('shorebird-patch'), isTrue);
       expect(locks('dev-build'), isFalse);
       expect(locks('release-merge'), isFalse);
+      expect(locks('release-promote'), isFalse);
       expect(locks('release-rollout'), isFalse);
       expect(locks('shorebird-track'), isFalse);
       expect(locks('smoke-build'), isFalse);
@@ -52,7 +54,12 @@ void main() {
           if (step.gate != null) step.gate!,
     };
 
-    expect(gates('prod-release'), {GateAction.prodRelease, GateAction.push});
+    expect(gates('prod-release'), {
+      GateAction.prodRelease,
+      GateAction.push,
+      GateAction.storeSubmission,
+    });
+    expect(gates('release-promote'), {GateAction.rollout});
     expect(gates('release-merge'), {GateAction.merge});
     expect(gates('release-rollout'), {GateAction.rollout});
     expect(gates('shorebird-track'), {GateAction.prodPatch});

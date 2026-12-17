@@ -87,6 +87,15 @@ function rollout(action: RolloutRequest['action'], userFraction?: number) {
   void board.rollout({ store: props.store, action, userFraction })
 }
 
+/** Whether the Android build can go on to Google Play's production track. */
+const promotable = computed(
+  () => rollsOut.value && props.store === 'play' && status.value?.track !== undefined && status.value.track !== 'production',
+)
+
+function promote() {
+  void board.promote({ track: 'production' })
+}
+
 function rollTo(event: Event) {
   const select = event.target as HTMLSelectElement
   const percent = Number(select.value)
@@ -185,6 +194,9 @@ function rollTo(event: Event) {
             <button type="button" :disabled="busy" @click="rollout('resume')">Resume</button>
           </template>
           <template v-else>
+            <button v-if="promotable" type="button" :disabled="busy" data-testid="promote" @click="promote">
+              Promote from {{ status?.track }} to production
+            </button>
             <select aria-label="Roll out to" :disabled="busy" @change="rollTo">
               <option value="">Roll out to…</option>
               <option v-for="percent in shares" :key="percent" :value="percent">{{ percent }} % of users</option>

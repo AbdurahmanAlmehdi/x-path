@@ -71,6 +71,7 @@ void main() {
         'dev-build',
         'prod-release',
         'release-merge',
+        'release-promote',
         'release-rollout',
         'shorebird-patch',
         'shorebird-track',

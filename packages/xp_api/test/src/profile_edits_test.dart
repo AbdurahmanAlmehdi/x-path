@@ -84,11 +84,18 @@ void main() {
           name: 'dev',
           firebaseAppId: {'ios': ''},
           appleAppId: '9',
+          appStoreRelease: 'manual',
         ),
       );
 
       expect(merged.firebaseAppId, {'android': '1:1:android:a', 'ios': ''});
       expect(merged.appleAppId, '9');
+      expect(merged.appStoreRelease, 'manual');
+      expect(
+        merged.merge(const FlavorEdit(name: 'dev')).appStoreRelease,
+        'manual',
+      );
+      expect(FlavorEdit.fromJson(merged.toJson()).appStoreRelease, 'manual');
       expect(
         const FlavorEdit(name: 'x').merge(const FlavorEdit(name: 'x')),
         const FlavorEdit(name: 'x'),

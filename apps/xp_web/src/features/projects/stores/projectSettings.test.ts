@@ -9,6 +9,7 @@ import { openEventFeed, stubSockets } from '@/testing/sockets'
 
 import {
   gateActions,
+  type StoreIds,
   storeIdProblem,
   storeIdsEdit,
   storeIdsOf,
@@ -24,20 +25,32 @@ function appOf(overrides: Partial<AppProfile> = {}): AppProfile {
 describe('store ids', () => {
   it('reads the ids a flavor has, empty for the missing ones', () => {
     const [dev] = appOf().flavors
-    expect(storeIdsOf(dev!)).toEqual({ appleAppId: '', firebaseAndroid: '', firebaseIos: '' })
+    expect(storeIdsOf(dev!)).toEqual({ appleAppId: '', firebaseAndroid: '', firebaseIos: '', appStoreRelease: '' })
     expect(
-      storeIdsOf({ ...dev!, appleAppId: '42', firebaseAppId: { android: '1:2:android:ab', ios: '1:2:ios:cd' } }),
-    ).toEqual({ appleAppId: '42', firebaseAndroid: '1:2:android:ab', firebaseIos: '1:2:ios:cd' })
+      storeIdsOf({
+        ...dev!,
+        appleAppId: '42',
+        firebaseAppId: { android: '1:2:android:ab', ios: '1:2:ios:cd' },
+        appStoreRelease: 'phased',
+      }),
+    ).toEqual({ appleAppId: '42', firebaseAndroid: '1:2:android:ab', firebaseIos: '1:2:ios:cd', appStoreRelease: 'phased' })
   })
 
   it('edits only the platforms the app has, trimmed', () => {
-    const ids = { appleAppId: ' 42 ', firebaseAndroid: '1:2:android:ab ', firebaseIos: '' }
+    const ids: StoreIds = { appleAppId: ' 42 ', firebaseAndroid: '1:2:android:ab ', firebaseIos: '', appStoreRelease: 'manual' }
 
     expect(storeIdsEdit(appOf(), 'dev', ids)).toEqual({
       apps: [
         {
           path: '.',
-          flavors: [{ name: 'dev', appleAppId: '42', firebaseAppId: { android: '1:2:android:ab', ios: '' } }],
+          flavors: [
+            {
+              name: 'dev',
+              appleAppId: '42',
+              appStoreRelease: 'manual',
+              firebaseAppId: { android: '1:2:android:ab', ios: '' },
+            },
+          ],
         },
       ],
     })
@@ -134,7 +147,9 @@ describe('useProjectSettingsStore', () => {
     expect(store.project?.defaultBaseBranch).toBe('release')
     expect(store.saved).toBe('baseBranch')
 
-    expect(await store.saveStoreIds(app, 'dev', { appleAppId: '42', firebaseAndroid: '', firebaseIos: '' })).toBe(true)
+    expect(
+      await store.saveStoreIds(app, 'dev', { appleAppId: '42', firebaseAndroid: '', firebaseIos: '', appStoreRelease: '' }),
+    ).toBe(true)
     expect(store.saved).toBe('storeIds')
 
     expect(await store.setIosLinux(app, false)).toBe(true)
@@ -142,7 +157,14 @@ describe('useProjectSettingsStore', () => {
     const edits = seen.filter((request) => request.method === 'PATCH').map((request) => request.body)
     expect(edits).toEqual([
       { defaultBaseBranch: 'release' },
-      { apps: [{ path: '.', flavors: [{ name: 'dev', appleAppId: '42', firebaseAppId: { android: '', ios: '' } }] }] },
+      {
+        apps: [
+          {
+            path: '.',
+            flavors: [{ name: 'dev', appleAppId: '42', appStoreRelease: '', firebaseAppId: { android: '', ios: '' } }],
+          },
+        ],
+      },
       { apps: [{ path: '.', iosLinux: false }] },
     ])
   })

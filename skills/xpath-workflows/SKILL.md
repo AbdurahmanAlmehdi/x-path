@@ -153,8 +153,8 @@ needs a Mac.
 
 ## Built-ins: copy, never edit
 
-Every project has `dev-build`, `prod-release`, `release-merge`, `release-rollout`,
-`shorebird-patch`, `shorebird-track`, `smoke-build` and `test`.
+Every project has `dev-build`, `prod-release`, `release-merge`, `release-promote`,
+`release-rollout`, `shorebird-patch`, `shorebird-track`, `smoke-build` and `test`.
 They cannot be edited or deleted (`409`). Their stages and steps are in
 [references/built-in-workflows.md](references/built-in-workflows.md). To change one, copy its YAML
 into a workflow of your own:

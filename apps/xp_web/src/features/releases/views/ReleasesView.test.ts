@@ -144,10 +144,38 @@ describe('ReleasesView', () => {
     await button('Halt').trigger('click')
     await flushPromises()
     expect(seen.filter((request) => request.path.endsWith('/rollout'))).toHaveLength(3)
+    expect(app.find('[data-testid="promote"]').exists()).toBe(false)
 
     await button('Roll back').trigger('click')
     await flushPromises()
     expect(seen.some((request) => request.path === '/releases/rel_1/patches/1/rollback')).toBe(true)
+  })
+
+  it('promotes a build on an internal track to production', async () => {
+    const internal = releaseOf({
+      stores: [
+        { store: 'apple', state: 'live', source: 'api' },
+        { store: 'play', state: 'live', source: 'api', track: 'internal' },
+      ],
+    })
+    const seen = engine({
+      'GET /releases': { status: 200, body: { releases: [internal] } },
+      'POST /releases/rel_1/promote': { status: 202, body: runOf({ id: 'run_9' }) },
+      'GET /projects/prj_1/credentials': {
+        status: 200,
+        body: { credentials: [appleKey, { ...appleKey, id: 'cred_2', kind: 'play_sa' }] },
+      },
+    })
+    ;({ app } = await openApp('/projects/prj_1/releases'))
+    await flushPromises()
+
+    const promote = app.find('[data-testid="promote"]')
+    expect(promote.text()).toBe('Promote from internal to production')
+    await promote.trigger('click')
+    await flushPromises()
+
+    expect(seen.find((request) => request.path === '/releases/rel_1/promote')?.body).toEqual({ track: 'production' })
+    expect(app.find('[role="status"]').text()).toBe('Promotion requested: approve it to apply')
   })
 
   it('marks a store it cannot read by hand, after asking', async () => {

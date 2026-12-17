@@ -45,6 +45,22 @@ StepRegistry allSteps({
       playCredentials: FakePlayCredentialSource(),
       googlePlay: connect,
     ),
+    PlayPromoteStep(
+      releases: InMemoryReleaseRepository(),
+      playCredentials: FakePlayCredentialSource(),
+      googlePlay: connect,
+    ),
+    PrepareAppStoreVersionStep(
+      secrets: secrets,
+      connect: connect,
+      texts: FakeReleaseTextsSource(),
+    ),
+    SubmitAppStoreVersionStep(secrets: secrets, connect: connect),
+    DistributeTestFlightStep(
+      secrets: secrets,
+      connect: connect,
+      texts: FakeReleaseTextsSource(),
+    ),
     ShorebirdTrackStep(FakeShorebirdPatches()),
     VersionBumpStep(git: service, workspaces: workspace),
     BuildAndroidStep(

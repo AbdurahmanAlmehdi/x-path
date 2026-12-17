@@ -34,6 +34,35 @@ void main() {
     });
   });
 
+  group('AscReleaseType', () {
+    test('reads the values of the API or none', () {
+      expect(AscReleaseType.fromWire('MANUAL'), AscReleaseType.manual);
+      expect(AscReleaseType.fromWire('LATER'), isNull);
+    });
+  });
+
+  group('BetaReviewState', () {
+    test('reads the values of the API, anything else as unknown', () {
+      expect(BetaReviewState.fromWire('APPROVED'), BetaReviewState.approved);
+      expect(BetaReviewState.fromWire(''), BetaReviewState.unknown);
+      expect(BetaReviewState.fromWire(null), BetaReviewState.unknown);
+    });
+  });
+
+  test('TestFlight groups and beta reviews compare by value', () {
+    final name = ['Te', 'am'].join();
+    expect(
+      AscBetaGroup(id: 'g', name: name, isInternal: true),
+      const AscBetaGroup(id: 'g', name: 'Team', isInternal: true),
+    );
+    expect(
+      const AscBetaReviewSubmission(id: 'b', state: BetaReviewState.inReview),
+      isNot(
+        const AscBetaReviewSubmission(id: 'b', state: BetaReviewState.rejected),
+      ),
+    );
+  });
+
   group('PhasedReleaseState', () {
     test('reads the values of the API or none', () {
       expect(PhasedReleaseState.fromWire('PAUSED'), PhasedReleaseState.paused);

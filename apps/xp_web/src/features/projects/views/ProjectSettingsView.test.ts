@@ -95,6 +95,7 @@ describe('ProjectSettingsView', () => {
 
     await apple!.setValue('1234567890')
     await android!.setValue('1:123:android:abc')
+    await form.find('[data-testid="app-store-release"]').setValue('phased')
     await form.trigger('submit')
     await flushPromises()
 
@@ -103,7 +104,12 @@ describe('ProjectSettingsView', () => {
         {
           path: '.',
           flavors: [
-            { name: 'dev', appleAppId: '1234567890', firebaseAppId: { android: '1:123:android:abc', ios: '' } },
+            {
+              name: 'dev',
+              appleAppId: '1234567890',
+              appStoreRelease: 'phased',
+              firebaseAppId: { android: '1:123:android:abc', ios: '' },
+            },
           ],
         },
       ],

@@ -2,7 +2,7 @@
 title: "feat: launch readiness and a hosted mode for xpd"
 type: feat
 date: 2026-12-13
-status: draft, waiting for the owner's answers to the Decisions
+status: accepted; the owner accepted every recommended answer (2026-12-13)
 ---
 
 ## feat: launch readiness and a hosted mode for xpd
@@ -71,8 +71,8 @@ The engine is built for one trusted team on its own machine:
 
 ## Decisions
 
-Each decision has a recommended answer. A "yes" from the owner accepts it; any answer can change in review without
-restructuring the plan, except H-01.
+Each decision has a recommended answer. **The owner accepted all nine recommended answers on 2026-12-13.** An
+answer can still change in review without restructuring the plan, except H-01.
 
 | # | Question | Recommended answer |
 |---|---|---|
@@ -210,7 +210,19 @@ export PATH="$PWD/.fvm/flutter_sdk/bin:$HOME/.pub-cache/bin:$PATH"
 
 #### Phase A3: App Store submission, TestFlight groups and Play promotion (M)
 
-- **Status:** Not started
+- **Status:** Done, in one pull request (the owner's choice).
+- **Notes:**
+  - How a version goes live once Apple approves it is a setting of each flavor (`appStoreRelease`: `manual`,
+    `automatic` or `phased`; unset leaves App Store Connect as it is), in the profile and the web settings page,
+    not a dispatch input (the owner's choice).
+  - `submitForReview` is off by default; `testFlightGroups` gives the build to groups without a submission. Both
+    run in a `submit` stage after `finalize`, so the release is tagged before anything goes to Apple.
+  - Apple processes a build after the upload returns: the new Apple steps wait for `VALID` (up to an hour) and fail
+    on a build with no export compliance answer.
+  - Promotion is a release action like a rollout: `POST /releases/{id}/promote`, the `release-promote` built-in,
+    `xp releases promote`, the MCP tool `request_promotion` and a button on the web release page. Its run counts as
+    a rollout run of the release, and the release's Play entry follows the build to the new track (`track` in
+    the store status).
 - **Scope:**
   - After `upload.appStore`, new steps: `appStore.prepareVersion` (create or reuse the App Store version, attach the
     build, set "What's new") and `appStore.submit` (create and submit the review submission), behind the existing

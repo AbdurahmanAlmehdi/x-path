@@ -287,7 +287,10 @@ void main() {
 
     setUp(() {
       app = server.addApp('ly.example.app');
-      version = server.addVersion(app.id, '5.4.1');
+      version = server.addVersion(app.id, '5.4.1')
+        ..buildId = server
+            .addBuild(app.id, buildNumber: '45', version: '5.4.1')
+            .id;
     });
 
     test('are created with the version, submitted and read', () async {
@@ -338,6 +341,140 @@ void main() {
         client().reviewSubmission('nope'),
         throwsA(isA<AscNotFoundException>()),
       );
+    });
+  });
+
+  group('versions, builds and TestFlight', () {
+    late FakeAscApp app;
+    late FakeAscBuild build;
+
+    setUp(() {
+      app = server.addApp('ly.example.app');
+      build = server.addBuild(app.id, buildNumber: '45', version: '5.4.1');
+    });
+
+    test('a version is created, given a release type, a build and '
+        "What's New", () async {
+      final api = client();
+
+      final created = await api.createVersion(app.id, '5.4.1');
+      final manual = await api.setReleaseType(
+        created.id,
+        AscReleaseType.manual,
+      );
+      expect(await api.versionBuild(created.id), isNull);
+      await api.selectBuild(created.id, build.id);
+      await api.setWhatsNew(created.id, 'en-US', 'Faster sync.');
+      await api.setWhatsNew(created.id, 'fr-FR', 'Plus rapide.');
+
+      expect(created.versionString, '5.4.1');
+      expect(created.state, AppVersionState.prepareForSubmission);
+      expect(created.releaseType, AscReleaseType.afterApproval);
+      expect(manual.releaseType, AscReleaseType.manual);
+      expect(await api.versionBuild(created.id), build.id);
+      final version = server.versions.single;
+      expect(version.whatsNew, {
+        'en-US': 'Faster sync.',
+        'fr-FR': 'Plus rapide.',
+      });
+      expect(
+        server.requests.map((r) => r.toString()),
+        containsAllInOrder([
+          'POST /v1/appStoreVersions',
+          'PATCH /v1/appStoreVersions/${created.id}',
+          'PATCH /v1/appStoreVersions/${created.id}/relationships/build',
+          'PATCH /v1/appStoreVersionLocalizations/${created.id}~en-US',
+          'POST /v1/appStoreVersionLocalizations',
+        ]),
+      );
+    });
+
+    test('a second version that is not live is a 409', () async {
+      server.addVersion(app.id, '5.4.0');
+
+      await expectLater(
+        client().createVersion(app.id, '5.4.1'),
+        throwsA(isA<AscConflictException>()),
+      );
+    });
+
+    test(
+      'a build that is processing or misses compliance cannot be chosen',
+      () async {
+        final version = server.addVersion(app.id, '5.4.1');
+        final processing = server.addBuild(
+          app.id,
+          buildNumber: '46',
+          version: '5.4.1',
+          processingState: 'PROCESSING',
+        );
+        build.usesNonExemptEncryption = null;
+
+        for (final id in [processing.id, build.id]) {
+          await expectLater(
+            client().selectBuild(version.id, id),
+            throwsA(isA<AscConflictException>()),
+            reason: id,
+          );
+        }
+      },
+    );
+
+    test('reads the export compliance answer of a build', () async {
+      server
+        ..addBuild(
+          app.id,
+          buildNumber: '46',
+          version: '5.4.1',
+        ).usesNonExemptEncryption = true
+        ..addBuild(
+          app.id,
+          buildNumber: '47',
+          version: '5.4.1',
+        ).usesNonExemptEncryption = null;
+
+      final builds = await client().builds(app.id);
+
+      expect(
+        {for (final b in builds) b.buildNumber: b.usesNonExemptEncryption},
+        {'45': false, '46': true, '47': null},
+      );
+    });
+
+    test('a phased release is made and deleted', () async {
+      final version = server.addVersion(app.id, '5.4.1');
+      final api = client();
+
+      final phased = await api.createPhasedRelease(version.id);
+      expect(phased.state, PhasedReleaseState.inactive);
+      expect(await api.phasedRelease(version.id), phased);
+
+      await api.deletePhasedRelease(phased.id);
+      expect(await api.phasedRelease(version.id), isNull);
+    });
+
+    test('a build goes to TestFlight groups and to beta review', () async {
+      final internal = server.addBetaGroup(app.id, 'Team', isInternal: true);
+      final external = server.addBetaGroup(app.id, 'Friends');
+      final api = client();
+
+      expect(await api.betaGroups(app.id), [
+        AscBetaGroup(id: internal.id, name: 'Team', isInternal: true),
+        AscBetaGroup(id: external.id, name: 'Friends', isInternal: false),
+      ]);
+      expect(await api.betaGroupBuilds(external.id), isEmpty);
+      await api.addBuildToBetaGroup(external.id, build.id);
+      expect(await api.betaGroupBuilds(external.id), {build.id});
+
+      expect(await api.betaReview(build.id), isNull);
+      final submitted = await api.submitForBetaReview(build.id);
+      expect(submitted.state, BetaReviewState.waitingForReview);
+      server.betaReviews[build.id] = 'APPROVED';
+      expect((await api.betaReview(build.id))!.state, BetaReviewState.approved);
+
+      await api.setWhatToTest(build.id, 'en-US', 'The new sync.');
+      await api.setWhatToTest(build.id, 'en-US', 'The new sync, again.');
+      expect(build.whatToTest, {'en-US': 'The new sync, again.'});
     });
   });
 
