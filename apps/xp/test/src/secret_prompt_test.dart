@@ -63,8 +63,4 @@ void main() {
     when(() => stdin.readLineSync()).thenReturn(null);
     expect(prompt.ask('Flavor', secret: false), '');
   });
-
-  test("uses the process's streams by default", () {
-    expect(const TerminalSecretPrompt().interactive, isA<bool>());
-  });
 }

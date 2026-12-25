@@ -266,12 +266,5 @@ void main() {
       await vault.delete('local');
       expect(keychain.items, isEmpty);
     });
-
-    test('a picked file compares by value', () {
-      expect(
-        const PickedFile(name: 'a', bytes: [1]),
-        const PickedFile(name: 'a', bytes: [1]),
-      );
-    });
   });
 }

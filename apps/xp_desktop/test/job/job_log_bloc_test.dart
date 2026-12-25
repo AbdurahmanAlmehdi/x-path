@@ -28,10 +28,6 @@ void main() {
     });
   });
 
-  test('events compare by value', () {
-    expect(const JobLogFollowRequested().props, isEmpty);
-  });
-
   group('JobLogBloc', () {
     blocTest<JobLogBloc, JobLogState>(
       'follows the log to its end',

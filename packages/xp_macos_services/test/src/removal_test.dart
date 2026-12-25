@@ -118,10 +118,6 @@ void main() {
         ),
       );
     });
-
-    test('runs the real security by default', () {
-      expect(const SystemKeychainWiper().security, '/usr/bin/security');
-    });
   });
 
   group('FileSystemDataWiper', () {

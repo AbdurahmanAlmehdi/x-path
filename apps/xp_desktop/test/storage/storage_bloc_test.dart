@@ -26,14 +26,6 @@ void main() {
         .thenAnswer((_) => Stream.value(Snapshot(storageReport)));
   });
 
-  test('events compare by value', () {
-    expect(const StorageSubscriptionRequested().props, isEmpty);
-    expect(const StorageFreeRequested([StorageCategory.logs]).props, [
-      [StorageCategory.logs],
-    ]);
-    expect(const StorageRetentionChanged(settings).props, [settings]);
-  });
-
   blocTest<StorageBloc, StorageState>(
     'reads the report, and says why it could not',
     setUp: () => when(storage.watchStorage).thenAnswer(

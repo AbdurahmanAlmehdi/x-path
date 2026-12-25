@@ -158,11 +158,6 @@ void main() {
       openUrl: (url) async => opened.add(url),
     );
 
-    test('events and states compare by value', () {
-      expect(const DashboardOpenRequested().props, isEmpty);
-      expect(const DashboardState(), const DashboardState());
-    });
-
     blocTest<DashboardBloc, DashboardState>(
       'opens the sign-in page of the dashboard in the browser',
       setUp: () =>

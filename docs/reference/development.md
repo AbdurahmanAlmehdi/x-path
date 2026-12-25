@@ -165,10 +165,11 @@ matrix with the script its threshold comes from (`strict`, `floor` or `flutter`)
   `.github/cspell.json`.
 
 The workspace has Flutter members, so even `dart pub get` needs the Flutter SDK; every job installs Flutter 3.47.6.
-The `floor` and `flutter` coverage scripts run `very_good` with `--no-optimization`: its test optimizer merges the test
-files into one and drops their file-level `@Tags`, so on Linux the macOS-only tests would run. The `strict` script
-runs with the optimizer, since its packages have no test file tagged `macos` or `golden`; without it coverage is
-collected once per test file, which takes `xp_engine` from under a minute to seven minutes or more.
+The `flutter` coverage script runs `very_good` with `--no-optimization`: its test optimizer merges the test files
+into one and drops their file-level `@Tags`, so on Linux the golden tests would run. The `strict` and `floor` scripts
+run with the optimizer; without it coverage is collected once per test file, which takes `xp_engine` from under a
+minute to seven minutes or more. So a macOS-only test of a Dart package carries `tags: 'macos'` on the test or group,
+never a file-level `@Tags(['macos'])`.
 
 **Branch protection** for `main`: require the checks `gate` and `semantic-pull-request / build` (and `macos` once the
 repository is public), and allow squash merging only, with the pull request title as the default commit message

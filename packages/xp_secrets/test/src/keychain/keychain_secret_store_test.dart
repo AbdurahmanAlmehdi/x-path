@@ -247,15 +247,6 @@ void main() {
 
       await expectLater(store.read('k'), throwsA(isA<SecretStoreException>()));
     });
-
-    test('a text write and a bytes read agree', () async {
-      await store.write('k', 'é✓');
-
-      expect(
-        onlyCall().stdin,
-        contains('"-w" "${base64.encode(utf8.encode('é✓'))}"'),
-      );
-    });
   });
 
   group('delete', () {

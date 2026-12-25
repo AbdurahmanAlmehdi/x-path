@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -89,12 +90,7 @@ void main() {
 
     test('a slow GitHub is no news', () async {
       expect(
-        await check(
-          (_) => Future<http.Response>.delayed(
-            const Duration(seconds: 2),
-            () => http.Response(jsonEncode({'tag_name': 'v9.0.0'}), 200),
-          ),
-        ).newerVersion(),
+        await check((_) => Completer<http.Response>().future).newerVersion(),
         isNull,
       );
     });

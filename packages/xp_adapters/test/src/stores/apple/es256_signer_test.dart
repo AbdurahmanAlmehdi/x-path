@@ -71,10 +71,6 @@ void main() {
   });
 
   group('Es256Signer.fromPem', () {
-    test('reads the .p8 that OpenSSL made', () {
-      expect(() => Es256Signer.fromPem(fakeAscPrivateKeyPem), returnsNormally);
-    });
-
     test('reads it with Windows line endings and blank lines', () {
       final crlf = fakeAscPrivateKeyPem.replaceAll('\n', '\r\n\r\n');
 

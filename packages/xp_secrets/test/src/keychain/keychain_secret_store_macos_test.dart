@@ -1,6 +1,3 @@
-@Tags(['macos'])
-library;
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -98,7 +95,7 @@ void main() {
 
     expect(listings, hasLength(4), reason: 'one security -i per operation');
     expectNeverInProcessList(value);
-  });
+  }, tags: 'macos');
 
   test('round-trips multi-line and non-ASCII values', () async {
     final value =
@@ -109,20 +106,20 @@ void main() {
 
     expect(await store.read('play.sa'), value);
     expectNeverInProcessList(value);
-  });
+  }, tags: 'macos');
 
   test('replaces the value of an existing item', () async {
     await store.write('k', 'first-value');
     await store.write('k', 'second-value');
 
     expect(await store.read('k'), 'second-value');
-  });
+  }, tags: 'macos');
 
   test('reads null and deletes quietly when there is no item', () async {
     expect(await store.read('missing'), isNull);
     await store.delete('missing');
     expect(store.status, SecretsStatus.unlocked);
-  });
+  }, tags: 'macos');
 
   group('large secrets', () {
     late String dataDir;
@@ -219,5 +216,5 @@ void main() {
       expect(await store.readBytes('k'), isNull);
       expect(inKeychain(service, 'k'), isFalse);
     });
-  });
+  }, tags: 'macos');
 }

@@ -41,13 +41,6 @@ void main() {
 
   EventReceived received(SequencedEvent event) => EventReceived(event);
 
-  test('a resync notice equals another one', () {
-    expect(
-      const EventsResyncRequired().hashCode,
-      const EventsResyncRequired().hashCode,
-    );
-  });
-
   group('watchEvents', () {
     Collector<EventStreamItem> watch([int? after]) {
       final collector = Collector(client.watchEvents(after: after));

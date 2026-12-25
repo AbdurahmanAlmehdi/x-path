@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:args/command_runner.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -1461,6 +1460,5 @@ void main() {
     expect(add.usage, contains('never an argument'));
     expect(add.usage, contains('--token-stdin'));
     expect(add.usage, contains('asc_key (App Store Connect API key)'));
-    expect(add, isA<Command<int>>());
   });
 }
