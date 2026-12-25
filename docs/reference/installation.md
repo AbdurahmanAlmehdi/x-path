@@ -57,10 +57,11 @@ merged pull request. Nothing is committed to `main`: the version lives in the ta
 - **Release** (job `release`). `gh release create` tags the commit `v<version>` through the API (nothing is pushed)
   and publishes the GitHub Release with generated notes and the assets. Every version before 1.0, and every version
   with a `-`, is a pre-release. A run again for a commit that has its release replaces the assets.
-- **DMG** (job `dmg`). On a public repository with the signing secrets below, a GitHub-hosted macOS runner writes the
-  version the same way, runs `tool/release/build_mac.sh --developer-id --dmg --notarize --upload v<version>` and
-  uploads the macOS archives (`xpath-macos-arm64.tar.gz`, `xp-macos-arm64.tar.gz` and their `.sha256`) to the same
-  release. Without the secrets it skips itself with a notice; on a private repository it does not run, and the
+- **DMG** (jobs `dmg` and `dmg-upload`). On a public repository with the signing secrets below, a GitHub-hosted macOS
+  runner writes the version the same way and runs `tool/release/build_mac.sh --developer-id --dmg --notarize`, next to
+  the image jobs. Once the release exists, `dmg-upload` uploads the DMG and the macOS archives
+  (`xpath-macos-arm64.tar.gz`, `xp-macos-arm64.tar.gz` and their `.sha256`) to it.
+  Without the secrets `dmg` skips itself with a notice; on a private repository it does not run, and the
   macOS archives come from a Mac: `dart run tool/release_version.dart apply <version> <build>`,
   `tool/release/bundles.sh --upload v<version>`, then `git checkout -- apps` to drop the version again.
 - **Homebrew cask** (job `cask`). After the DMG, it downloads `XPath-<version>.dmg` from the release, writes the
