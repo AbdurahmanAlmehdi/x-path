@@ -74,12 +74,14 @@ melos:
     # skipped by dart_test.yaml; macos- and golden-tagged tests only run on
     # macOS. --no-optimization: the very_good test optimizer merges the test
     # files into one and drops their file-level @Tags, so on Linux (the
-    # `gate` workflow) the macOS-only tests would run.
+    # `gate` workflow) the macOS-only tests would run. The `strict` packages
+    # have no macos- or golden-tagged test file, so they run with the
+    # optimizer: without it, coverage is collected once per test file.
     test:coverage:strict:
       private: true
       exec:
         command: >-
-          very_good dart test --no-optimization --coverage --min-coverage 100
+          very_good dart test --coverage --min-coverage 100
           --exclude-coverage '**/*.g.dart' --show-uncovered
         concurrency: 1
       packageFilters:
