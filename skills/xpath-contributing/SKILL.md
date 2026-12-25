@@ -94,8 +94,10 @@ folder. Parsers of tool output are tested against captured output kept as fixtur
 | `integration` | needs external tools or services | skipped; `dart test --run-skipped -t integration` |
 | `golden` | widget golden images (`apps/xp_desktop` only) | macOS only |
 
-GitHub CI runs on Linux only. Run `melos run test:coverage` on a Mac before merging, so the
-`macos` and `golden` tests run.
+On a pull request the `gate` workflow runs every package on Linux and the `macos` workflow runs
+the `macos` and `golden` tests on a Mac, one job per package. So there is no need to run
+`melos run test:coverage` for the whole workspace on your Mac before merging; only a private
+copy of the repository, where the `macos` jobs are skipped, needs that.
 
 ## The full local gate
 
@@ -105,8 +107,18 @@ dart analyze --fatal-infos && dart format --set-exit-if-changed . \
   && tool/e2e/smoke_bundle.sh
 ```
 
-One package while you work: `very_good dart test` (Dart) or `very_good test` (Flutter) in its
-folder, or `dart test path/to/file_test.dart`.
+CI runs this gate on every pull request, so run it once before you push, not after each change.
+While you work, test the package you changed: `very_good dart test` (Dart) or `very_good test`
+(Flutter) in its folder, or `dart test path/to/file_test.dart`. To check one package against its
+threshold, as its CI job does:
+
+```sh
+melos run test:coverage:floor --include-private --scope=xpd
+```
+
+The script is `strict` for the four 100% packages, `flutter` for `xp_desktop` and
+`xp_macos_services`, and `floor` for the rest. Run one test command at a time: on a busy machine
+tests that start real processes pass the 30 second test timeout and fail for no other reason.
 
 End-to-end scripts in `tool/e2e/` run whole flows against the fake stores; run the ones your
 change touches:
