@@ -158,6 +158,12 @@ change touches:
 - Strings in `lib/l10n/arb/app_en.arb`; run `flutter gen-l10n`, and commit `lib/l10n/gen`.
 - Theme from the tokens in `lib/theme/xp_tokens.dart`; design in `docs/design/`.
 - Widget tests pump with `test/helpers/pump_app.dart`.
+- A widget test that never ends (a helper that calls itself, a loop that never lets a frame
+  through) is not stopped by `--timeout`, and when `flutter test` is stopped from outside, its
+  `flutter_tester` process stays behind and keeps growing, to several GB each. If a run hangs, do
+  not start it again: look for `flutter_tester` processes whose folder is `apps/xp_desktop`, stop
+  the ones your run left, and find the cause by reading the test. While you look, run one test
+  file at a time.
 - Goldens are drawn on macOS with the bundled fonts. After a deliberate UI change:
 
   ```sh
