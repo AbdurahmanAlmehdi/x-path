@@ -21,10 +21,14 @@
 #   release   tags the commit vX.Y.Z and creates the GitHub Release with
 #             generated notes and the assets (a pre-release before 1.0 or
 #             with a "-"); on a run again it replaces the assets.
-#   dmg       public repository with the signing secrets only: the Developer
-#             ID signed, notarized DMG (tool/release/build_mac.sh) and the
-#             macOS archives, uploaded to the same release, with the web
-#             dashboard the bundles job built.
+#   dmg       public repository with the signing secrets only: builds the
+#             Developer ID signed, notarized DMG (tool/release/build_mac.sh)
+#             and the macOS archives, with the web dashboard the bundles job
+#             built. It starts as soon as bundles is done, next to the docker
+#             jobs, and hands both over as an artifact.
+#   dmg-upload
+#             uploads the DMG and the macOS archives to the release, once the
+#             release job has made it.
 #   cask      with the secret HOMEBREW_TAP_TOKEN only: points the Homebrew
 #             cask (Casks/xpath.rb in AbdurahmanAlmehdi/homebrew-tap) at the
 #             DMG of the release, for `brew upgrade --cask xpath`.
@@ -364,14 +368,16 @@ jobs:
   # GitHub-hosted macOS runners are free only for public repositories. The
   # job skips itself, with a notice, until every signing secret is set (see
   # docs/reference/installation.md). The certificate goes into a
-  # keychain of its own that the last step deletes.
+  # keychain of its own that the last step deletes. The job needs the web
+  # dashboard of bundles only, so it does not wait for the images or the
+  # release: dmg-upload publishes what it built.
   dmg:
-    needs: [version, release]
+    needs: [version, bundles]
     if: ${{ !github.event.repository.private }}
     runs-on: macos-latest
     timeout-minutes: 60
-    permissions:
-      contents: write
+    outputs:
+      ready: ${{ steps.secrets.outputs.ready }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
       BUILD: ${{ needs.version.outputs.build }}
@@ -460,19 +466,25 @@ jobs:
           (umask 077 && printf '%s' "${NOTARY_KEY}" | base64 --decode > "${RUNNER_TEMP}/notary.p8")
           echo "XPATH_NOTARY_KEY=${RUNNER_TEMP}/notary.p8" >> "$GITHUB_ENV"
 
-      - name: Build, Notarize and Upload the DMG
+      - name: Build and Notarize the DMG
         if: steps.secrets.outputs.ready == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           XPATH_NOTARY_KEY_ID: ${{ secrets.MAC_NOTARY_KEY_ID }}
           XPATH_NOTARY_ISSUER: ${{ secrets.MAC_NOTARY_ISSUER_ID }}
-        run: tool/release/build_mac.sh --developer-id --dmg --notarize --upload "${TAG}"
+        run: tool/release/build_mac.sh --developer-id --dmg --notarize
 
-      - name: Upload the macOS Archives
+      # The DMG and the archives are compressed already.
+      - name: Hand Over the DMG and the macOS Archives
         if: steps.secrets.outputs.ready == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${TAG}" --repo "${GITHUB_REPOSITORY}" --clobber build/release/assets/*-macos-*
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: |
+            dist/XPath-${{ needs.version.outputs.version }}.dmg
+            build/release/assets/*-macos-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
       - name: Delete the Keychain and the Keys
         if: always() && steps.secrets.outputs.ready == 'true'
@@ -482,6 +494,34 @@ jobs:
           fi
           rm -f "${RUNNER_TEMP}/developer-id.p12" "${RUNNER_TEMP}/notary.p8"
 
+  # Uploads what the dmg job built: the DMG first, then the macOS archives, as
+  # the dmg job did when it ran after the release. It does nothing when that
+  # job had no signing secrets, and does not run when it or the release failed.
+  dmg-upload:
+    needs: [version, release, dmg]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - name: Download the DMG and the macOS Archives
+        if: needs.dmg.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: macos
+
+      - name: Upload the DMG
+        if: needs.dmg.outputs.ready == 'true'
+        run: gh release upload "${TAG}" --repo "${GITHUB_REPOSITORY}" --clobber "dist/XPath-${VERSION}.dmg"
+
+      - name: Upload the macOS Archives
+        if: needs.dmg.outputs.ready == 'true'
+        run: gh release upload "${TAG}" --repo "${GITHUB_REPOSITORY}" --clobber build/release/assets/*-macos-*
+
   # Writes the version and the sha256 of the published DMG into the cask and
   # commits "xpath <version>" to the tap. A pre-release leaves the cask alone,
   # and so does a run again for a version older than the cask's. The job skips
@@ -489,7 +529,7 @@ jobs:
   # docs/reference/installation.md), and with a notice when the release has no
   # DMG (no signing secrets).
   cask:
-    needs: [version, dmg]
+    needs: [version, dmg-upload]
     if: ${{ needs.version.outputs.prerelease != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
