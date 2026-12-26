@@ -27,7 +27,6 @@ const reachingTheEngine = 'docs/guide/runners.md#reaching-the-engine';
 
 /// `xp runners list [--all]`.
 class RunnersListCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addFlag(
       'all',
@@ -102,7 +101,6 @@ String _listed(List<String> items) => items.isEmpty ? '-' : items.join(',');
 
 /// `xp runners pair <name>`.
 class RunnersPairCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -149,7 +147,6 @@ class RunnersPairCommand extends XpCommand {
 
 /// `xp runners revoke <runner>`.
 class RunnersRevokeCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -182,7 +179,6 @@ class RunnersRevokeCommand extends XpCommand {
 
 /// `xp runners url [<url> | --clear]`.
 class RunnersUrlCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addFlag(
       'clear',
@@ -204,20 +200,7 @@ class RunnersUrlCommand extends XpCommand {
 
   @override
   Future<int> execute(XpClient client) async {
-    final rest = argResults!.rest;
-    final clear = argResults!.flag('clear');
-    if (rest.length > 1) usageException('Unexpected "${rest[1]}".');
-    if (clear && rest.isNotEmpty) {
-      usageException('Give a URL or --clear, not both.');
-    }
-    final RunnerUrl url;
-    if (clear) {
-      url = await client.setRunnerUrl(null);
-    } else if (rest.isEmpty) {
-      url = await client.runnerUrl();
-    } else {
-      url = await client.setRunnerUrl(rest.single);
-    }
+    final url = await showOrSetUrl(client.runnerUrl, client.setRunnerUrl);
     emit(url.toJson(), () {
       final set = url.url;
       if (set == null) {
@@ -230,7 +213,7 @@ class RunnersUrlCommand extends XpCommand {
           'move them.';
       return [
         'Runners reach the engine at $set.',
-        if (rest.isNotEmpty) moved,
+        if (argResults!.rest.isNotEmpty) moved,
       ].join('\n');
     });
     if (url.warning case final warning?) logger.warn(warning);

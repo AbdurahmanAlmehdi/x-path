@@ -19,16 +19,13 @@ abstract final class XpExit {
   /// The command ran, and the thing it watched failed.
   static const failed = 1;
 
-  /// Success.
   static const ok = 0;
 
-  /// Usage error.
   static const usage = 64;
 
   /// Invalid content.
   static const invalid = 65;
 
-  /// Not found.
   static const notFound = 66;
 
   /// The engine is unavailable.
@@ -37,7 +34,6 @@ abstract final class XpExit {
   /// The engine failed.
   static const software = 70;
 
-  /// Conflict.
   static const conflict = 73;
 
   /// A runner switched to another version (an update, or a rollback) and has
@@ -45,7 +41,6 @@ abstract final class XpExit {
   /// not 0 (`sysexits.h` `EX_TEMPFAIL`).
   static const restart = 75;
 
-  /// Permission denied.
   static const permission = 77;
 
   /// Not connected.

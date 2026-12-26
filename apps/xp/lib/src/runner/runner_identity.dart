@@ -8,7 +8,6 @@ import 'package:xp_engine/xp_engine.dart';
 /// credential is not part of it; that is a secret and lives in the secret
 /// store ([RunnerEnrollment]).
 class RunnerIdentity {
-  /// Creates the identity.
   const new({required this.engine, required this.runnerId, required this.name});
 
   /// Reads the identity from its JSON form.
@@ -39,7 +38,6 @@ class RunnerIdentity {
   /// The runner's name on the engine (the one `xp runners pair` was given).
   final String name;
 
-  /// The JSON form.
   Map<String, dynamic> toJson() => {
     'engine': engine.toString(),
     'runnerId': runnerId,
@@ -49,7 +47,6 @@ class RunnerIdentity {
 
 /// A runner that is paired: its identity and its credential.
 class RunnerEnrollment {
-  /// Creates the enrollment.
   const new({required this.identity, required this.credential});
 
   /// Who the runner is.

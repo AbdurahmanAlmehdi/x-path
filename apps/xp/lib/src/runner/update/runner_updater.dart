@@ -22,7 +22,6 @@ sealed class UpdateOutcome {
 
 /// The runner switched to [version]; it has to start again as it.
 final class Updated extends UpdateOutcome {
-  /// Creates the outcome.
   const new(this.version);
 
   /// The version now in `current`.
@@ -31,7 +30,6 @@ final class Updated extends UpdateOutcome {
 
 /// The update to [version] did not happen; nothing was switched.
 final class UpdateFailed extends UpdateOutcome {
-  /// Creates the outcome.
   const new(this.version, this.message);
 
   /// The version the runner tried.

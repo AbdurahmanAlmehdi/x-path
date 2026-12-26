@@ -14,7 +14,6 @@ class McpHarness {
   final _input = StreamController<List<int>>();
   final _outputController = StreamController<List<int>>();
   final _pending = <int, Completer<Map<String, dynamic>>>{};
-  final _notifications = <Map<String, dynamic>>[];
   int _nextId = 1;
 
   /// What the server reads (its standard input).
@@ -23,16 +22,11 @@ class McpHarness {
   /// Where the server writes (its standard output).
   StreamSink<List<int>> get output => _outputController.sink;
 
-  /// Everything the server wrote that was not an answer to a request.
-  List<Map<String, dynamic>> get notifications => _notifications;
-
   void _onLine(String line) {
     final message = jsonDecode(line) as Map<String, dynamic>;
     final id = message['id'];
     if (id is int && _pending.containsKey(id)) {
       _pending.remove(id)!.complete(message);
-    } else {
-      _notifications.add(message);
     }
   }
 

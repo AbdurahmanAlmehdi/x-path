@@ -23,9 +23,6 @@ import 'package:xp/src/output/error_json.dart';
 import 'package:xp/src/runner/runner_command.dart';
 import 'package:xp/src/version.dart';
 
-const executableName = 'xp';
-const description = 'The XPath command-line client.';
-
 /// {@template xp_command_runner}
 /// A [CommandRunner] for the CLI.
 ///
@@ -40,9 +37,8 @@ class XpCommandRunner extends CompletionCommandRunner<int> {
   /// process's.
   new({Logger? logger, XpContext? context})
     : _logger = context?.logger ?? logger ?? Logger(),
-      super(executableName, description) {
+      super('xp', 'The XPath command-line client.') {
     _context = context ?? XpContext.system(logger: _logger);
-    // Add root options and flags
     argParser
       ..addFlag(
         'version',
@@ -103,13 +99,9 @@ class XpCommandRunner extends CompletionCommandRunner<int> {
       }
       return await runCommand(topLevelResults) ?? ExitCode.success.code;
     } on FormatException catch (e) {
-      // On format errors, show the commands error message, root usage and
-      // exit with an error code
       _usageError(e.message, usage, json: json);
       return ExitCode.usage.code;
     } on UsageException catch (e) {
-      // On usage errors, show the commands usage message and
-      // exit with an error code
       _usageError(e.message, e.usage, json: json);
       return ExitCode.usage.code;
     }
@@ -128,13 +120,11 @@ class XpCommandRunner extends CompletionCommandRunner<int> {
 
   @override
   Future<int?> runCommand(ArgResults topLevelResults) async {
-    // Fast track completion command
     if (topLevelResults.command?.name == 'completion') {
       await super.runCommand(topLevelResults);
       return ExitCode.success.code;
     }
 
-    // Verbose logs
     _logger
       ..detail('Argument information:')
       ..detail('  Top level options:');
@@ -157,7 +147,6 @@ class XpCommandRunner extends CompletionCommandRunner<int> {
       }
     }
 
-    // Run the command or show version
     if (topLevelResults['version'] == true) {
       _logger.info(packageVersion);
       return ExitCode.success.code;

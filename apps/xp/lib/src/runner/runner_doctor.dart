@@ -34,7 +34,6 @@ enum DoctorState {
 
 /// One thing `xp runner doctor` checked.
 class DoctorCheck {
-  /// Creates the check.
   const new({required this.name, required this.state, this.detail, this.fix});
 
   /// What was checked, for example `android` or `engine`.
@@ -49,7 +48,6 @@ class DoctorCheck {
   /// What to do about it, one sentence without its full stop.
   final String? fix;
 
-  /// The JSON form.
   Map<String, dynamic> toJson() => {
     'name': name,
     'state': state.name,
@@ -72,7 +70,6 @@ void printDoctorChecks(Logger logger, Iterable<DoctorCheck> checks) {
 
 /// What `xp runner doctor` found.
 class DoctorReport {
-  /// Creates the report.
   const new(this.checks);
 
   /// The checks, in the order they ran.
@@ -84,7 +81,6 @@ class DoctorReport {
     (check) => _capabilities.contains(check.name) && check.state == .ok,
   );
 
-  /// The JSON form.
   Map<String, dynamic> toJson() => {
     'ready': ready,
     'checks': [for (final check in checks) check.toJson()],
@@ -455,7 +451,6 @@ class RunnerDoctor {
 
 /// `xp runner doctor [--data-dir <dir>] [--git-host <host>]...`.
 class RunnerDoctorCommand extends Command<int> {
-  /// Creates the command.
   new(this._context, this._host) {
     argParser
       ..addMultiOption(

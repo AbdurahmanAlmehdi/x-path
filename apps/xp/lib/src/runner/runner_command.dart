@@ -49,7 +49,6 @@ XpGroup runnerCommand(
 /// keeps it in the secret store of this machine: the Keychain on macOS, an
 /// encrypted file on Linux. The credential is never printed or logged.
 class RunnerPairCommand extends Command<int> {
-  /// Creates the command.
   new(this._context, this._host) {
     argParser
       ..addOption(
@@ -184,7 +183,6 @@ class RunnerPairCommand extends Command<int> {
 /// updates itself (`RunnerUpdater`) and starts again as the new version through
 /// the [Restarter] (D-24).
 class RunnerStartCommand extends Command<int> {
-  /// Creates the command.
   new(this._context, this._host, this._build, this._signals, this._restarter) {
     argParser
       ..addOption(
@@ -224,14 +222,7 @@ class RunnerStartCommand extends Command<int> {
     if (results.rest.isNotEmpty) {
       usageException('Unexpected "${results.rest.first}".');
     }
-    int? slots;
-    final slotsText = results.option('slots');
-    if (slotsText != null) {
-      slots = int.tryParse(slotsText);
-      if (slots == null || slots < 1) {
-        usageException('--slots must be a whole number of at least 1.');
-      }
-    }
+    final slots = runnerSlotsOf(results, usageException);
     final paths = runnerPathsOf(results, _host);
     final RunnerEnrollment? enrollment;
     try {

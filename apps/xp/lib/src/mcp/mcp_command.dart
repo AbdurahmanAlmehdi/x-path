@@ -13,7 +13,6 @@ import 'package:xp_api/xp_api.dart';
 /// `xp connect --mcp-token`, never the token of the CLI. Standard output
 /// carries only MCP messages; anything else goes to standard error.
 class McpCommand extends Command<int> {
-  /// Creates the command.
   new(this._context);
 
   final XpContext _context;

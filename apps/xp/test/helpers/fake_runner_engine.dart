@@ -7,7 +7,6 @@ import 'package:xp_api/xp_api.dart';
 
 /// One upload of an artifact the fake engine received.
 class ReceivedArtifact {
-  /// Creates the record.
   const new({
     required this.jobId,
     required this.name,
@@ -51,7 +50,6 @@ class EngineSession {
     );
   }
 
-  /// The WebSocket.
   final WebSocket socket;
 
   /// The frames received and not taken yet.
@@ -129,9 +127,6 @@ class FakeRunnerEngine {
   /// The status the upload answers with.
   int uploadStatus = 201;
 
-  /// The status the connection answers with when it is not an upgrade.
-  int connectStatus = 200;
-
   /// The runner bundle `GET /runners/bundle` serves, or `null` for a `404`.
   List<int>? bundle;
 
@@ -174,16 +169,6 @@ class FakeRunnerEngine {
       return;
     }
     if (path == '/runners/connect') {
-      if (connectStatus != 200) {
-        request.response.statusCode = connectStatus;
-        request.response.write(
-          jsonEncode({
-            'error': {'code': 'forbidden', 'message': 'Not a runner token.'},
-          }),
-        );
-        await request.response.close();
-        return;
-      }
       final session = EngineSession(
         await WebSocketTransformer.upgrade(request),
       );

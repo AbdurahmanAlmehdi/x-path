@@ -77,7 +77,6 @@ abstract class _ServiceCommand extends Command<int> {
 /// back when the new version does not start (D-24). The runner must be paired
 /// first.
 class RunnerInstallServiceCommand extends _ServiceCommand {
-  /// Creates the command.
   new(super._context, super._host) {
     argParser
       ..addOption(
@@ -161,14 +160,7 @@ class RunnerInstallServiceCommand extends _ServiceCommand {
     if (_scope == ServiceScope.user && runAs != null) {
       usageException('--run-as is for --system.');
     }
-    int? slots;
-    final slotsText = results.option('slots');
-    if (slotsText != null) {
-      slots = int.tryParse(slotsText);
-      if (slots == null || slots < 1) {
-        usageException('--slots must be a whole number of at least 1.');
-      }
-    }
+    final slots = runnerSlotsOf(results, usageException);
     final paths = runnerPathsOf(results, _host);
     if (!File(paths.identityFile).existsSync()) {
       logger.err(
@@ -259,7 +251,6 @@ class RunnerInstallServiceCommand extends _ServiceCommand {
 
 /// `xp runner uninstall-service`: stops the service and removes it.
 class RunnerUninstallServiceCommand extends _ServiceCommand {
-  /// Creates the command.
   new(super._context, super._host);
 
   @override
@@ -284,7 +275,6 @@ class RunnerUninstallServiceCommand extends _ServiceCommand {
 
 /// `xp runner service-status`: where the service is.
 class RunnerServiceStatusCommand extends _ServiceCommand {
-  /// Creates the command.
   new(super._context, super._host);
 
   @override

@@ -30,7 +30,6 @@ abstract interface class UpdateCheck {
 
 /// A check that finds nothing, because it is off.
 class NoUpdateCheck implements UpdateCheck {
-  /// Creates the check.
   const new();
 
   @override

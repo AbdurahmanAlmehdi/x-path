@@ -41,13 +41,11 @@ class _Machine {
         'Filesystem 1024-blocks Used Available Capacity Mounted on\n'
         '/dev/sda1 104857600 0 52428800 50% /\n',
   );
-  final calls = <String>[];
 
   /// What an executable answers instead, or throws.
   final answers = <String, ProcessOutput Function()>{};
 
   ProcessOutput answer(FakeProcessCall call) {
-    calls.add(call.executable);
     if (answers[call.executable] case final answer?) return answer();
     final script = call.arguments.length == 2 ? call.arguments[1] : '';
     switch (call.executable) {

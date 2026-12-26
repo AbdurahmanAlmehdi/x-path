@@ -47,7 +47,6 @@ void main() {
     int slots = 2,
     int? requestedSlots,
     bool oneShot = false,
-    Set<String> kinds = const {'command', 'build.android'},
     Duration secretTimeout = const Duration(seconds: 5),
     Future<void> Function(Duration)? delay,
     Duration Function(int)? heartbeatUnit,
@@ -71,7 +70,7 @@ void main() {
     },
     probe: ProbeExecutor(runner: processes, operatingSystem: operatingSystem),
     iosLinuxDirectory: iosLinuxDirectory,
-    stepKinds: kinds,
+    stepKinds: const {'command', 'build.android'},
     log: log.add,
     version: '1.2.3',
     os: 'macos',
@@ -1538,6 +1537,7 @@ void main() {
         );
       await pumpEventQueue();
 
+      expect(log.where((m) => m.contains('could not be handled')), isEmpty);
       await fake.engineCloses(runnerRevokedCloseCode);
       await running;
     });

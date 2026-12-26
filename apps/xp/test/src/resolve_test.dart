@@ -90,7 +90,15 @@ void main() {
       when(() => client.listProjects()).thenAnswer(
         (_) async => [
           sample.project,
-          sample.bareProject.copyWithName('beta/app'),
+          Project(
+            id: 'prj_3',
+            host: 'github.com',
+            sourceKey: '9',
+            githubRepoId: 9,
+            fullName: 'beta/app',
+            remote: sample.bareProject.remote,
+            defaultBaseBranch: sample.bareProject.defaultBaseBranch,
+          ),
         ],
       );
 
@@ -199,16 +207,4 @@ void main() {
       );
     });
   });
-}
-
-extension on Project {
-  Project copyWithName(String fullName) => Project(
-    id: 'prj_3',
-    host: 'github.com',
-    sourceKey: '9',
-    githubRepoId: 9,
-    fullName: fullName,
-    remote: remote,
-    defaultBaseBranch: defaultBaseBranch,
-  );
 }

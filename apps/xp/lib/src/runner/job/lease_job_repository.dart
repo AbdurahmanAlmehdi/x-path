@@ -12,7 +12,6 @@ typedef StepReport = void Function(StepRecord step);
 /// frame ([onStep]), once per new state of an attempt, and to the journal of
 /// process groups ([onProcessGroup]).
 class LeaseJobRepository extends InMemoryJobRepository {
-  /// Creates the repository.
   new({required this.onStep, required this.onProcessGroup});
 
   /// Hears about each new state of a step.

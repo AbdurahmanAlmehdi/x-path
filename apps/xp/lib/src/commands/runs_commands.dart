@@ -14,7 +14,6 @@ import 'package:yaml/yaml.dart';
 
 /// `xp dispatch <project> <workflow>`: runs a workflow.
 class DispatchCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption('ref', help: 'Branch, tag or commit (default: base branch).')
@@ -187,15 +186,7 @@ class DispatchCommand extends XpCommand {
   /// The inputs of an `--input-file`: a YAML (or JSON, which is YAML) mapping
   /// from a name to its value.
   Map<String, Object?> _readInputs(String path) {
-    final String text;
-    try {
-      text = File(path).readAsStringSync();
-    } on FileSystemException catch (error) {
-      throw ReferenceException(
-        'Cannot read "$path": ${error.osError?.message ?? error.message}.',
-        notFound: true,
-      );
-    }
+    final text = readFile(path, File(path).readAsStringSync);
     final Object? document;
     try {
       document = loadYaml(text);
@@ -306,7 +297,6 @@ XpGroup runsCommand(XpContext context) =>
 
 /// `xp runs list [--project <p>] [--workflow <w>] [--state <s>]`.
 class RunsListCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption('project', help: 'Only the runs of this project.')
@@ -506,7 +496,6 @@ Future<LogEndFrame?> streamJobLog(
 
 /// `xp runs show <run>`.
 class RunsShowCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -535,7 +524,6 @@ class RunsShowCommand extends XpCommand {
 
 /// `xp runs rerun <run> [--failed]`.
 class RunsRerunCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addFlag(
@@ -585,7 +573,6 @@ class RunsRerunCommand extends XpCommand {
 
 /// `xp runs cancel <run>`.
 class RunsCancelCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -667,7 +654,6 @@ Iterable<String> _guardFixes(JobStep step) sync* {
 
 /// `xp jobs show <job>`.
 class JobsShowCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -690,7 +676,6 @@ class JobsShowCommand extends XpCommand {
 
 /// `xp jobs cancel <job>`.
 class JobsCancelCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -713,7 +698,6 @@ class JobsCancelCommand extends XpCommand {
 
 /// `xp jobs resume <job> [--from-step n]`.
 class JobsResumeCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addOption(
       'from-step',

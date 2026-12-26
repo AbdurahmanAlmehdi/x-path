@@ -205,25 +205,6 @@ void main() {
       expect([for (final request in requests) request.remote], remotes);
     });
 
-    test('adds an SSH or file:// URL as a remote, not a folder', () async {
-      when(() => env.client.addProject(any()))
-          .thenAnswer((_) async => sample.project);
-
-      for (final url in [
-        'git@bitbucket.org:ws/app.git',
-        'ssh://git@gitlab.com/group/sub/app.git',
-        'file:///srv/git/app.git',
-      ]) {
-        await env.runOk(['projects', 'add', url]);
-
-        final request =
-            verify(() => env.client.addProject(captureAny())).captured.single
-                as AddProjectRequest;
-        expect(request.remote, url);
-        expect(request.path, isNull);
-      }
-    });
-
     test('sends the SSH URL the owner confirmed with a folder', () async {
       when(() => env.client.addProject(any()))
           .thenAnswer((_) async => sample.project);
@@ -406,17 +387,21 @@ void main() {
                 .single
             as ProfileEdits;
 
+    Project projectWith(ProjectProfile profile) => Project(
+      id: 'prj_1',
+      githubRepoId: 7,
+      host: 'github.com',
+      sourceKey: '7',
+      fullName: 'acme/app',
+      remote: 'r',
+      defaultBaseBranch: 'main',
+      profile: profile,
+    );
+
     setUp(() {
       when(() => env.client.updateProject('prj_1', any())).thenAnswer(
-        (_) async => const Project(
-          id: 'prj_1',
-          githubRepoId: 7,
-          host: 'github.com',
-          sourceKey: '7',
-          fullName: 'acme/app',
-          remote: 'r',
-          defaultBaseBranch: 'main',
-          profile: ProjectProfile(
+        (_) async => projectWith(
+          const ProjectProfile(
             apps: [
               AppProfile(
                 name: 'app',
@@ -520,28 +505,13 @@ void main() {
 
       await env.runOk(['projects', 'set', 'prj_1', '--ios-linux']);
 
-      expect(
-        verify(() => env.client.updateProject('prj_1', captureAny())).captured
-            .cast<ProfileEdits>()
-            .single
-            .apps
-            .single
-            .iosLinux,
-        isTrue,
-      );
+      expect(sent().apps.single.iosLinux, isTrue);
     });
 
     test('says when Linux iOS builds of an app are off', () async {
       when(() => env.client.updateProject('prj_1', any())).thenAnswer(
-        (_) async => const Project(
-          id: 'prj_1',
-          githubRepoId: 7,
-          host: 'github.com',
-          sourceKey: '7',
-          fullName: 'acme/app',
-          remote: 'r',
-          defaultBaseBranch: 'main',
-          profile: ProjectProfile(
+        (_) async => projectWith(
+          const ProjectProfile(
             apps: [AppProfile(name: 'app', path: '.', iosLinux: false)],
           ),
         ),
@@ -557,15 +527,8 @@ void main() {
 
     test('asks for --app when the project has more than one', () async {
       when(() => env.client.getProject('prj_1')).thenAnswer(
-        (_) async => const Project(
-          id: 'prj_1',
-          githubRepoId: 7,
-          host: 'github.com',
-          sourceKey: '7',
-          fullName: 'acme/app',
-          remote: 'r',
-          defaultBaseBranch: 'main',
-          profile: ProjectProfile(
+        (_) async => projectWith(
+          const ProjectProfile(
             apps: [
               AppProfile(name: 'a', path: 'apps/a'),
               AppProfile(name: 'b', path: 'apps/b'),

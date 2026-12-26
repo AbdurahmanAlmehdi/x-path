@@ -105,7 +105,6 @@ bool _isIos(LeaseOfferFrame offer) =>
 ///   it holds finish and then ends with [AgentExit.updateRequired]. It never
 ///   ends a job to update. Whoever runs the agent updates and starts it again.
 class RunnerAgent {
-  /// Creates the agent.
   new({
     required this._connect,
     required this._start,
@@ -226,8 +225,6 @@ class RunnerAgent {
   /// The engine version the runner has to update to, once [run] ended with
   /// [AgentExit.updateRequired]; also while it waits for its jobs to finish.
   String? get updateVersion => _updateTo;
-
-  // ------------------------------------------------------------- the loop
 
   /// Connects, serves and reconnects until the runner has to end.
   Future<AgentExit> run() async {
@@ -397,8 +394,6 @@ class RunnerAgent {
     _secrets.clear();
     _askedSecrets.clear();
   }
-
-  // ------------------------------------------------------------ one connection
 
   /// Serves [socket] until it closes; returns why it broke, if it did.
   Future<String?> _serve(RunnerSocket socket) async {
@@ -579,8 +574,6 @@ class RunnerAgent {
     }
   }
 
-  // ----------------------------------------------------------------- leases
-
   void _offered(LeaseOfferFrame offer) {
     String? refusal;
     final unknown = {
@@ -680,8 +673,6 @@ class RunnerAgent {
     _checkExit();
   }
 
-  // ---------------------------------------------------------------- secrets
-
   Future<List<int>?> _requestSecret(LeaseOfferFrame offer, String key) {
     final id = '${offer.jobId}/$key';
     final completer = _secrets.putIfAbsent(id, Completer<List<int>?>.new);
@@ -726,8 +717,6 @@ class RunnerAgent {
     final completer = _secrets.remove(id);
     if (completer != null && !completer.isCompleted) completer.complete(null);
   }
-
-  // ----------------------------------------------------------------- output
 
   /// Sends [frame] on the connection that is open, if there is one. A frame
   /// that cannot be sent is not lost: what matters is kept by the outboxes and

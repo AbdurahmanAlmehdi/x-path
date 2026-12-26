@@ -22,6 +22,18 @@ void main() {
   });
   tearDown(() => env.dispose());
 
+  Run runWith(RunState state, List<RunJob> jobs) => Run(
+    id: 'run_1',
+    projectId: 'prj_1',
+    workflowId: 'wf_1',
+    workflowVersionId: 'wfv_1',
+    sha: 'a' * 40,
+    state: state,
+    locksProject: false,
+    createdAt: sample.at,
+    jobs: jobs,
+  );
+
   group('dispatch', () {
     setUp(() {
       when(() => env.client.getWorkflow('prj_1', 'wf_1'))
@@ -599,8 +611,6 @@ void main() {
     setUp(() {
       when(() => env.client.listProjects())
           .thenAnswer((_) async => [sample.project]);
-      when(() => env.client.listWorkflows('prj_1'))
-          .thenAnswer((_) async => [sample.workflowSummary]);
     });
 
     test('lists the runs newest first, with names and local times', () async {
@@ -697,19 +707,8 @@ void main() {
     test('with --failed runs the failed jobs again, and follows', () async {
       when(() => env.client.rerunFailed('run_1'))
           .thenAnswer((_) async => sample.run());
-      when(() => env.client.getRun('run_1')).thenAnswer(
-        (_) async => Run(
-          id: 'run_1',
-          projectId: 'prj_1',
-          workflowId: 'wf_1',
-          workflowVersionId: 'wfv_1',
-          sha: 'a' * 40,
-          state: RunState.succeeded,
-          locksProject: false,
-          createdAt: sample.at,
-          jobs: const [],
-        ),
-      );
+      when(() => env.client.getRun('run_1'))
+          .thenAnswer((_) async => runWith(RunState.succeeded, const []));
 
       expect(await env.run(['runs', 'rerun', 'run_1', '--failed', '-f']), 0);
 
@@ -729,25 +728,15 @@ void main() {
       text: text,
     );
 
-    Run runOf(RunState state, JobState job) => Run(
-      id: 'run_1',
-      projectId: 'prj_1',
-      workflowId: 'wf_1',
-      workflowVersionId: 'wfv_1',
-      sha: 'a' * 40,
-      state: state,
-      locksProject: false,
-      createdAt: sample.at,
-      jobs: [
-        RunJob(id: 'job_1', name: 'build', stage: 0, state: job),
-        const RunJob(
-          id: 'job_2',
-          name: 'upload',
-          stage: 1,
-          state: JobState.queued,
-        ),
-      ],
-    );
+    Run runOf(RunState state, JobState job) => runWith(state, [
+      RunJob(id: 'job_1', name: 'build', stage: 0, state: job),
+      const RunJob(
+        id: 'job_2',
+        name: 'upload',
+        stage: 1,
+        state: JobState.queued,
+      ),
+    ]);
 
     setUp(() {
       when(() => env.client.getWorkflow('prj_1', 'wf_1'))
@@ -791,17 +780,9 @@ void main() {
       () async {
         final terminal = TestEnv(ansi: true);
         addTearDown(terminal.dispose);
-        Run at(RunState state, JobState job) => Run(
-          id: 'run_1',
-          projectId: 'prj_1',
-          workflowId: 'wf_1',
-          workflowVersionId: 'wfv_1',
-          sha: 'a' * 40,
-          state: state,
-          locksProject: false,
-          createdAt: sample.at,
-          jobs: [RunJob(id: 'job_1', name: 'build', stage: 0, state: job)],
-        );
+        Run at(RunState state, JobState job) => runWith(state, [
+          RunJob(id: 'job_1', name: 'build', stage: 0, state: job),
+        ]);
         final states = [
           at(RunState.queued, JobState.queued),
           at(RunState.running, JobState.running),
@@ -832,24 +813,14 @@ void main() {
 
     test('exits 0 when the run succeeded', () async {
       when(() => env.client.getRun('run_1')).thenAnswer(
-        (_) async => Run(
-          id: 'run_1',
-          projectId: 'prj_1',
-          workflowId: 'wf_1',
-          workflowVersionId: 'wfv_1',
-          sha: 'a' * 40,
-          state: RunState.succeeded,
-          locksProject: false,
-          createdAt: sample.at,
-          jobs: const [
-            RunJob(
-              id: 'job_1',
-              name: 'build',
-              stage: 0,
-              state: JobState.succeeded,
-            ),
-          ],
-        ),
+        (_) async => runWith(RunState.succeeded, const [
+          RunJob(
+            id: 'job_1',
+            name: 'build',
+            stage: 0,
+            state: JobState.succeeded,
+          ),
+        ]),
       );
 
       expect(await env.run(['logs', 'run_1', '-f']), 0);
@@ -896,14 +867,13 @@ void main() {
       text: 'line $seq',
     );
 
-    Future<int> Function(List<String>) logs(Stream<LogFrame> frames) {
+    void logs(Stream<LogFrame> frames) {
       when(() => env.client.followJobLogs('job_1', after: any(named: 'after')))
           .thenAnswer((_) => frames);
-      return env.run;
     }
 
     test('prints the lines and how the job ended', () async {
-      final run = logs(
+      logs(
         Stream.fromIterable([
           line(1),
           line(2),
@@ -911,7 +881,7 @@ void main() {
         ]),
       );
 
-      expect(await run(['logs', 'job_1']), 0);
+      expect(await env.run(['logs', 'job_1']), 0);
 
       expect(env.logger.infos, ['line 1', 'line 2', '-- job succeeded']);
     });
@@ -919,10 +889,10 @@ void main() {
     test('without -f stops when the engine is quiet', () async {
       final controller = StreamController<LogFrame>();
       addTearDown(controller.close);
-      final run = logs(controller.stream);
+      logs(controller.stream);
       controller.add(line(1));
 
-      expect(await run(['logs', 'job_1']), 0);
+      expect(await env.run(['logs', 'job_1']), 0);
 
       expect(env.logger.infos, ['line 1']);
     });
@@ -953,36 +923,34 @@ void main() {
     });
 
     test('with -f waits for the end and fails with a failed job', () async {
-      final run = logs(
+      logs(
         Stream.fromIterable([
           line(1),
           const LogEndFrame(state: JobState.failed),
         ]),
       );
 
-      expect(await run(['logs', 'job_1', '-f']), 1);
+      expect(await env.run(['logs', 'job_1', '-f']), 1);
 
       expect(env.logger.infos.last, '-- job failed');
     });
 
     test('with -f a job that waits for approval is not a failure', () async {
-      final run = logs(
+      logs(
         Stream.fromIterable([
           const LogEndFrame(state: JobState.waitingForApproval),
         ]),
       );
 
-      expect(await run(['logs', 'job_1', '--follow']), 0);
+      expect(await env.run(['logs', 'job_1', '--follow']), 0);
 
       expect(env.logger.infos.last, '-- job waiting_for_approval');
     });
 
     test('without -f a failed job is still exit 0', () async {
-      final run = logs(
-        Stream.fromIterable([const LogEndFrame(state: JobState.failed)]),
-      );
+      logs(Stream.fromIterable([const LogEndFrame(state: JobState.failed)]));
 
-      expect(await run(['logs', 'job_1']), 0);
+      expect(await env.run(['logs', 'job_1']), 0);
     });
 
     test('starts after a line', () async {
@@ -999,7 +967,7 @@ void main() {
     });
 
     test('with --json prints every frame as a line of JSON', () async {
-      final run = logs(
+      logs(
         Stream.fromIterable([
           line(1),
           const LogGapFrame(fromSeq: 2, toSeq: 3, count: 2),
@@ -1007,7 +975,7 @@ void main() {
         ]),
       );
 
-      await run(['--json', 'logs', 'job_1']);
+      await env.run(['--json', 'logs', 'job_1']);
 
       final frames = [
         for (final text in env.logger.infos)
@@ -1017,13 +985,13 @@ void main() {
     });
 
     test('shows a gap as nothing in the text form', () async {
-      final run = logs(
+      logs(
         Stream.fromIterable([
           const LogGapFrame(fromSeq: 2, toSeq: 3, count: 2),
         ]),
       );
 
-      await run(['logs', 'job_1']);
+      await env.run(['logs', 'job_1']);
 
       expect(env.logger.infos, isEmpty);
     });

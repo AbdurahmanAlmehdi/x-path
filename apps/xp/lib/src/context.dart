@@ -55,7 +55,6 @@ Future<String?> gitOrigin() async {
 /// What the commands of `xp` run against: where they print, where their
 /// settings are, how they reach the engine. Tests pass fakes.
 class XpContext {
-  /// Creates a context.
   const new({
     required this.logger,
     required this.config,
@@ -109,7 +108,6 @@ class XpContext {
   /// The settings and tokens.
   final XpConfig config;
 
-  /// The environment variables.
   final Map<String, String> environment;
 
   /// Makes a client of the engine.

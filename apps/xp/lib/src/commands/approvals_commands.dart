@@ -47,7 +47,6 @@ String describeApproval(Approval approval) {
 
 /// `xp approvals list`.
 class ApprovalsListCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption('project', help: 'Only the approvals of this project.')
@@ -99,7 +98,6 @@ class ApprovalsListCommand extends XpCommand {
 
 /// `xp approvals show <approval>`.
 class ApprovalsShowCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -149,7 +147,6 @@ abstract class _DecideCommand extends XpCommand {
 
 /// `xp approvals approve <approval>`.
 class ApprovalsApproveCommand extends _DecideCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -168,7 +165,6 @@ class ApprovalsApproveCommand extends _DecideCommand {
 
 /// `xp approvals deny <approval>`.
 class ApprovalsDenyCommand extends _DecideCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -195,7 +191,6 @@ XpGroup gatesCommand(XpContext context) => XpGroup(
 
 /// `xp gates show <project>`.
 class GatesShowCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -229,7 +224,6 @@ String _describeGates(ProjectGates gates) => renderTable(
 
 /// `xp gates tighten <project> <action>...`.
 class GatesTightenCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override

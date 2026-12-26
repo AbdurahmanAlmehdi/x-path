@@ -36,7 +36,6 @@ XpGroup credentialsCommand(XpContext context) => XpGroup(
 
 /// `xp credentials list`.
 class CredentialsListCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -75,7 +74,6 @@ class CredentialsListCommand extends XpCommand {
 
 /// `xp credentials show <credential>`.
 class CredentialsShowCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -99,7 +97,6 @@ class CredentialsShowCommand extends XpCommand {
 
 /// `xp credentials add --kind <kind> --name <name> [options of the kind]`.
 class CredentialsAddCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption(
@@ -225,7 +222,6 @@ class CredentialsAddCommand extends XpCommand {
 
 /// `xp credentials rename <credential> <new name>`.
 class CredentialsRenameCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -255,7 +251,6 @@ class CredentialsRenameCommand extends XpCommand {
 
 /// `xp credentials replace <credential> [options of its kind]`.
 class CredentialsReplaceCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     _addMaterialOptions(argParser);
   }
@@ -296,7 +291,6 @@ class CredentialsReplaceCommand extends XpCommand {
 
 /// `xp credentials verify <credential>`.
 class CredentialsVerifyCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -328,7 +322,6 @@ class CredentialsVerifyCommand extends XpCommand {
 
 /// `xp credentials remove <credential> [--force]`.
 class CredentialsRemoveCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addFlag(
       'force',
@@ -389,7 +382,6 @@ class CredentialsRemoveCommand extends XpCommand {
 
 /// `xp credentials assign`: see [CredentialsAssignCommand.invocation].
 class CredentialsAssignCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     _addFlavorOptions(argParser, 'The flavor that uses it.');
     argParser
@@ -525,7 +517,6 @@ class CredentialsAssignCommand extends XpCommand {
 
 /// `xp credentials unassign`: see [CredentialsUnassignCommand.invocation].
 class CredentialsUnassignCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     _addFlavorOptions(argParser, 'The flavor that stops using it.');
   }
@@ -691,8 +682,6 @@ Future<List<String>> _flavorsOf(
   );
 }
 
-// ------------------------------------------------------------ the material
-
 /// A secret field of a kind: never an argument, asked for at the terminal or
 /// read from standard input with [stdinOption].
 class _Secret {
@@ -762,14 +751,6 @@ const _requiredOptions = <CredentialKind, List<String>>{
   CredentialKind.shorebird: [],
   CredentialKind.slack: [],
 };
-
-const _stdinOptions = [
-  'password-stdin',
-  'store-password-stdin',
-  'key-password-stdin',
-  'token-stdin',
-  'webhook-url-stdin',
-];
 
 const _secretsFooter = r'''
 A secret is never an argument. At a terminal it is asked for without being
@@ -858,8 +839,8 @@ Future<Map<String, dynamic>> _material(
 ) async {
   final args = command.argResults!;
   final piped = [
-    for (final option in _stdinOptions)
-      if (args.flag(option)) option,
+    for (final secret in _secrets.values.expand((secrets) => secrets))
+      if (args.flag(secret.stdinOption)) secret.stdinOption,
   ];
   if (piped.length > 1) {
     command.usageException(
@@ -940,7 +921,7 @@ Future<Map<String, dynamic>> _material(
   return material;
 }
 
-String _readText(String path) => _read(path, File(path).readAsStringSync);
+String _readText(String path) => readFile(path, File(path).readAsStringSync);
 
 /// A certificate file as the engine takes it: PEM as it is, DER as base64.
 String _certificateText(String path) {
@@ -949,15 +930,4 @@ String _certificateText(String path) {
   return text.startsWith('-----BEGIN') ? text : base64Encode(bytes);
 }
 
-List<int> _readBytes(String path) => _read(path, File(path).readAsBytesSync);
-
-T _read<T>(String path, T Function() read) {
-  try {
-    return read();
-  } on FileSystemException catch (error) {
-    throw ReferenceException(
-      'Cannot read "$path": ${error.osError?.message ?? error.message}.',
-      notFound: true,
-    );
-  }
-}
+List<int> _readBytes(String path) => readFile(path, File(path).readAsBytesSync);

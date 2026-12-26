@@ -36,6 +36,11 @@ void main() {
     Map<String, Object?> arguments = const {},
   ]) => tools[name]!.handler(arguments);
 
+  void stubPendingApproval() => when(
+    () =>
+        client.listApprovals(projectId: 'prj_1', state: ApprovalState.pending),
+  ).thenAnswer((_) async => [sample.approval()]);
+
   Object? decoded(McpToolResult result) => jsonDecode(result.text);
 
   /// The message of an error result, which is `{"code", "message", "hint"}`.
@@ -56,40 +61,6 @@ void main() {
       }
       expect(tools, contains('get_approval'));
       expect(tools, contains('get_gates'));
-    });
-
-    test('offers the tools of the plan', () {
-      expect(
-        tools.keys,
-        containsAll([
-          'list_projects',
-          'get_project',
-          'add_project',
-          'update_project',
-          'scan_project',
-          'list_workflows',
-          'get_workflow',
-          'get_workflow_schema',
-          'validate_workflow',
-          'create_workflow',
-          'update_workflow',
-          'archive_workflow',
-          'dispatch_workflow',
-          'list_runs',
-          'wait_for_run',
-          'wait_for_approval',
-          'get_run',
-          'get_job',
-          'get_job_log_tail',
-          'list_releases',
-          'get_release',
-          'list_approvals',
-          'get_approval',
-          'get_job_tests',
-          'get_storage_report',
-          'list_runners',
-        ]),
-      );
     });
 
     test('every tool has an object schema that lists only its properties', () {
@@ -715,12 +686,7 @@ void main() {
       when(
         () => client.dispatchWorkflow('prj_1', 'wf_1', any()),
       ).thenAnswer((_) async => sample.run(state: RunState.waitingForApproval));
-      when(
-        () => client.listApprovals(
-          projectId: 'prj_1',
-          state: ApprovalState.pending,
-        ),
-      ).thenAnswer((_) async => [sample.approval()]);
+      stubPendingApproval();
 
       final result = await call('dispatch_workflow', {
         'project': 'prj_1',
@@ -742,12 +708,7 @@ void main() {
       when(
         () => client.getRun('run_1'),
       ).thenAnswer((_) async => sample.run(state: RunState.waitingForApproval));
-      when(
-        () => client.listApprovals(
-          projectId: 'prj_1',
-          state: ApprovalState.pending,
-        ),
-      ).thenAnswer((_) async => [sample.approval()]);
+      stubPendingApproval();
 
       final result = await call('get_run', {'run': 'run_1'});
 
@@ -982,12 +943,7 @@ void main() {
       when(
         () => client.requestRollout('rel_1', any()),
       ).thenAnswer((_) async => sample.run(state: RunState.waitingForApproval));
-      when(
-        () => client.listApprovals(
-          projectId: 'prj_1',
-          state: ApprovalState.pending,
-        ),
-      ).thenAnswer((_) async => [sample.approval()]);
+      stubPendingApproval();
 
       final result = await call('request_rollout', {
         'release': 'rel_1',
@@ -1036,12 +992,7 @@ void main() {
         when(() => client.requestPromotion('rel_1', any())).thenAnswer(
           (_) async => sample.run(state: RunState.waitingForApproval),
         );
-        when(
-          () => client.listApprovals(
-            projectId: 'prj_1',
-            state: ApprovalState.pending,
-          ),
-        ).thenAnswer((_) async => [sample.approval()]);
+        stubPendingApproval();
 
         await call('request_promotion', {
           'release': 'rel_1',
@@ -1078,12 +1029,7 @@ void main() {
     });
 
     test('list_approvals filters by project, state and run', () async {
-      when(
-        () => client.listApprovals(
-          projectId: 'prj_1',
-          state: ApprovalState.pending,
-        ),
-      ).thenAnswer((_) async => [sample.approval()]);
+      stubPendingApproval();
 
       final mine = await call('list_approvals', {
         'project': 'prj_1',

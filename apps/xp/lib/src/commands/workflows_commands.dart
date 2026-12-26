@@ -32,7 +32,6 @@ XpGroup workflowsCommand(XpContext context) => XpGroup(
 
 /// `xp workflows list <project>`.
 class WorkflowsListCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -71,7 +70,6 @@ class WorkflowsListCommand extends XpCommand {
 
 /// `xp workflows show <project> <workflow>`.
 class WorkflowsShowCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addOption(
       'version',
@@ -113,7 +111,6 @@ class WorkflowsShowCommand extends XpCommand {
 
 /// `xp workflows schema [--kind <kind>]`.
 class WorkflowsSchemaCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addOption(
       'kind',
@@ -229,7 +226,6 @@ String readWorkflowAt(XpCommand command, String path) {
 
 /// `xp workflows validate <file>`.
 class WorkflowsValidateCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addOption(
       'file',
@@ -274,7 +270,6 @@ class WorkflowsValidateCommand extends XpCommand {
 
 /// `xp workflows create <project> <name> --file <file>`.
 class WorkflowsCreateCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addOption(
       'file',
@@ -316,7 +311,6 @@ class WorkflowsCreateCommand extends XpCommand {
 
 /// `xp workflows edit <project> <workflow> --file <file>`.
 class WorkflowsEditCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addOption(
       'file',
@@ -375,7 +369,6 @@ Future<(String, String)> _projectAndWorkflow(
 
 /// `xp workflows copy <project> <workflow> <name>`.
 class WorkflowsCopyCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -423,7 +416,6 @@ class WorkflowsCopyCommand extends XpCommand {
 
 /// `xp workflows rename <project> <workflow> <name>`.
 class WorkflowsRenameCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -457,7 +449,6 @@ class WorkflowsRenameCommand extends XpCommand {
 
 /// `xp workflows archive <project> <workflow> [--undo]`.
 class WorkflowsArchiveCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addFlag(
       'undo',
@@ -507,7 +498,6 @@ class WorkflowsArchiveCommand extends XpCommand {
 
 /// `xp workflows delete <project> <workflow>`.
 class WorkflowsDeleteCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -540,7 +530,6 @@ class WorkflowsDeleteCommand extends XpCommand {
 
 /// `xp workflows versions <project> <workflow>`.
 class WorkflowsVersionsCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -580,7 +569,6 @@ class WorkflowsVersionsCommand extends XpCommand {
 
 /// `xp workflows diff <project> <workflow> <from> [<to>]`.
 class WorkflowsDiffCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override

@@ -19,7 +19,6 @@ XpGroup storageCommand(XpContext context) => XpGroup(
 
 /// `xp storage report`.
 class StorageReportCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -64,7 +63,6 @@ class StorageReportCommand extends XpCommand {
 
 /// `xp storage free [--apply]`.
 class StorageFreeCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addFlag(
@@ -123,7 +121,6 @@ class StorageFreeCommand extends XpCommand {
 
 /// `xp storage retention [--keep n] [--log-days n]`.
 class StorageRetentionCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption(

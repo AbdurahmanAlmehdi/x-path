@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:args/command_runner.dart';
-import 'package:cli_completion/cli_completion.dart';
 import 'package:mason_logger/mason_logger.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:test/test.dart';
@@ -42,12 +41,6 @@ void main() {
     setUp(() {
       logger = _MockLogger();
       commandRunner = XpCommandRunner(logger: logger);
-    });
-
-    test('can be instantiated without an explicit logger', () {
-      final commandRunner = XpCommandRunner();
-      expect(commandRunner, isNotNull);
-      expect(commandRunner, isA<CompletionCommandRunner<int>>());
     });
 
     test('handles the completion command', () async {

@@ -28,10 +28,8 @@ class LeaseOutbox {
     this.flushDelay = const Duration(milliseconds: 250),
   });
 
-  /// The job.
   final String jobId;
 
-  /// The lease.
   final String leaseId;
 
   /// The most lines in one chunk. The protocol allows 5000.

@@ -26,7 +26,6 @@ XpGroup projectsCommand(XpContext context) => XpGroup(
 
 /// `xp projects list`.
 class ProjectsListCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -62,7 +61,6 @@ class ProjectsListCommand extends XpCommand {
 
 /// `xp projects show <project>`.
 class ProjectsShowCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -136,7 +134,6 @@ final _pathLike = RegExp('^[/.~]');
 
 /// `xp projects add <folder or repository>`.
 class ProjectsAddCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addOption(
       'ssh-url',
@@ -212,7 +209,6 @@ class ProjectsAddCommand extends XpCommand {
 
 /// `xp projects scan <project>`.
 class ProjectsScanCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -241,7 +237,6 @@ class ProjectsScanCommand extends XpCommand {
 /// `xp projects set <project> ...`: edits the store ids of a flavor, or
 /// whether Linux runners may build the iOS app. Edits survive rescans.
 class ProjectsSetCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption('app', help: 'The app, by path (`.` for the root).')
@@ -341,7 +336,6 @@ class ProjectsSetCommand extends XpCommand {
 
 /// `xp projects remove <project>`.
 class ProjectsRemoveCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override

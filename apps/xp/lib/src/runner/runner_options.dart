@@ -10,6 +10,21 @@ RunnerPaths runnerPathsOf(ArgResults results, RunnerHost host) {
       : RunnerPaths(directory);
 }
 
+/// The `--slots` the options name, if any; [usageException] is the one of the
+/// command.
+int? runnerSlotsOf(
+  ArgResults results,
+  Never Function(String message) usageException,
+) {
+  final text = results.option('slots');
+  if (text == null) return null;
+  final slots = int.tryParse(text);
+  if (slots == null || slots < 1) {
+    usageException('--slots must be a whole number of at least 1.');
+  }
+  return slots;
+}
+
 /// Adds `--data-dir` to [parser].
 void addRunnerDataDirOption(ArgParser parser) => parser.addOption(
   'data-dir',

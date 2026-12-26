@@ -17,7 +17,6 @@ XpGroup artifactsCommand(XpContext context) => XpGroup(
 
 /// `xp artifacts list <job>`.
 class ArtifactsListCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -55,7 +54,6 @@ class ArtifactsListCommand extends XpCommand {
 
 /// `xp artifacts download <artifact> [--output <path>]`.
 class ArtifactsDownloadCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addOption(
       'output',
