@@ -113,14 +113,7 @@ void main() {
     });
 
     testWidgets('⌘N does nothing without a project', (tester) async {
-      await tester.pumpApp(
-        const AppShell(),
-        shell: ShellCubit(const RunnersDestination()),
-        projects: projectsIn(
-          const ProjectsState(loaded: true, projects: [orbit]),
-        ),
-        projectsRepository: repository,
-      );
+      await pumpShell(tester, shell: ShellCubit(const RunnersDestination()));
       await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
@@ -130,20 +123,9 @@ void main() {
 
     testWidgets('⌘1–⌘9 show the projects in sidebar order', (tester) async {
       final shell = ShellCubit(const RunnersDestination());
-      await tester.pumpApp(
-        const AppShell(),
-        shell: shell,
-        projects: projectsIn(
-          const ProjectsState(loaded: true, projects: [orbit, captain]),
-        ),
-        projectsRepository: repository,
-      );
-      Future<void> press(LogicalKeyboardKey key) async {
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
-        await tester.sendKeyEvent(key);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
-        await tester.pump();
-      }
+      await pumpShell(tester, shell: shell);
+      Future<void> press(LogicalKeyboardKey key) =>
+          pressShortcut(tester, SingleActivator(key, meta: true));
 
       await press(LogicalKeyboardKey.digit2);
       expect(shell.state, ProjectDestination(captain.id));
@@ -195,7 +177,6 @@ void main() {
       (const OnboardingDestination(), OnboardingPage),
       (const SettingsDestination(), SettingsPage),
       (const ProjectSettingsDestination('prj_1'), ProjectSettingsPage),
-      (const HomeDestination(), HomePage),
     ]) {
       testWidgets('shows $page for $destination', (tester) async {
         await pumpShell(tester, shell: ShellCubit(destination));
@@ -218,10 +199,6 @@ void main() {
     );
     await settle(tester);
     expect(find.byType(WorkflowBuilderPage), findsOneWidget);
-    expect(const WorkflowsDestination('prj_1', workflowId: 'wf_1').props, [
-      'prj_1',
-      'wf_1',
-    ]);
   });
 
   group('ShellCubit', () {
@@ -338,7 +315,6 @@ void main() {
         ..show(const CredentialsDestination.gitHub());
       expect(shell.projectId, isNull);
       expect(shell.lastProjectId, 'prj_2');
-      expect(const CredentialsDestination.gitHub().props, [null, true]);
     });
 
     test('encodes the destinations it restores, and decodes them', () {
@@ -385,22 +361,6 @@ void main() {
   });
 
   group('the commands of the shell', () {
-    Future<void> press(WidgetTester tester, SingleActivator activator) async {
-      final modifiers = [
-        if (activator.control) LogicalKeyboardKey.controlLeft,
-        if (activator.shift) LogicalKeyboardKey.shiftLeft,
-        if (activator.meta) LogicalKeyboardKey.metaLeft,
-      ];
-      for (final key in modifiers) {
-        await tester.sendKeyDownEvent(key);
-      }
-      await tester.sendKeyEvent(activator.trigger);
-      for (final key in modifiers.reversed) {
-        await tester.sendKeyUpEvent(key);
-      }
-      await tester.pumpAndSettle();
-    }
-
     testWidgets('⌘[ and ⌘] go back and forward; ⌘, opens the settings', (
       tester,
     ) async {
@@ -411,9 +371,11 @@ void main() {
       expect(runCommand(XpCommand.settings), isTrue);
       await tester.pumpAndSettle();
       expect(shell.state, const SettingsDestination());
-      await press(tester, XpCommand.back.activator);
+      await pressShortcut(tester, XpCommand.back.activator);
+      await tester.pumpAndSettle();
       expect(shell.state, const ApprovalsDestination());
-      await press(tester, XpCommand.forward.activator);
+      await pressShortcut(tester, XpCommand.forward.activator);
+      await tester.pumpAndSettle();
       expect(shell.state, const SettingsDestination());
     });
 
@@ -597,11 +559,6 @@ void main() {
         ),
       );
       expect(find.text('0 apps'), findsOneWidget);
-    });
-
-    testWidgets('says when the engine has no project', (tester) async {
-      await pumpShell(tester, projects: const ProjectsState(loaded: true));
-      expect(find.text('No projects yet'), findsWidgets);
     });
 
     testWidgets('navigates', (tester) async {

@@ -19,6 +19,8 @@ typedef DocumentEdit = void Function(
 const _fallbackAxes = ['platform', 'flavor'];
 const _fallbackPlatforms = ['android', 'ios'];
 
+String? _orNull(String text) => text.trim().isEmpty ? null : text;
+
 /// The fields of what the pipeline has selected: the workflow (name,
 /// description, lock, inputs), a stage (its name and place), or a job (id,
 /// name, `if`, matrix, capabilities and its steps with `if`, gate and
@@ -273,7 +275,6 @@ class _JobFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final current = _job;
-    String? orNull(String text) => text.trim().isEmpty ? null : text;
     final capabilities = {...?schema?.capabilities, ...current.capabilities};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -327,7 +328,7 @@ class _JobFields extends StatelessWidget {
                 hint: l10n.workflowsJobNameHint,
                 enabled: enabled,
                 onChanged: (text) =>
-                    _edit((j) => j.copyWith(name: () => orNull(text))),
+                    _edit((j) => j.copyWith(name: () => _orNull(text))),
               ),
             ),
           ],
@@ -340,7 +341,7 @@ class _JobFields extends StatelessWidget {
           code: true,
           enabled: enabled,
           onChanged: (text) =>
-              _edit((j) => j.copyWith(condition: () => orNull(text))),
+              _edit((j) => j.copyWith(condition: () => _orNull(text))),
         ),
         const SizedBox(height: 16),
         XpSectionLabel(l10n.workflowsMatrix),
@@ -700,7 +701,6 @@ class _StepFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final schema = this.schema;
-    String? orNull(String text) => text.trim().isEmpty ? null : text;
     final kinds = {...?schema?.steps.map((s) => s.kind), step.kind}.toList();
     final known = schema?.steps.where((s) => s.kind == step.kind).firstOrNull;
     final typed = {
@@ -761,7 +761,7 @@ class _StepFields extends StatelessWidget {
           enabled: enabled,
           completions: variables,
           onChanged: (text) =>
-              onChanged(step.copyWith(condition: () => orNull(text))),
+              onChanged(step.copyWith(condition: () => _orNull(text))),
         ),
         if (keys.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -999,7 +999,6 @@ class InputEditor extends StatelessWidget {
     final input = this.input;
     final defaultValue = input.defaultValue;
     final options = input.options ?? const <String>[];
-    String? orNull(String text) => text.trim().isEmpty ? null : text;
     final badName = !_inputNamePattern.hasMatch(input.name);
     final defaultField = switch (input.type) {
       InputType.boolean when defaultValue == null || defaultValue is bool =>
@@ -1120,7 +1119,7 @@ class InputEditor extends StatelessWidget {
             value: input.description ?? '',
             enabled: enabled,
             onChanged: (text) =>
-                onChanged(input.copyWith(description: () => orNull(text))),
+                onChanged(input.copyWith(description: () => _orNull(text))),
           ),
           if (input.type == InputType.choice) ...[
             const SizedBox(height: 12),

@@ -13,7 +13,6 @@ sealed class PaletteEntry extends Equatable {
   ShellDestination? get destination => null;
 }
 
-/// A project.
 final class GoToProject extends PaletteEntry {
   const new(this.project);
 

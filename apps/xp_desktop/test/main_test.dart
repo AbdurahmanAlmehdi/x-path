@@ -8,8 +8,8 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:xp_desktop/app/app.dart';
 import 'package:xp_desktop/main.dart' as app;
 import 'package:xp_macos_services/xp_macos_services.dart';
-import 'package:xp_repositories/xp_repositories.dart';
 
+import 'helpers/fakes.dart';
 import 'helpers/pump_app.dart';
 
 class _FakePathProvider extends PathProviderPlatform
@@ -76,16 +76,8 @@ void main() {
     expect(services.tools, isA<PathToolChecker>());
     expect(services.localEngine, isA<BundledLocalEngine>());
     expect(services.deviceName, isNotEmpty);
-    final session = services.openSession(EngineProfileForTest.profile, 'xpt_1');
-    expect(session.profile, EngineProfileForTest.profile);
+    final session = services.openSession(macMini, 'xpt_1');
+    expect(session.profile, macMini);
     session.client.close();
   });
-}
-
-abstract final class EngineProfileForTest {
-  static final profile = EngineProfile(
-    id: 'mac-mini:7480',
-    name: 'mac-mini',
-    url: Uri.parse('http://mac-mini:7480'),
-  );
 }

@@ -16,9 +16,9 @@ class FlavorLedger extends StatelessWidget {
     required this.baseBranch,
     required this.releases,
     required this.credentials,
+    required this.onScan,
+    required this.onCredentials,
     this.filter,
-    this.onScan,
-    this.onCredentials,
     super.key,
   });
 
@@ -34,11 +34,11 @@ class FlavorLedger extends StatelessWidget {
   /// The flavor to show alone, if any.
   final String? filter;
 
-  /// Shows the scan of the project; `null` hides the button.
-  final VoidCallback? onScan;
+  /// Shows the scan of the project.
+  final VoidCallback onScan;
 
-  /// Shows the credentials of a flavor; `null` leaves the cells inert.
-  final ValueChanged<String>? onCredentials;
+  /// Shows the credentials of a flavor.
+  final ValueChanged<String> onCredentials;
 
   @override
   Widget build(BuildContext context) {
@@ -100,14 +100,13 @@ class FlavorLedger extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (onScan case final onScan?)
-                  XpButton(
-                    label: l10n.overviewScan,
-                    icon: PhosphorIconsRegular.magnifyingGlass,
-                    kind: XpButtonKind.tertiary,
-                    size: XpButtonSize.small,
-                    onPressed: onScan,
-                  ),
+                XpButton(
+                  label: l10n.overviewScan,
+                  icon: PhosphorIconsRegular.magnifyingGlass,
+                  kind: XpButtonKind.tertiary,
+                  size: XpButtonSize.small,
+                  onPressed: onScan,
+                ),
               ],
             ),
           ),
@@ -302,8 +301,6 @@ class FlavorLedger extends StatelessWidget {
       ),
       status: token,
     );
-    final onCredentials = this.onCredentials;
-    if (onCredentials == null) return summary;
     return Tooltip(
       message: l10n.ledgerCredentialsManage,
       child: XpTappable(

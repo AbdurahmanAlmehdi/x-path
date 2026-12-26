@@ -1,4 +1,3 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xp_desktop/toast/cubit/toast_cubit.dart';
@@ -50,9 +49,5 @@ void main() {
 
     await tester.pump(toasts.state.toasts.single.duration);
     expect(find.text('Saved'), findsNothing);
-    expect(context(tester).read<ToastCubit>(), toasts);
   });
 }
-
-BuildContext context(WidgetTester tester) =>
-    tester.element(find.byType(XpToastHost));

@@ -8,10 +8,7 @@ import '../helpers/load_fonts.dart';
 import 'dispatch_harness.dart';
 
 void main() {
-  setUpAll(() async {
-    registerDispatchFallbacks();
-    await loadAppFonts();
-  });
+  setUpAll(loadAppFonts);
 
   testWidgets('the dispatch sheet', (tester) async {
     await DispatchHarness().open(tester);

@@ -2,9 +2,6 @@ import 'package:xp_api/xp_api.dart';
 
 import 'job_fixtures.dart';
 
-StoreStatus store(ReleaseStore store, StoreState state) =>
-    StoreStatus(store: store, state: state, source: StatusSource.api);
-
 Release release(
   String id,
   String version,
@@ -42,8 +39,8 @@ final Release buildingRelease = release(
   ReleaseState.building,
   runId: 'run_1',
   stores: [
-    store(ReleaseStore.apple, StoreState.pending),
-    store(ReleaseStore.play, StoreState.inReview),
+    lane(ReleaseStore.apple, StoreState.pending),
+    lane(ReleaseStore.play, StoreState.inReview),
   ],
 );
 
@@ -55,8 +52,8 @@ final Release liveRelease = release(
   ReleaseState.live,
   runId: 'run_0',
   stores: [
-    store(ReleaseStore.apple, StoreState.live),
-    store(ReleaseStore.play, StoreState.live),
+    lane(ReleaseStore.apple, StoreState.live),
+    lane(ReleaseStore.play, StoreState.live),
   ],
 );
 

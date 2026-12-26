@@ -46,16 +46,7 @@ void main() {
     });
 
     testWidgets('copies a line with where it is', (tester) async {
-      String? copied;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.setData') {
-            copied = (call.arguments as Map)['text'] as String;
-          }
-          return null;
-        },
-      );
+      final copied = recordClipboard();
       await tester.pumpApp(
         LogView(
           jobId: 'job_ios',
@@ -71,7 +62,7 @@ void main() {
       await tester.tap(find.text('${line.seq}'));
       await tester.pump();
 
-      expect(copied, 'job_ios:${line.seq}  ${line.text}');
+      expect(copied, ['job_ios:${line.seq}  ${line.text}']);
       expect(find.text('Copied line ${line.seq}'), findsOneWidget);
     });
 

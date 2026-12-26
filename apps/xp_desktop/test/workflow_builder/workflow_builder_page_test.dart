@@ -684,18 +684,6 @@ void main() {
   });
 
   group('lifecycle (UX-06)', () {
-    Workflow mine({DateTime? archivedAt, WorkflowBasedOn? basedOn}) => Workflow(
-      id: 'wf_mine',
-      projectId: 'prj_1',
-      name: 'store-release',
-      builtin: false,
-      version: releaseWorkflow.version,
-      versions: releaseWorkflow.versions,
-      yaml: releaseYaml,
-      archivedAt: archivedAt,
-      basedOn: basedOn,
-    );
-
     setUpAll(() => registerFallbackValue(const UpdateWorkflowRequest()));
 
     testWidgets('archives from the menu, with an undo', (tester) async {

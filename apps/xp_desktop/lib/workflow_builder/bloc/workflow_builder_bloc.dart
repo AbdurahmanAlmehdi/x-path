@@ -326,7 +326,6 @@ class WorkflowBuilderState extends Equatable {
   /// Whether the list of workflows arrived.
   final bool loaded;
 
-  /// The workflows of the project.
   final List<WorkflowSummary> workflows;
 
   /// What a document may name, for the pickers; `null` until the engine

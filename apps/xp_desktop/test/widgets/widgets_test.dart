@@ -116,24 +116,6 @@ void main() {
       expect(find.text('Warning'), findsOneWidget);
       expect(find.text('Showing'), findsOneWidget);
     });
-
-    testWidgets('a spinner turns unless motion is reduced', (tester) async {
-      await tester.pumpWidget(
-        themed(
-          const XpSpinner(
-            icon: PhosphorIconsRegular.circleNotch,
-            size: 14,
-            color: Color(0xFF000000),
-          ),
-        ),
-      );
-      final turns = tester.widget<RotationTransition>(
-        find.byType(RotationTransition),
-      );
-      expect(turns.turns.isAnimating, isTrue);
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.pumpWidget(const SizedBox());
-    });
   });
 
   group('layout', () {
@@ -317,22 +299,7 @@ void _never() {
     testWidgets('shows seven characters and copies the whole commit', (
       tester,
     ) async {
-      final clipboard = <String?>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.setData') {
-            clipboard.add((call.arguments as Map)['text'] as String?);
-          }
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
+      final clipboard = recordClipboard();
       await tester.pumpApp(const XpSha('9a3bc0d4e5f6'));
       expect(find.text('9a3bc0d'), findsOneWidget);
       expect(

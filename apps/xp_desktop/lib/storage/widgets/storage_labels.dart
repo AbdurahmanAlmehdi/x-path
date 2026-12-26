@@ -1,7 +1,6 @@
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_desktop/l10n/l10n.dart';
 
-/// The name of [category].
 String categoryName(StorageCategory category, AppLocalizations l10n) =>
     switch (category) {
       StorageCategory.artifacts => l10n.storageArtifacts,

@@ -46,6 +46,20 @@ final prodWorkflow = Workflow(
   yaml: workflowYaml,
 );
 
+/// [prodWorkflow] once a version 2 was saved.
+final prodWorkflowV2 = Workflow(
+  id: 'wf_prod',
+  projectId: 'prj_1',
+  name: 'Prod release',
+  builtin: true,
+  version: WorkflowVersionInfo(id: 'wfv_2', version: 2, createdAt: at),
+  versions: [
+    ...prodWorkflow.versions,
+    WorkflowVersionInfo(id: 'wfv_2', version: 2, createdAt: at),
+  ],
+  yaml: workflowYaml,
+);
+
 const linuxBuilder = 'rnr_1';
 
 final linuxRunner = Runner(
@@ -291,7 +305,6 @@ final List<LogLineFrame> iosLog = [
   line(220, 2, 'Building App Store IPA...', at: local(14, 8, 31)),
 ];
 
-/// The log of the failed build.
 final List<LogLineFrame> failedLog = [
   ...iosLog.take(5),
   line(

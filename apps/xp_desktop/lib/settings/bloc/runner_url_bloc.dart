@@ -16,7 +16,6 @@ final class RunnerUrlRequested extends RunnerUrlEvent {
   const new();
 }
 
-/// Sets the runner URL to [url].
 final class RunnerUrlSaved extends RunnerUrlEvent {
   const new(this.url);
 
@@ -26,7 +25,6 @@ final class RunnerUrlSaved extends RunnerUrlEvent {
   List<Object?> get props => [url];
 }
 
-/// Forgets the runner URL.
 final class RunnerUrlCleared extends RunnerUrlEvent {
   const new();
 }
