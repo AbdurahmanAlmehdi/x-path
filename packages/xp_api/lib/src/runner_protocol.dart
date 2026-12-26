@@ -24,26 +24,23 @@ const runnerTimeoutCloseCode = 4008;
 /// sent something that is not a frame, or the first frame was not `hello`.
 const runnerProtocolCloseCode = 4400;
 
-/// The reading of a frame failed: a field is missing or of the wrong type.
-FormatException _bad(String message) => FormatException(message);
-
 T _required<T>(Map<String, dynamic> json, String key) {
   final value = json[key];
   if (value is T) return value;
-  throw _bad('"$key" is missing or not a $T.');
+  throw FormatException('"$key" is missing or not a $T.');
 }
 
 T? _optional<T>(Map<String, dynamic> json, String key) {
   final value = json[key];
   if (value == null) return null;
   if (value is T) return value;
-  throw _bad('"$key" is not a $T.');
+  throw FormatException('"$key" is not a $T.');
 }
 
 List<T> _list<T>(Map<String, dynamic> json, String key) {
   final value = _required<List<dynamic>>(json, key);
   if (value.every((item) => item is T)) return value.cast<T>();
-  throw _bad('"$key" has an item that is not a $T.');
+  throw FormatException('"$key" has an item that is not a $T.');
 }
 
 List<T> _objects<T>(
@@ -55,7 +52,7 @@ List<T> _objects<T>(
     if (item is Map<String, dynamic>)
       read(item)
     else
-      throw _bad('"$key" has an item that is not an object.'),
+      throw FormatException('"$key" has an item that is not an object.'),
 ];
 
 E _enum<E extends Enum>(
@@ -68,7 +65,7 @@ E _enum<E extends Enum>(
   for (final value in values) {
     if ((wire?.call(value) ?? value.name) == name) return value;
   }
-  throw _bad('"$key" is not one of the known values: "$name".');
+  throw FormatException('"$key" is not one of the known values: "$name".');
 }
 
 DateTime _time(Map<String, dynamic> json, String key) =>
@@ -905,7 +902,7 @@ final class JobDoneFrame extends RunnerFrame {
     if (state != JobState.succeeded &&
         state != JobState.failed &&
         state != JobState.cancelled) {
-      throw _bad(
+      throw const FormatException(
         '"state" of a finished job is succeeded, failed or cancelled.',
       );
     }

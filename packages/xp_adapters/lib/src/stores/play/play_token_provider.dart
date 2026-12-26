@@ -30,26 +30,17 @@ class PlayTokenProvider {
     required this._clock,
     this.scope = playScope,
     http.Client? client,
-    this.assertionLifetime = const Duration(minutes: 30),
-    this.refreshMargin = const Duration(minutes: 2),
     this.timeout = const Duration(seconds: 30),
-  }) : _client = client ?? http.Client(),
-       assert(
-         assertionLifetime <= maxAssertionLifetime,
-         'Google refuses an assertion that lives longer than an hour.',
-       );
+  }) : _client = client ?? http.Client();
 
   /// The scope the assertion asks for.
   final String scope;
 
-  /// The longest Google accepts: one hour.
-  static const maxAssertionLifetime = Duration(hours: 1);
-
   /// How long the signed assertion lives.
-  final Duration assertionLifetime;
+  static const assertionLifetime = Duration(minutes: 30);
 
   /// How close to its end a token is replaced.
-  final Duration refreshMargin;
+  static const refreshMargin = Duration(minutes: 2);
 
   /// How long the token endpoint has to answer.
   final Duration timeout;

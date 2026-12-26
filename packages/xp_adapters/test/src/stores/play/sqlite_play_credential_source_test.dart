@@ -10,12 +10,6 @@ const _account = PlayServiceAccount(
   privateKeyId: 'k1',
 );
 
-class _LockedSecrets extends MemorySecretStore {
-  @override
-  Future<String?> read(String key) =>
-      throw const SecretsLockedException('The Keychain is locked.');
-}
-
 void main() {
   late SqliteDatabase database;
   late MemorySecretStore secrets;
@@ -110,7 +104,7 @@ void main() {
     addCredential('cred_1', 'prod', 'play_sa', 'play.prod');
 
     expect(
-      await source(_LockedSecrets()).forAndroidAppId('com.orbit.app'),
+      await source(LockedSecretStore()).forAndroidAppId('com.orbit.app'),
       isNull,
     );
   });

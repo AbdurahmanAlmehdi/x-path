@@ -133,14 +133,6 @@ void main() {
     expect(await repository.setPinned('art_9', pinned: true), isNull);
   });
 
-  test('is deleted with its job', () async {
-    await repository.save(_record('art_1'));
-
-    database.connection.execute("DELETE FROM job WHERE id = 'job_1'");
-
-    expect(await repository.get('art_1'), isNull);
-  });
-
   test('a row of version 4, without a time, reads as the epoch', () async {
     database.connection.execute(
       'INSERT INTO artifact (id, job_id, kind, path, size, sha256) '

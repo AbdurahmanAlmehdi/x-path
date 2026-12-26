@@ -42,7 +42,7 @@ class SqliteJobRepository implements JobRepository {
           job.sha,
           job.state.wire,
           job.runnerId,
-          _time(job.leaseUntil),
+          toNullableDatabaseTime(job.leaseUntil),
           job.runId,
           job.stage,
           job.name,
@@ -50,8 +50,8 @@ class SqliteJobRepository implements JobRepository {
           jsonEncode(job.narrowing),
           job.message,
           toDatabaseTime(job.createdAt),
-          _time(job.startedAt),
-          _time(job.finishedAt),
+          toNullableDatabaseTime(job.startedAt),
+          toNullableDatabaseTime(job.finishedAt),
         ],
       );
       for (final step in steps) {
@@ -107,10 +107,10 @@ class SqliteJobRepository implements JobRepository {
       [
         job.state.wire,
         job.runnerId,
-        _time(job.leaseUntil),
+        toNullableDatabaseTime(job.leaseUntil),
         job.message,
-        _time(job.startedAt),
-        _time(job.finishedAt),
+        toNullableDatabaseTime(job.startedAt),
+        toNullableDatabaseTime(job.finishedAt),
         job.id,
       ],
     );
@@ -162,8 +162,8 @@ class SqliteJobRepository implements JobRepository {
         step.message,
         step.pgid,
         step.logPath,
-        _time(step.startedAt),
-        _time(step.finishedAt),
+        toNullableDatabaseTime(step.startedAt),
+        toNullableDatabaseTime(step.finishedAt),
         step.jobId,
         step.ordinal,
       ],
@@ -183,16 +183,8 @@ class SqliteJobRepository implements JobRepository {
     return _db.updatedRows > 0;
   }
 
-  static int _flag(bool value) => value ? 1 : 0;
-
   static String? _json(Object? value) =>
       value == null ? null : jsonEncode(value);
-
-  static int? _time(DateTime? time) =>
-      time == null ? null : toDatabaseTime(time);
-
-  static DateTime? _fromTime(Object? value) =>
-      value == null ? null : fromDatabaseTime(value as int);
 
   /// The values of a step in the order of [_stepColumns].
   static List<Object?> _stepValues(StepRecord step) => [
@@ -200,15 +192,15 @@ class SqliteJobRepository implements JobRepository {
     step.ordinal,
     step.kind,
     step.state.name,
-    _flag(step.sideEffect),
+    if (step.sideEffect) 1 else 0,
     jsonEncode(step.input),
     step.attempts,
     _json(step.result),
     step.message,
     step.pgid,
     step.logPath,
-    _time(step.startedAt),
-    _time(step.finishedAt),
+    toNullableDatabaseTime(step.startedAt),
+    toNullableDatabaseTime(step.finishedAt),
   ];
 
   static JobRecord _jobFromRow(Row row) => JobRecord(
@@ -219,7 +211,7 @@ class SqliteJobRepository implements JobRepository {
     sha: row['sha'] as String?,
     state: JobState.values.firstWhere((s) => s.wire == row['state']),
     runnerId: row['runner_id'] as String?,
-    leaseUntil: _fromTime(row['lease_until']),
+    leaseUntil: fromNullableDatabaseTime(row['lease_until']),
     runId: row['run_id'] as String?,
     stage: row['stage'] as int,
     name: row['name'] as String?,
@@ -229,8 +221,8 @@ class SqliteJobRepository implements JobRepository {
         .cast<String>(),
     message: row['message'] as String?,
     createdAt: fromDatabaseTime(row['created_at'] as int),
-    startedAt: _fromTime(row['started_at']),
-    finishedAt: _fromTime(row['finished_at']),
+    startedAt: fromNullableDatabaseTime(row['started_at']),
+    finishedAt: fromNullableDatabaseTime(row['finished_at']),
   );
 
   static StepRecord _stepFromRow(Row row) => StepRecord(
@@ -247,7 +239,7 @@ class SqliteJobRepository implements JobRepository {
     message: row['message'] as String?,
     pgid: row['pgid'] as int?,
     logPath: row['log_path'] as String?,
-    startedAt: _fromTime(row['started_at']),
-    finishedAt: _fromTime(row['finished_at']),
+    startedAt: fromNullableDatabaseTime(row['started_at']),
+    finishedAt: fromNullableDatabaseTime(row['finished_at']),
   );
 }

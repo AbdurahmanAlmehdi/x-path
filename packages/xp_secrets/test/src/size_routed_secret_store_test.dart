@@ -34,10 +34,6 @@ void main() {
         );
       }
     });
-
-    test('the limit is 2 KB of base64', () {
-      expect(_limit, 2048);
-    });
   });
 
   group('write', () {

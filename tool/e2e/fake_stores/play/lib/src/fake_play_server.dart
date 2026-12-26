@@ -31,44 +31,33 @@ const _inReview = 'RELEASE_LIFECYCLE_STATE_IN_REVIEW';
 /// server records both ([commits], [FakePlayApp.cancelledReviews]), so a test
 /// can assert that a review survived and the parameter was sent.
 class FakePlayServer {
-  new _(
-    this._server,
-    this._now,
-    this._accounts,
-    this._lifetime,
-    this._editLifetime,
-  ) {
+  new _(this._server, this._now, this._editLifetime) {
     _verifier = AssertionVerifier(
-      accounts: _accounts,
+      accounts: const [fakePlayTestAccount],
       audience: tokenUri.toString(),
       now: _now,
     );
     _server.listen(_handle);
   }
 
-  /// Starts a server that accepts assertions of [accounts] (the test account
-  /// by default) and checks their expiry against [now] (the system clock by
-  /// default). Access tokens live [tokenLifetime]; edits [editLifetime].
+  /// Starts a server that accepts assertions of the test account and checks
+  /// their expiry against [now] (the system clock by default). Access tokens
+  /// live an hour; edits [editLifetime].
   static Future<FakePlayServer> start({
-    Iterable<FakePlayAccount> accounts = const [fakePlayTestAccount],
     DateTime Function()? now,
-    Duration tokenLifetime = const Duration(hours: 1),
     Duration editLifetime = const Duration(hours: 24),
   }) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     return FakePlayServer._(
       server,
       now ?? () => DateTime.now().toUtc(),
-      accounts.toList(),
-      tokenLifetime,
       editLifetime,
     );
   }
 
   final HttpServer _server;
   final DateTime Function() _now;
-  final List<FakePlayAccount> _accounts;
-  final Duration _lifetime;
+  static const _lifetime = Duration(hours: 1);
   final Duration _editLifetime;
   late final AssertionVerifier _verifier;
   var _ids = 0;
@@ -113,17 +102,15 @@ class FakePlayServer {
   /// The JSON of a service account key file for the test account, pointing at
   /// this server's token endpoint. Pass another [privateKeyPem] to get a key
   /// the server does not know.
-  String serviceAccountJson({
-    String clientEmail = fakePlayClientEmail,
-    String privateKeyPem = fakePlayPrivateKeyPem,
-  }) => jsonEncode({
-    'type': 'service_account',
-    'project_id': 'xpath-test',
-    'private_key_id': fakePlayPrivateKeyId,
-    'private_key': privateKeyPem,
-    'client_email': clientEmail,
-    'token_uri': tokenUri.toString(),
-  });
+  String serviceAccountJson({String privateKeyPem = fakePlayPrivateKeyPem}) =>
+      jsonEncode({
+        'type': 'service_account',
+        'project_id': 'xpath-test',
+        'private_key_id': fakePlayPrivateKeyId,
+        'private_key': privateKeyPem,
+        'client_email': fakePlayClientEmail,
+        'token_uri': tokenUri.toString(),
+      });
 
   /// Adds an app.
   FakePlayApp addApp(String packageName, {Set<String>? allowedAccounts}) =>
@@ -245,8 +232,6 @@ class FakePlayServer {
     unawaited(response.close());
   }
 
-  // The token endpoint.
-
   Map<String, Object?> _issue(String form) {
     final fields = Uri.splitQueryString(form);
     if (fields['grant_type'] != 'urn:ietf:params:oauth:grant-type:jwt-bearer') {
@@ -281,8 +266,6 @@ class FakePlayServer {
   }
 
   String _emailOf(String token) => token.split('-').skip(2).join('-');
-
-  // The API.
 
   (int, Object?) _route(
     String method,

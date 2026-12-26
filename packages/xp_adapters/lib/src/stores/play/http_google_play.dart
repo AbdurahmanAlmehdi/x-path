@@ -38,7 +38,6 @@ class HttpGooglePlay implements GooglePlay {
     Uri? apiBaseUrl,
     Uri? uploadBaseUrl,
     this.maxAttempts = 3,
-    this.maxWait = const Duration(seconds: 30),
     this.timeout = const Duration(seconds: 60),
     this.uploadTimeout = const Duration(minutes: 30),
     Future<void> Function(Duration)? sleep,
@@ -62,7 +61,7 @@ class HttpGooglePlay implements GooglePlay {
   final int maxAttempts;
 
   /// The longest the client waits between two attempts.
-  final Duration maxWait;
+  static const maxWait = Duration(seconds: 30);
 
   /// How long one request has to be answered.
   final Duration timeout;
@@ -351,8 +350,6 @@ class HttpGooglePlay implements GooglePlay {
     }
   }
 
-  // Errors.
-
   PlayException _error(http.Response response, Duration? retryAfter) {
     final (message, reason) = _errorMessage(response);
     final status = response.statusCode;
@@ -407,8 +404,6 @@ class HttpGooglePlay implements GooglePlay {
       return ('Google Play refused (HTTP ${response.statusCode}).', null);
     }
   }
-
-  // The resources.
 
   List<Map<String, dynamic>> _objects(Object? value) => [
     if (value is List<dynamic>)

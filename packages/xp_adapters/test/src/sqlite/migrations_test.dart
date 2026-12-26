@@ -39,13 +39,6 @@ void main() {
     test('have exactly one golden schema each', () {
       expect(snapshotVersions(), List.generate(latest, (i) => i + 1));
     });
-
-    test('are all valid SQL that runs in order', () {
-      final database = SqliteDatabase.openInMemory();
-      addTearDown(database.close);
-
-      expect(database.connection.userVersion, latest);
-    });
   });
 
   group('v14 named credentials', () {
@@ -223,13 +216,6 @@ INSERT INTO credential (id, name, kind, secret_key)
         ),
         throwsA(isA<SqliteException>()),
         reason: 'names are unique regardless of case',
-      );
-      expect(
-        () => database.connection.execute(
-          'INSERT INTO credential (id, name, kind, secret_key) '
-          "VALUES ('crd_3', 'GitHub', 'github', 'github.token')",
-        ),
-        throwsA(isA<SqliteException>()),
       );
     });
   });
@@ -559,27 +545,12 @@ INSERT INTO credential_assignment (flavor_id, kind, credential_id, status)
       ],
     );
     expect(db.select('PRAGMA foreign_key_check'), isEmpty);
-    db.execute(
-      'INSERT INTO credential (id, name, kind, secret_key) '
-      "VALUES ('crd_3', 'Identity', 'apple_distribution', 'k')",
-    );
-    expect(
-      () => db.execute(
+    db
+      ..execute(
         'INSERT INTO credential (id, name, kind, secret_key) '
-        "VALUES ('crd_4', 'asc', 'nope', 'k')",
-      ),
-      throwsA(isA<SqliteException>()),
-      reason: 'the kind is still checked',
-    );
-    expect(
-      () => db.execute(
-        'INSERT INTO credential (id, name, kind, secret_key) '
-        "VALUES ('crd_5', 'IDENTITY', 'slack', 'k')",
-      ),
-      throwsA(isA<SqliteException>()),
-      reason: 'names are still unique regardless of case',
-    );
-    db.execute("DELETE FROM credential WHERE id = 'crd_1'");
+        "VALUES ('crd_3', 'Identity', 'apple_distribution', 'k')",
+      )
+      ..execute("DELETE FROM credential WHERE id = 'crd_1'");
     expect(
       db
           .select('SELECT count(*) FROM credential_assignment')

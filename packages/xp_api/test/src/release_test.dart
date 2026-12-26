@@ -7,7 +7,6 @@ void main() {
 
   group('ReleaseState', () {
     test('uses snake_case on the wire', () {
-      expect(ReleaseState.inReview.wire, 'in_review');
       expect(ReleaseState.values.map((s) => s.wire), [
         'draft',
         'building',

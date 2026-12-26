@@ -82,17 +82,8 @@ void main() {
     versionFiles: versionFiles,
   );
 
-  Future<StepOutcome<GuardReport>> runGuard(
-    List<GuardCheckName> checks, {
-    String? releaseVersion,
-  }) => guard.run(
-    GuardInput(
-      checks: checks,
-      worktree: target(sha),
-      releaseVersion: releaseVersion,
-    ),
-    context,
-  );
+  Future<StepOutcome<GuardReport>> runGuard(List<GuardCheckName> checks) =>
+      guard.run(GuardInput(checks: checks, worktree: target(sha)), context);
 
   setUp(() async {
     fixture = GitFixture.create();

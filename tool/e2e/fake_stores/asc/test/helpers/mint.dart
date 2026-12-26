@@ -18,7 +18,6 @@ String _base64Url(List<int> bytes) =>
 String mint({
   Map<String, Object?> claims = const {},
   Map<String, Object?> header = const {},
-  String privateKeyPem = fakeAscPrivateKeyPem,
   bool tamper = false,
 }) {
   final headerJson = <String, Object?>{
@@ -38,7 +37,10 @@ String mint({
       '${_base64Url(utf8.encode(jsonEncode(headerJson)))}.'
       '${_base64Url(utf8.encode(jsonEncode(claimsJson)))}';
   final signer = ECDSASigner(SHA256Digest(), HMac(SHA256Digest(), 64))
-    ..init(true, PrivateKeyParameter<ECPrivateKey>(_privateKey(privateKeyPem)));
+    ..init(
+      true,
+      PrivateKeyParameter<ECPrivateKey>(_privateKey(fakeAscPrivateKeyPem)),
+    );
   final signature = signer.generateSignature(
     Uint8List.fromList(utf8.encode(signingInput)),
   ) as ECSignature;

@@ -21,8 +21,6 @@ class SqliteProjectRepository implements ProjectRepository {
   /// [random] is for tests; it must be cryptographically secure otherwise.
   new(this._database, {Random? random}) : _random = random ?? Random.secure();
 
-  static const _sqliteConstraintForeignKey = 787;
-
   final SqliteDatabase _database;
   final Random _random;
 
@@ -88,15 +86,14 @@ class SqliteProjectRepository implements ProjectRepository {
     try {
       _db.execute('DELETE FROM project WHERE id = ?', [id]);
     } on SqliteException catch (error) {
-      if (error.extendedResultCode == _sqliteConstraintForeignKey) {
+      if (error.extendedResultCode ==
+          SqlExtendedError.SQLITE_CONSTRAINT_FOREIGNKEY) {
         throw ProjectInUseException(id);
       }
       rethrow;
     }
     return _db.updatedRows > 0;
   }
-
-  // ------------------------------------------------------------ project row
 
   ProjectRecord? _one(ResultSet rows) =>
       rows.isEmpty ? null : _fromRow(rows.single);
@@ -142,8 +139,6 @@ class SqliteProjectRepository implements ProjectRepository {
       jsonDecode(row['edits'] as String) as Map<String, dynamic>,
     ),
   );
-
-  // ------------------------------------------------------- app and flavors
 
   /// Rewrites the app and flavor rows of [record] from its effective profile.
   void _writeProfile(ProjectRecord record) {

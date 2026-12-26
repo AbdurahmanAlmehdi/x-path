@@ -13,9 +13,7 @@ void main() {
   late ServiceDefinition definition;
   var lingering = 'Linger=no\n';
   var failing = <String>{};
-  var shown =
-      'LoadState=loaded\nActiveState=active\nSubState=running\n'
-      'MainPID=321\nUnitFileState=enabled\n';
+  late String shown;
 
   SystemdService service({ServiceScope scope = ServiceScope.user}) =>
       SystemdService(

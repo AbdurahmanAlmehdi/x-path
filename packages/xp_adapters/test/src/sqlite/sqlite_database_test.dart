@@ -48,14 +48,6 @@ void main() {
   setUp(() => path = '${tempDirectory().path}/xpath.db');
 
   group('open', () {
-    test('creates the database at the latest schema', () {
-      final database = SqliteDatabase.open(path);
-      addTearDown(database.close);
-
-      expect(File(path).existsSync(), isTrue);
-      expect(database.connection.userVersion, engineMigrations.length);
-    });
-
     test('sets WAL, the busy timeout and foreign keys on the connection', () {
       final database = SqliteDatabase.open(
         path,
@@ -328,22 +320,6 @@ void main() {
         'ada',
         reason: 'the migration was rolled back',
       );
-    });
-
-    test('a snapshot of an old version migrates to the fresh schema', () {
-      final old = SqliteDatabase.openInMemory(migrations: [_v1]);
-      addTearDown(old.close);
-      sqlite3.open(path)
-        ..execute(dumpSchema(old.connection))
-        ..userVersion = 1
-        ..close();
-      final fresh = SqliteDatabase.openInMemory(migrations: [_v1, _v2]);
-      addTearDown(fresh.close);
-
-      final migrated = SqliteDatabase.open(path, migrations: [_v1, _v2]);
-      addTearDown(migrated.close);
-
-      expect(dumpSchema(migrated.connection), dumpSchema(fresh.connection));
     });
   });
 

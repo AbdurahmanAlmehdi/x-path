@@ -9,7 +9,6 @@ import 'package:xp_client/src/artifact_download.dart';
 import 'package:xp_client/src/event_feed.dart';
 import 'package:xp_client/src/exceptions.dart';
 import 'package:xp_client/src/log_feed.dart';
-import 'package:xp_client/src/user_agent.dart';
 import 'package:xp_client/src/web_socket_connector.dart';
 
 /// Waits for [Duration]. [XpClient] uses it between reconnects; tests pass a
@@ -34,8 +33,6 @@ class XpClient {
     http.Client? httpClient,
     WebSocketConnector? connector,
     this.requestTimeout = const Duration(seconds: 30),
-    this.reconnectDelay = const Duration(seconds: 1),
-    this.maxReconnectDelay = const Duration(seconds: 30),
     Delay? delay,
   }) : _http = httpClient ?? http.Client(),
        _ownsHttp = httpClient == null,
@@ -54,10 +51,10 @@ class XpClient {
 
   /// The first wait before a stream reconnects; it doubles while the engine
   /// stays away.
-  final Duration reconnectDelay;
+  static const reconnectDelay = Duration(seconds: 1);
 
   /// The longest wait before a stream reconnects.
-  final Duration maxReconnectDelay;
+  static const maxReconnectDelay = Duration(seconds: 30);
 
   final http.Client _http;
   final bool _ownsHttp;
@@ -69,8 +66,6 @@ class XpClient {
     if (_ownsHttp) _http.close();
   }
 
-  // ---------------------------------------------------------------- system
-
   /// `GET /health`: whether the engine serves. Needs no token.
   Future<HealthResponse> health() async => HealthResponse.fromJson(
     await _json(await _send('GET', ['health'], authenticated: false)),
@@ -80,8 +75,6 @@ class XpClient {
   Future<VersionResponse> version() async => VersionResponse.fromJson(
     await _json(await _send('GET', ['version'], authenticated: false)),
   );
-
-  // -------------------------------------------------------------- projects
 
   /// `GET /projects`: every project, oldest first.
   Future<List<Project>> listProjects() async =>
@@ -115,8 +108,6 @@ class XpClient {
   Future<void> removeProject(String id) async {
     await _send('DELETE', ['projects', id]);
   }
-
-  // ------------------------------------------------------------- workflows
 
   /// `GET /workflows/schema`: what a workflow document may name.
   Future<WorkflowSchema> getWorkflowSchema() async => WorkflowSchema.fromJson(
@@ -254,8 +245,6 @@ class XpClient {
     ),
   );
 
-  // ------------------------------------------------------------- runs, jobs
-
   /// `GET /runs`: the runs newest first, of [projectId], of [workflowId]
   /// and in [state] when given, dispatched before the run [before] when
   /// given, at most [limit].
@@ -376,8 +365,6 @@ class XpClient {
     maxDelay: maxReconnectDelay,
   ).stream;
 
-  // ------------------------------------------------------------- artifacts
-
   /// `GET /artifacts/{id}`.
   Future<Artifact> getArtifact(String id) async =>
       Artifact.fromJson(await _json(await _send('GET', ['artifacts', id])));
@@ -403,8 +390,6 @@ class XpClient {
       fileName: disposition == null ? null : _fileNameOf(disposition),
     );
   }
-
-  // ----------------------------------------------------------- credentials
 
   /// `GET /credentials`: the named credentials of the engine, with the
   /// flavors that use each.
@@ -578,8 +563,6 @@ class XpClient {
     await _send('DELETE', ['projects', projectId, 'credentials', credentialId]);
   }
 
-  // ---------------------------------------------------------- github token
-
   /// `GET /github-token`: whether the engine has its GitHub token, and who
   /// GitHub says it belongs to.
   Future<GitHubTokenStatus> getGitHubToken() async =>
@@ -609,8 +592,6 @@ class XpClient {
     await _send('DELETE', ['github-token']);
   }
 
-  // ---------------------------------------------------- tokens and doctor
-
   /// `POST /tokens`: makes a token called [name] for `xp` or `xp mcp`
   /// ([kind]); only an app token may. The answer holds its secret, shown
   /// this once.
@@ -636,8 +617,6 @@ class XpClient {
   Future<void> revokeToken(String id) async {
     await _send('DELETE', ['tokens', id]);
   }
-
-  // ---------------------------------------------------------------- people
 
   /// `GET /me`: the person this client's token belongs to, and what it may
   /// do.
@@ -685,8 +664,6 @@ class XpClient {
     await _send('DELETE', ['people', id]);
   }
 
-  // ------------------------------------------------------- web dashboard
-
   /// `POST /people/{id}/sign-in-codes`: a one-time code that signs the
   /// person [personId] in to the web dashboard. An admin's for anyone; this
   /// client's own person's with an `app` or `cli` token. Shown this once.
@@ -733,8 +710,6 @@ class XpClient {
   /// `GET /doctor`: what the engine finds about the machine it runs on.
   Future<DoctorResponse> doctor() async =>
       DoctorResponse.fromJson(await _json(await _send('GET', ['doctor'])));
-
-  // ------------------------------------------------------------- approvals
 
   /// `GET /approvals`, newest first, of one [projectId] or [state] if given.
   Future<List<Approval>> listApprovals({
@@ -794,8 +769,6 @@ class XpClient {
           ], body: gates.toJson()),
         ),
       );
-
-  // -------------------------------------------------------------- releases
 
   /// `GET /releases`, newest first, narrowed by [projectId], [app] and
   /// [state] if given.
@@ -926,8 +899,6 @@ class XpClient {
         await _json(await _send('GET', ['releases', id, 'notes'])),
       );
 
-  // --------------------------------------------------------------- storage
-
   /// `GET /storage`.
   Future<StorageReport> getStorage() async =>
       StorageReport.fromJson(await _json(await _send('GET', ['storage'])));
@@ -953,8 +924,6 @@ class XpClient {
           await _send('PUT', ['storage', 'retention'], body: settings.toJson()),
         ),
       );
-
-  // --------------------------------------------------------------- runners
 
   /// `GET /runners`: every runner, oldest first, revoked ones included.
   Future<List<Runner>> listRunners() async =>
@@ -1075,8 +1044,6 @@ class XpClient {
     return Artifact.fromJson(await _json(await _collect(response)));
   }
 
-  // ---------------------------------------------------------------- events
-
   /// Watches the engine's events: `GET /events`.
   ///
   /// With [after], the stream first replays the events after that `seq`; a
@@ -1100,8 +1067,6 @@ class XpClient {
     initialDelay: reconnectDelay,
     maxDelay: maxReconnectDelay,
   ).stream;
-
-  // ------------------------------------------------------------- transport
 
   /// The URL of [segments] of the API: under `/api/v1`, or at the root of
   /// an engine older than `/api/v1` (ADR 0018).
@@ -1149,7 +1114,7 @@ class XpClient {
   static const _apiMount = ['api', 'v1'];
 
   Map<String, String> _headers({required bool authenticated}) => {
-    HttpHeaders.userAgentHeader: clientUserAgent(),
+    HttpHeaders.userAgentHeader: 'xp_client (API v$apiVersion)',
     HttpHeaders.acceptHeader: 'application/json',
     if (authenticated) HttpHeaders.authorizationHeader: 'Bearer $token',
   };

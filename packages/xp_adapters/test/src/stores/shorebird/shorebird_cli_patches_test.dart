@@ -10,12 +10,6 @@ import '../../../helpers/memory_secret_store.dart';
 const _appId = '8b7e4a52-3c7e-4d57-bd3b-1f2b1b6c9c11';
 const _success = '{"status": "success", "data": {}}';
 
-class _LockedSecrets extends MemorySecretStore {
-  @override
-  Future<String?> read(String key) =>
-      throw const SecretsLockedException('The Keychain is locked.');
-}
-
 void main() {
   late FakeProcessRunner runner;
   late MemorySecretStore secrets;
@@ -123,7 +117,7 @@ void main() {
 
   test('says when the key cannot be read or is gone', () async {
     await expectLater(
-      change(PatchAction.promote, store: _LockedSecrets()),
+      change(PatchAction.promote, store: LockedSecretStore()),
       fails(contains('The Keychain is locked.')),
     );
     await expectLater(

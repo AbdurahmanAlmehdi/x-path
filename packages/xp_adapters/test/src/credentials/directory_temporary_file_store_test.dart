@@ -22,10 +22,8 @@ void main() {
 
     expect(File(file.path).readAsBytesSync(), [0, 1, 250, 255]);
     expect(p.dirname(file.path), root);
-    if (!Platform.isWindows) {
-      expect(File(file.path).statSync().mode & 0x1ff, 384); // 0600
-      expect(Directory(root).statSync().mode & 0x1ff, 448); // 0700
-    }
+    expect(File(file.path).statSync().mode & 0x1ff, 384); // 0600
+    expect(Directory(root).statSync().mode & 0x1ff, 448); // 0700
   });
 
   test('makes a new file every time', () async {
