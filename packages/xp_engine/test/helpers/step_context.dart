@@ -25,3 +25,9 @@ class NoProcessContext implements StepContext {
     void Function(OutputLine line)? onLine,
   }) => throw StateError('This step must not start a process.');
 }
+
+/// A [NoProcessContext] of a job that is stopping.
+class StoppingContext extends NoProcessContext {
+  @override
+  bool get isStopping => true;
+}

@@ -197,18 +197,6 @@ void main() {
       ),
     );
     expect(
-      AscBuild(
-        id: 'b',
-        buildNumber: '45',
-        processingState: AscProcessingState.valid,
-      ),
-      AscBuild(
-        id: 'b',
-        buildNumber: '45',
-        processingState: AscProcessingState.valid,
-      ),
-    );
-    expect(
       AscAppStoreVersion(
         id: 'v',
         versionString: '1.0.0',

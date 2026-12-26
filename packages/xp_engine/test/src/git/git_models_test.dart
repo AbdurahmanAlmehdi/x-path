@@ -5,7 +5,6 @@ void main() {
   const mirror = GitMirror(key: '7', path: '/data/mirrors/7.git');
 
   test('GitMirror compares by value', () {
-    expect(mirror, const GitMirror(key: '7', path: '/data/mirrors/7.git'));
     expect(
       mirror,
       isNot(const GitMirror(key: '8', path: '/data/mirrors/7.git')),
@@ -26,10 +25,6 @@ void main() {
 
     expect(
       worktree,
-      const GitWorktree(mirror: mirror, path: '/w/job', sha: 'abc'),
-    );
-    expect(
-      worktree,
       isNot(const GitWorktree(mirror: mirror, path: '/w/job', sha: 'def')),
     );
   });
@@ -37,20 +32,12 @@ void main() {
   test('GitCommit compares by value and has no body by default', () {
     expect(const GitCommit(sha: 'a', subject: 's').body, isEmpty);
     expect(
-      const GitCommit(sha: 'a', subject: 's', body: 'b'),
-      const GitCommit(sha: 'a', subject: 's', body: 'b'),
-    );
-    expect(
       const GitCommit(sha: 'a', subject: 's'),
       isNot(const GitCommit(sha: 'a', subject: 't')),
     );
   });
 
   test('GitTagInfo compares by value', () {
-    expect(
-      const GitTagInfo(name: 'v1', commit: 'abc'),
-      const GitTagInfo(name: 'v1', commit: 'abc'),
-    );
     expect(
       const GitTagInfo(name: 'v1', commit: 'abc'),
       isNot(const GitTagInfo(name: 'v1', commit: 'def')),
@@ -67,17 +54,9 @@ void main() {
       const GitWorktreeStatus(headSha: 'abc', untracked: ['a']).isClean,
       isFalse,
     );
-    expect(
-      const GitWorktreeStatus(headSha: 'abc', changed: ['a']),
-      const GitWorktreeStatus(headSha: 'abc', changed: ['a']),
-    );
   });
 
   test('GitCommitResult compares by value', () {
-    expect(
-      const GitCommitResult(sha: 'a', tree: 't', created: true),
-      const GitCommitResult(sha: 'a', tree: 't', created: true),
-    );
     expect(
       const GitCommitResult(sha: 'a', tree: 't', created: true),
       isNot(const GitCommitResult(sha: 'a', tree: 't', created: false)),

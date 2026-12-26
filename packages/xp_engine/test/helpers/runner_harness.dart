@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 
+import 'approval_harness.dart';
 import 'credential_harness.dart';
 import 'job_harness.dart';
 import 'people.dart' as people;
@@ -220,7 +221,6 @@ class FakeRunner {
     int ordinal,
     StepState state, {
     int attempts = 1,
-    Map<String, dynamic>? result,
     String? message,
     LeaseRef? lease,
   }) {
@@ -232,7 +232,6 @@ class FakeRunner {
         ordinal: ordinal,
         state: state,
         attempts: attempts,
-        result: result,
         message: message,
       ),
     );
@@ -299,8 +298,6 @@ class RunnerHarness {
   });
 
   static Future<RunnerHarness> create({
-    Set<Capability> local = const {Capability.flutter},
-    int localSlots = 1,
     JobRepository? jobRepository,
     JobLogs Function(JobLogStore store)? hubLogs,
     RunnerRepository Function(RunnerRepository inner)? wrapRunners,
@@ -325,7 +322,11 @@ class RunnerHarness {
       runs: runs,
       events: jobs.events,
       runners: [
-        LocalRunner(jobs: jobs.runner, capabilities: local, slots: localSlots),
+        LocalRunner(
+          jobs: jobs.runner,
+          capabilities: const {Capability.flutter},
+          slots: 1,
+        ),
       ],
       onError: (error, _) => errors.add(error),
     );
@@ -482,7 +483,6 @@ class RunnerHarness {
     List<StepPlan>? steps,
     List<String> needs = const [],
     int stage = 0,
-    String project = 'prj_1',
     String? name,
   }) async {
     final runId = 'run_${++_runs}';
@@ -490,7 +490,7 @@ class RunnerHarness {
     await runs.create(
       RunRecord(
         id: runId,
-        projectId: project,
+        projectId: 'prj_1',
         workflowId: 'wf_1',
         workflowVersionId: 'wfv_1',
         sha: 'a' * 40,
@@ -500,7 +500,7 @@ class RunnerHarness {
     );
     final job = await jobs.runner.create(
       workflowVersionId: 'wfv_1',
-      projectId: project,
+      projectId: 'prj_1',
       sha: 'a' * 40,
       runId: runId,
       stage: stage,
@@ -521,13 +521,7 @@ class RunnerHarness {
   Future<List<StepRecord>> steps(String id) => jobs.jobs.steps(id);
 
   /// The events logged so far.
-  Future<List<EngineEvent>> events() async {
-    final logged = <SequencedEvent>[];
-    final subscription = jobs.events.subscribe(after: 0).listen(logged.add);
-    await Future<void>.delayed(Duration.zero);
-    await subscription.cancel();
-    return [for (final entry in logged) entry.event];
-  }
+  Future<List<EngineEvent>> events() => loggedEvents(jobs.events);
 
   /// The events of type [T] logged so far.
   Future<List<T>> eventsOf<T extends EngineEvent>() async =>

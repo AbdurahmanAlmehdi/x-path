@@ -182,17 +182,13 @@ String pubspec({
     '${version == null ? '' : 'version: $version\n'}'
     'dependencies:\n  flutter:\n    sdk: flutter\n$extra';
 
-/// A Gradle script for a plain app: [applicationId] and optionally a
+/// A Gradle script for a plain app, optionally with a
 /// `key.properties` reference.
-String gradle({
-  String applicationId = 'com.example.demo',
-  bool keystore = true,
-  String flavors = '',
-}) =>
+String gradle({bool keystore = true, String flavors = ''}) =>
     '''
 ${keystore ? 'val p = rootProject.file("key.properties")' : ''}
 android {
-    defaultConfig { applicationId = "$applicationId" }
+    defaultConfig { applicationId = "com.example.demo" }
     $flavors
 }
 ''';

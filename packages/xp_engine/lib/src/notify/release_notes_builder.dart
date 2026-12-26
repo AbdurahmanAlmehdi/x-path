@@ -1,5 +1,6 @@
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/src/git/git_models.dart';
+import 'package:xp_engine/src/notify/notice.dart';
 
 /// Turns the commits of a release into notes: groups by conventional-commit
 /// type, as Slack `mrkdwn` and as WhatsApp text (D-22).
@@ -92,8 +93,8 @@ class ReleaseNotesBuilder {
       groups: groups,
       compareUrl: compareUrl,
       slack: render(
-        bold: (value) => '*${_slack(value)}*',
-        text: _slack,
+        bold: (value) => '*${Notice.escapeSlack(value)}*',
+        text: Notice.escapeSlack,
         link: (url) => '<$url|Full changelog>',
       ),
       whatsapp: render(
@@ -136,9 +137,4 @@ class ReleaseNotesBuilder {
   static String _describe(ReleaseNoteItem item) => item.scope == null
       ? item.description
       : '${item.scope}: ${item.description}';
-
-  static String _slack(String text) => text
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;');
 }

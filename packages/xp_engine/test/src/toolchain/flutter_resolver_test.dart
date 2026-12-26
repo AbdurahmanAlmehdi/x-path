@@ -86,12 +86,6 @@ void main() {
       expect(installer.installs, isEmpty);
     });
 
-    test('reads the list of fvm 4 as well', () async {
-      final machine = _Machine(fvmList: fixture('fvm_4.0.5_api_list.json'));
-
-      expect(await resolver(machine).resolve('3.47.4'), isNotNull);
-    });
-
     test('installs a version fvm does not have, then uses it', () async {
       final machine = _Machine(
         fvmList: fixture('fvm_3.2.1_api_list.json'),

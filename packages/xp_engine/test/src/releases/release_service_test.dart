@@ -24,16 +24,9 @@ Matcher _throws<T extends ReleaseException>(String text) =>
 
 /// A repository whose list of open releases is a snapshot, as one that was
 /// read before another action changed a release.
-class _StaleRepository implements ReleaseRepository {
-  new(this.inner);
-
-  final InMemoryReleaseRepository inner;
-
+class _StaleRepository extends InMemoryReleaseRepository {
   /// What `list` answers for a state filter, when set.
   List<ReleaseRecord>? frozen;
-
-  @override
-  Future<ReleaseRecord?> get(String id) => inner.get(id);
 
   @override
   Future<List<ReleaseRecord>> list({
@@ -42,25 +35,11 @@ class _StaleRepository implements ReleaseRepository {
     Set<ReleaseState>? states,
   }) async => states != null && frozen != null
       ? frozen!
-      : await inner.list(
+      : await super.list(
           projectId: projectId,
           appPath: appPath,
           states: states,
         );
-
-  @override
-  Future<void> create(ReleaseRecord release) => inner.create(release);
-
-  @override
-  Future<void> update(ReleaseRecord release) => inner.update(release);
-
-  @override
-  Future<void> addEvent(String releaseId, ReleaseEvent event) =>
-      inner.addEvent(releaseId, event);
-
-  @override
-  Future<List<ReleaseEvent>> events(String releaseId) =>
-      inner.events(releaseId);
 }
 
 void main() {
@@ -183,12 +162,11 @@ void main() {
     );
 
     test('does not abandon a release that moved on while it looked', () async {
-      final inner = InMemoryReleaseRepository();
-      final stale = _StaleRepository(inner);
+      final stale = _StaleRepository();
       h = await ReleaseHarness.create(repository: stale);
       final first = await h.open();
       // The list will show it as the draft it was ...
-      stale.frozen = [(await inner.get(first))!];
+      stale.frozen = [(await stale.get(first))!];
       // ... but an upload moved it on before it was abandoned.
       await h.finishBuild(first);
       await h.service.sync(first);
@@ -342,7 +320,6 @@ void main() {
       final job = await h.addJob(id, [
         ('build.android', StepState.running, null),
       ]);
-      final loose = await h.addJob(id, const []);
       await h.jobs.create(
         JobRecord(
           id: 'job_loose',
@@ -361,7 +338,6 @@ void main() {
       await h.service.syncJob(job);
 
       expect((await h.record(id)).state, ReleaseState.building);
-      expect(loose, isNotEmpty);
     });
 
     test('concurrent syncs move a release once', () async {
@@ -968,17 +944,8 @@ void main() {
   group('the rollout', () {
     late String id;
 
-    Future<void> live() async {
-      id = await h.open();
-      await h.finishBuild(id);
-      await h.service.sync(id);
-      for (final store in ReleaseStore.values) {
-        await h.service.setStoreStatus(id, store, StoreState.live, by: owner());
-      }
-    }
-
     test('is requested through the release-rollout workflow', () async {
-      await live();
+      id = await h.live();
 
       final run = await h.service.requestRollout(
         id,
@@ -1009,7 +976,7 @@ void main() {
     });
 
     test('refuses a change the store cannot make', () async {
-      await live();
+      id = await h.live();
 
       await expectLater(
         h.service.requestRollout(
@@ -1062,17 +1029,8 @@ void main() {
   group('the promotion', () {
     late String id;
 
-    Future<void> live() async {
-      id = await h.open();
-      await h.finishBuild(id);
-      await h.service.sync(id);
-      for (final store in ReleaseStore.values) {
-        await h.service.setStoreStatus(id, store, StoreState.live, by: owner());
-      }
-    }
-
     test('is requested through the release-promote workflow', () async {
-      await live();
+      id = await h.live();
 
       final run = await h.service.requestPromotion(
         id,
@@ -1133,17 +1091,8 @@ void main() {
   group('the merge', () {
     late String id;
 
-    Future<void> live() async {
-      id = await h.open();
-      await h.finishBuild(id);
-      await h.service.sync(id);
-      for (final store in ReleaseStore.values) {
-        await h.service.setStoreStatus(id, store, StoreState.live, by: owner());
-      }
-    }
-
     test('is requested through the release-merge workflow', () async {
-      await live();
+      id = await h.live();
 
       final run = await h.service.requestMerge(id, origin: _sam);
 
@@ -1164,7 +1113,7 @@ void main() {
     });
 
     test('asked again, answers with the run that is under way', () async {
-      await live();
+      id = await h.live();
       final first = await h.service.requestMerge(id);
 
       final second = await h.service.requestMerge(id);
@@ -1208,9 +1157,9 @@ void main() {
     });
 
     test('makes the release merged once the merge step succeeded', () async {
-      await live();
+      id = await h.live();
       await h.service.requestMerge(id);
-      final job = await h.addJob(
+      await h.addJob(
         id,
         [
           ('gate', StepState.succeeded, {}),
@@ -1229,12 +1178,11 @@ void main() {
       expect(release.state, ReleaseState.merged);
       expect(release.mergeCommit, 'c' * 40);
       expect(release.mergeEnabled, isFalse);
-      expect(job, isNotEmpty);
       expect(_summary(await h.releaseEvents()).last, 'state live->merged');
     });
 
     test('lets the merge be requested again when its run ended', () async {
-      await live();
+      id = await h.live();
       await h.service.requestMerge(id);
       await h.addJob(
         id,
@@ -1256,7 +1204,7 @@ void main() {
     });
 
     test('keeps waiting while the merge run waits for the owner', () async {
-      await live();
+      id = await h.live();
       await h.service.requestMerge(id);
       await h.addJob(
         id,

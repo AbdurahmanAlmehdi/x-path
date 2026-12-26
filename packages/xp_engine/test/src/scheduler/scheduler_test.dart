@@ -314,7 +314,7 @@ void main() {
       final mac = f.local(
         capabilities: {Capability.flutter, Capability.iosSign},
       );
-      f.build([_Named('linux', f.local()), mac]);
+      f.build([_Spy('linux', f.local(), f.harness.jobs), mac]);
       final ids = await f.run([
         const _Spec('ios', needs: ['flutter', 'ios-sign']),
       ]);
@@ -537,13 +537,12 @@ void main() {
     });
 
     test('counts a signing job that runs from before the pass', () async {
-      Scheduler first() => f.scheduler;
       final mac = {Capability.flutter, Capability.iosSign};
       f.build([f.local(capabilities: mac, slots: 4)]);
       final earlier = await f.run([
         const _Spec('ios 1', needs: ['ios-sign']),
       ]);
-      await first().pump();
+      await f.scheduler.pump();
       expect(await f.state(earlier['ios 1']!), JobState.running);
 
       // The engine restarted: a new scheduler learns it from the database.
@@ -563,7 +562,11 @@ void main() {
     test('is one job per machine, so another Mac takes the next', () async {
       f.build([
         f.local(capabilities: {Capability.iosSign}),
-        _Named('mini', f.local(capabilities: {Capability.iosSign})),
+        _Spy(
+          'mini',
+          f.local(capabilities: {Capability.iosSign}),
+          f.harness.jobs,
+        ),
       ]);
       final ids = await f.run([
         const _Spec('ios 1', needs: ['ios-sign']),
@@ -600,7 +603,7 @@ void main() {
 
     test('names the connected runner a job can go to', () async {
       f
-        ..build([f.local(), _Named('linux', f.local())])
+        ..build([f.local(), _Spy('linux', f.local(), f.harness.jobs)])
         ..scheduler.pairedRunners = _PairedRunners([
           paired('linux', 'linux-builder-01'),
         ]);
@@ -610,7 +613,7 @@ void main() {
         runner: 'linux-builder-01',
         waitReason: null,
       ));
-      f.build([_Named('linux', f.local())]);
+      f.build([_Spy('linux', f.local(), f.harness.jobs)]);
       expect(
         (await f.scheduler.placement(['android'], ['build.android'])).runner,
         'linux',
@@ -642,7 +645,12 @@ void main() {
 
       f.build([
         f.local(capabilities: {Capability.flutter}),
-        _EngineOnlyRefused(f.local(capabilities: {Capability.iosSign})),
+        _Spy(
+          'rnr_remote',
+          f.local(capabilities: {Capability.iosSign}),
+          f.harness.jobs,
+          refuses: const {'upload.appStore'},
+        ),
       ]);
       expect(
         (await f.scheduler.placement(
@@ -657,6 +665,9 @@ void main() {
 
   group('any-of needs (ADR 0014)', () {
     const both = 'ios-sign|ios-linux';
+    const flavor =
+        'the job uses Shorebird iOS, which needs macOS (Shorebird iOS on '
+        'Linux is not decided)';
 
     _Spy spy(String id, Capability ios, {int slots = 2}) =>
         _Spy(id, f.local(slots: slots), f.harness.jobs)..extra.add(ios);
@@ -737,9 +748,6 @@ void main() {
     });
 
     test('say why Linux was ruled out while a narrowed job waits', () async {
-      const flavor =
-          'the job uses Shorebird iOS, which needs macOS (Shorebird iOS on '
-          'Linux is not decided)';
       final linux = spy('rnr_linux', Capability.iosLinux);
       f.build([f.local(), linux]);
       final ids = await f.run([
@@ -758,9 +766,6 @@ void main() {
     });
 
     test('say why Linux was ruled out while a busy Mac is awaited', () async {
-      const flavor =
-          'the job uses Shorebird iOS, which needs macOS (Shorebird iOS on '
-          'Linux is not decided)';
       final mac = spy('rnr_mac', Capability.iosSign);
       final linux = spy('rnr_linux', Capability.iosLinux);
       f.build([mac, linux]);
@@ -826,6 +831,11 @@ void main() {
         await f.finish(first['prepare']!);
         await f.settle();
         expect(await f.state(second['prepare']!), JobState.running);
+        expect((await f.runs.get('run_1'))!.lockHeld, isFalse);
+        expect((await f.runs.get('run_2'))!.lockHeld, isTrue);
+        await f.finish(second['prepare']!);
+        await f.settle();
+        expect((await f.runs.get('run_2'))!.lockHeld, isFalse);
       },
     );
 
@@ -931,21 +941,6 @@ void main() {
       expect(await f.state(first['prepare']!), JobState.running);
       expect(await f.state(other['prepare']!), JobState.running);
       expect(await f.state(dev['build']!), JobState.running);
-    });
-
-    test('is let go at the end of a release, so the next one starts', () async {
-      f.build([f.local(slots: 4)]);
-      final first = await f.run([const _Spec('prepare')], lock: true);
-      final second = await f.run([const _Spec('prepare')], lock: true);
-      await f.scheduler.pump();
-      await f.finish(first['prepare']!);
-      await f.settle();
-
-      expect((await f.runs.get('run_1'))!.lockHeld, isFalse);
-      expect((await f.runs.get('run_2'))!.lockHeld, isTrue);
-      await f.finish(second['prepare']!);
-      await f.settle();
-      expect((await f.runs.get('run_2'))!.lockHeld, isFalse);
     });
   });
 
@@ -1087,7 +1082,7 @@ void main() {
       ];
       f.scheduler = Scheduler(
         runner: f.harness.runner,
-        records: _StaleJobs(f.harness.jobs, stale),
+        records: _StaleJobs(stale),
         runs: f.runs,
         events: f.harness.events,
         runners: [f.local()],
@@ -1314,7 +1309,7 @@ void main() {
       f.scheduler = Scheduler(
         runner: f.harness.runner,
         records: f.harness.jobs,
-        runs: _FailingRuns(f.runs),
+        runs: _FailingRuns(),
         events: f.harness.events,
         runners: [f.local()],
         onError: (error, _) => f.errors.add(error),
@@ -1344,7 +1339,7 @@ void main() {
       f.scheduler = Scheduler(
         runner: f.harness.runner,
         records: f.harness.jobs,
-        runs: _FailingRuns(f.runs),
+        runs: _FailingRuns(),
         events: f.harness.events,
         runners: [f.local()],
       );
@@ -1353,56 +1348,6 @@ void main() {
       await f.scheduler.pump();
     });
   });
-}
-
-/// A runner under another id.
-class _Named implements SchedulerRunner {
-  const new(this.id, this._inner);
-
-  @override
-  final String id;
-  final LocalRunner _inner;
-
-  @override
-  Set<Capability> get capabilities => _inner.capabilities;
-
-  @override
-  int get slots => _inner.slots;
-
-  @override
-  bool accepts(Iterable<String> stepKinds) => _inner.accepts(stepKinds);
-
-  @override
-  Future<void> launch(String jobId) => _inner.launch(jobId);
-
-  @override
-  Future<void> whenFinished(String jobId) => _inner.whenFinished(jobId);
-}
-
-/// A remote runner: it takes no step only the engine runs.
-class _EngineOnlyRefused implements SchedulerRunner {
-  const new(this._inner);
-
-  final LocalRunner _inner;
-
-  @override
-  String get id => 'rnr_remote';
-
-  @override
-  Set<Capability> get capabilities => _inner.capabilities;
-
-  @override
-  int get slots => _inner.slots;
-
-  @override
-  bool accepts(Iterable<String> stepKinds) =>
-      RemoteStepPolicy.canRunRemotely(stepKinds);
-
-  @override
-  Future<void> launch(String jobId) => _inner.launch(jobId);
-
-  @override
-  Future<void> whenFinished(String jobId) => _inner.whenFinished(jobId);
 }
 
 /// A runner that finds the job cancelled when it is asked to start it.
@@ -1434,65 +1379,19 @@ class _Cancelling implements SchedulerRunner {
 }
 
 /// Runs that cannot be read.
-class _FailingRuns implements RunRepository {
-  const new(this._inner);
-
-  final RunRepository _inner;
-
-  @override
-  Future<void> create(RunRecord run) => _inner.create(run);
-
+class _FailingRuns extends InMemoryRunRepository {
   @override
   Future<RunRecord?> get(String id) async => throw StateError('disk on fire');
-
-  @override
-  Future<void> setLockHeld(String id, {required bool held}) =>
-      _inner.setLockHeld(id, held: held);
-
-  @override
-  Future<List<RunRecord>> held() => _inner.held();
-
-  @override
-  Future<List<RunRecord>> list({
-    String? projectId,
-    String? workflowId,
-    String? before,
-    int limit = 50,
-  }) => _inner.list(
-    projectId: projectId,
-    workflowId: workflowId,
-    before: before,
-    limit: limit,
-  );
 }
 
 /// A job repository whose list of waiting jobs is out of date.
 class _StaleJobs extends InMemoryJobRepository {
-  new(this._inner, this._stale);
+  new(this._stale);
 
-  final JobRepository _inner;
   final List<JobRecord> _stale;
 
   @override
-  Future<List<JobRecord>> list({required Set<JobState> states}) async =>
-      states.contains(JobState.waitingForApproval)
-      ? _stale
-      : await _inner.list(states: states);
-
-  @override
-  Future<JobRecord?> get(String id) => _inner.get(id);
-
-  @override
-  Future<List<StepRecord>> steps(String jobId) => _inner.steps(jobId);
-
-  @override
-  Future<List<JobRecord>> forRun(String runId) => _inner.forRun(runId);
-
-  @override
-  Future<void> updateJob(JobRecord job) => _inner.updateJob(job);
-
-  @override
-  Future<void> updateStep(StepRecord step) => _inner.updateStep(step);
+  Future<List<JobRecord>> list({required Set<JobState> states}) async => _stale;
 }
 
 /// A runner that remembers which jobs it was given and marks them as its own,
@@ -1505,13 +1404,11 @@ class _Spy implements SchedulerRunner {
   final LocalRunner _inner;
   final JobRepository _jobs;
 
-  /// The step kinds it refuses.
   final Set<String> refuses;
 
   /// Capabilities it has besides those of the inner runner.
   final extra = <Capability>{};
 
-  /// The jobs it was given.
   final launched = <String>[];
 
   @override

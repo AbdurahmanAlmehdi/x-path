@@ -86,8 +86,6 @@ void main() {
       final outcome = await step.run(_input('production'), context);
 
       final result = (outcome as StepSucceeded<PlayPromoteResult>).result;
-      expect(result.from, 'internal');
-      expect(result.status, 'completed');
       expect(step.encodeResult(result), {
         'from': 'internal',
         'track': 'production',

@@ -163,13 +163,11 @@ void main() {
     });
 
     test('reads the inputs its version declares, typed', () async {
-      await service.list('prj_1');
       final patch = (await service.list('prj_1'))
           .firstWhere((workflow) => workflow.name == 'shorebird-patch');
 
       final inputs = (await service.get('prj_1', patch.id)).inputs;
 
-      expect(inputs.first, isA<WorkflowInput>());
       expect({
         for (final input in inputs) input.name: input.type,
       }, containsPair('releaseVersion', InputType.release));

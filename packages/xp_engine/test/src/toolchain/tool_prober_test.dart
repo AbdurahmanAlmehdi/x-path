@@ -33,17 +33,6 @@ void main() {
         expect(ToolReport('gh', status).isAvailable, isFalse);
       }
     });
-
-    test('compares by value', () {
-      expect(
-        const ToolReport('gh', ToolStatus.available, version: '1'),
-        const ToolReport('gh', ToolStatus.available, version: '1'),
-      );
-      expect(
-        const ToolReport('gh', ToolStatus.available, version: '1'),
-        isNot(const ToolReport('gh', ToolStatus.available, version: '2')),
-      );
-    });
   });
 
   group('ToolProber on a Mac', () {

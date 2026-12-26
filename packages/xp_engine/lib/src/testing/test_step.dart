@@ -62,8 +62,8 @@ class TestStep extends Step<TestInput, TestStepResult> {
 
   final Random _random;
 
-  /// The variables of the engine's environment that `flutter test` reads on
-  /// top of the allowed ones.
+  /// The variables of the engine's environment that Flutter reads on top of
+  /// the allowed ones.
   static const environmentNames = [
     'PUB_CACHE',
     'PUB_HOSTED_URL',
@@ -99,7 +99,7 @@ class TestStep extends Step<TestInput, TestStepResult> {
       return StepFailed(error.message);
     }
 
-    final parser = MachineTestParser(appDirectory: input.appDirectory);
+    final parser = MachineTestParser(appDirectory: input.worktree.appDirectory);
     final exit = await context.run(
       ProcessCommand(
         flutter.flutterExecutable,
@@ -109,7 +109,7 @@ class TestStep extends Step<TestInput, TestStepResult> {
           if (input.tags.isNotEmpty) ...['--tags', _tagSelector(input.tags)],
           ...input.paths,
         ],
-        workingDirectory: input.appDirectory,
+        workingDirectory: input.worktree.appDirectory,
         environment: const {'CI': 'true'},
         passThroughEnvironment: environmentNames,
       ),

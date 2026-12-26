@@ -78,8 +78,6 @@ class ApprovalService implements ApprovalGate {
   static const _expiredReason =
       'Nobody decided within 24 hours; an expired approval counts as denied.';
 
-  // ---------------------------------------------------------------- asking
-
   @override
   Future<GateDecision> check(GateRequest request) async {
     final config = await _gates.get(request.projectId);
@@ -132,8 +130,6 @@ class ApprovalService implements ApprovalGate {
         '${reason == null ? '' : ': $reason'}.';
   }
 
-  // --------------------------------------------------------------- reading
-
   /// The approvals, newest first; only those of the project [projectId] and in
   /// [state] if given. Requests whose time is up are expired first.
   Future<List<Approval>> list({String? projectId, ApprovalState? state}) async {
@@ -151,8 +147,6 @@ class ApprovalService implements ApprovalGate {
   ///
   /// Throws an [ApprovalNotFoundException] if there is none.
   Future<Approval> get(String id) async => (await _require(id)).toApi();
-
-  // -------------------------------------------------------------- deciding
 
   /// Approves the approval [id] if [approve], else denies it, as the device
   /// [by]. Returns the approval as decided.
@@ -208,8 +202,6 @@ class ApprovalService implements ApprovalGate {
     return decided.toApi();
   }
 
-  // -------------------------------------------------------------- expiring
-
   /// Expires the requests whose time is up, announces each, and resumes the
   /// jobs that wait for them so that their gates fail. Returns how many
   /// expired.
@@ -253,8 +245,6 @@ class ApprovalService implements ApprovalGate {
     if (record == null) throw ApprovalNotFoundException(id);
     return await _settle(record, resume: true);
   }
-
-  // ----------------------------------------------------------------- gates
 
   /// Which actions of the project [projectId] wait for an approval: every
   /// action.
@@ -312,8 +302,6 @@ class ApprovalService implements ApprovalGate {
     if (loosened.isNotEmpty) await _resume(projectId);
     return applied;
   }
-
-  // --------------------------------------------------------------- helpers
 
   Future<void> _requireProject(String projectId) async {
     if (await _projects.get(projectId) == null) {

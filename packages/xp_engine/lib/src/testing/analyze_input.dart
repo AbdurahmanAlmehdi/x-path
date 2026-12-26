@@ -40,11 +40,6 @@ class AnalyzeInput extends Equatable {
   /// only, `warning` on warnings too, `info` on any issue.
   final AnalyzeSeverity failOn;
 
-  /// The app's directory.
-  String get appDirectory => worktree.appPath == '.'
-      ? worktree.path
-      : '${worktree.path}/${worktree.appPath}';
-
   /// The stored form.
   Map<String, dynamic> toJson() => {
     'worktree': worktree.toJson(),

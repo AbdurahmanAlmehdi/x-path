@@ -120,3 +120,6 @@ String? _pinVersion(String text) {
     return null;
   }
 }
+
+/// [value] if it is a YAML mapping, else `null`.
+YamlMap? yamlMap(Object? value) => value is YamlMap ? value : null;

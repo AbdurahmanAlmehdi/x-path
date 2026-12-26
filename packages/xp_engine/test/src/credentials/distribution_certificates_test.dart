@@ -8,6 +8,7 @@ import '../../helpers/apple_identity_fixtures.dart';
 import '../../helpers/approval_harness.dart';
 import '../../helpers/credential_harness.dart';
 import '../../helpers/job_harness.dart';
+import '../../helpers/workflow_fixtures.dart';
 
 class _Keys implements DistributionKeys {
   final names = <String>[];
@@ -88,20 +89,7 @@ void main() {
     final clock = ManualClock(DateTime.utc(2026, 10, 25));
     repository = InMemoryCredentialRepository([testFlavor]);
     final projects = InMemoryProjectRepository();
-    await projects.add(
-      ProjectRecord(
-        id: 'prj_1',
-        host: 'github.com',
-        sourceKey: '1',
-        githubRepoId: 1,
-        fullName: 'acme/shop',
-        remote: 'https://github.com/acme/shop.git',
-        githubDefaultBranch: 'main',
-        scan: const ProjectProfile(),
-        findings: const [],
-        scannedAt: DateTime.utc(2026),
-      ),
-    );
+    await projects.add(demoProject());
     secrets = _LockingSecrets();
     asc = FakeAppStoreConnect()
       ..createdContent = base64.decode(testDistributionCertificate);

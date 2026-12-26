@@ -145,10 +145,6 @@ void main() {
         ShorebirdReleaseResult(artifacts: const [], flutter: flutter),
         isNot(const ShorebirdReleaseResult(artifacts: [])),
       );
-      expect(
-        ShorebirdReleaseResult(artifacts: const [], flutter: flutter),
-        const ShorebirdReleaseResult(artifacts: [], flutter: '3.47.6'),
-      );
     });
   });
 

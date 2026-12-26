@@ -4,6 +4,7 @@ import 'package:xp_engine/xp_engine.dart';
 
 import '../../helpers/approval_harness.dart';
 import '../../helpers/job_harness.dart';
+import '../../helpers/workflow_fixtures.dart';
 
 /// A production release meets its gate: the job stops, holding nothing, until
 /// the owner decides from the app or the CLI; an agent cannot.
@@ -36,20 +37,7 @@ void main() {
     gates = InMemoryGateConfigRepository();
     events = InMemoryEventLog(clock: clock);
     final projects = InMemoryProjectRepository();
-    await projects.add(
-      ProjectRecord(
-        id: 'prj_1',
-        host: 'github.com',
-        sourceKey: '1',
-        githubRepoId: 1,
-        fullName: 'o/r',
-        remote: 'x',
-        githubDefaultBranch: 'main',
-        scan: const ProjectProfile(),
-        findings: const [],
-        scannedAt: DateTime.utc(2026),
-      ),
-    );
+    await projects.add(demoProject());
     service = ApprovalService(
       approvals: approvals,
       gates: gates,

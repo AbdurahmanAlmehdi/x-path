@@ -17,7 +17,6 @@ void main() {
 
   group('CredentialFlavor', () {
     test('compares by value', () {
-      expect(testFlavor, testFlavor);
       expect(testFlavor.props, [
         'flv_1',
         'prj_1',

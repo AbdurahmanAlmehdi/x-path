@@ -47,6 +47,7 @@ void main() {
 
     test('is the same question when asked again', () async {
       final first = await ask();
+      final expiresAt = h.clock.now().add(approvalLifetime);
       h.clock.advance(const Duration(hours: 3));
 
       final second = await ask();
@@ -54,7 +55,7 @@ void main() {
       expect(second, first);
       expect(await h.service.list(), hasLength(1));
       expect(await h.logged(), hasLength(1));
-      expect((await h.service.get(first)).expiresAt, isNot(h.clock.now()));
+      expect((await h.service.get(first)).expiresAt, expiresAt);
     });
 
     test('shares the request between the jobs of a run', () async {

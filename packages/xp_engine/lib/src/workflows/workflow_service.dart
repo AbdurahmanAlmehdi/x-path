@@ -284,8 +284,6 @@ class WorkflowService {
   Future<WorkflowVersionRecord?> versionById(String versionId) =>
       _repository.versionById(versionId);
 
-  // --------------------------------------------------------------- helpers
-
   Future<WorkflowRecord> _require(String projectId, String workflowId) async {
     await _ensureBuiltIns(projectId);
     final workflow = await _repository.get(workflowId);

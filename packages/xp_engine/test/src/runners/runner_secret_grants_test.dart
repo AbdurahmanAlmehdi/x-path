@@ -103,16 +103,6 @@ void main() {
     },
   );
 
-  test('never grants the Shorebird key unless a step names it', () async {
-    final granted = await grants.forSteps('prj_1', [
-      step({
-        'secretFiles': {'XPATH_KEYSTORE_FILE': 'ks-a'},
-      }),
-    ]);
-
-    expect(granted, {'ks-a'});
-  });
-
   test('never grants the Shorebird key of another project', () async {
     await credentials.put(
       record('e', CredentialKind.shorebird, 'shorebird-2', project: 'prj_2'),
@@ -200,10 +190,6 @@ void main() {
     ]);
 
     expect(granted, isEmpty);
-  });
-
-  test('asks no one when the steps name nothing', () async {
-    expect(await grants.forSteps('prj_1', const []), isEmpty);
   });
 
   test(

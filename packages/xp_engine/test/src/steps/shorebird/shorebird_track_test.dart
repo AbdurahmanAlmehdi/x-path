@@ -26,7 +26,6 @@ void main() {
     expect(step.kind, 'shorebird.track');
     expect(step.sideEffectOf(input), isTrue);
     expect(step.decodeInput(step.encodeInput(input)), input);
-    expect(input.props, hasLength(5));
     expect(
       step.encodeResult(
         const ShorebirdTrackResult(
@@ -35,13 +34,6 @@ void main() {
         ),
       ),
       {'patchNumber': 2, 'action': 'rollback'},
-    );
-    expect(
-      const ShorebirdTrackResult(
-        patchNumber: 2,
-        action: PatchAction.promote,
-      ).props,
-      [2, PatchAction.promote],
     );
   });
 

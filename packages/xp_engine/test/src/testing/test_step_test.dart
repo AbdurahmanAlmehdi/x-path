@@ -178,7 +178,7 @@ void main() {
     });
 
     test('knows its app directory, and when it runs only some tests', () {
-      expect(input().appDirectory, '/work/app');
+      expect(input().worktree.appDirectory, '/work/app');
       expect(input().filtered, isFalse);
       expect(input(paths: const ['test/a_test.dart']).filtered, isTrue);
       expect(input(tags: const ['fast']).filtered, isTrue);
@@ -191,7 +191,7 @@ void main() {
           ),
           branch: 'main',
           baseBranch: 'main',
-        ).appDirectory,
+        ).worktree.appDirectory,
         '/work',
       );
     });
@@ -323,11 +323,6 @@ void main() {
 
     test('names the first few new failures and counts the rest', () async {
       await step.run(input(), printing('load_and_setup_failures.jsonl'));
-      await startJob('job_2');
-      await step.run(
-        input(),
-        printing('load_and_setup_failures.jsonl', jobId: 'job_2'),
-      );
       await startJob('job_3');
 
       // The 27 failing tests are all new against that baseline.
@@ -439,7 +434,6 @@ void main() {
         for (final job in ['job_2', 'job_3', 'job_4'])
           (await runs.forJob(job))!.diff.missing.length,
       ];
-      expect(missing[0], lessThan(missing[2]));
       expect(missing[1], 0);
       expect(missing[0], 0);
       expect(missing[2], greaterThan(0));

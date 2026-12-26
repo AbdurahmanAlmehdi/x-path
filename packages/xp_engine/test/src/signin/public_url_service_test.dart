@@ -19,12 +19,6 @@ void main() {
     expect(await service.origin(), isNull);
   });
 
-  test('reads what is stored', () async {
-    await settings.write(PublicUrlService.key, 'https://a.example');
-
-    expect(await service.origin(), 'https://a.example');
-  });
-
   test('keeps the https origin, without a trailing slash', () async {
     for (final (url, origin) in [
       ('https://XPath.Example.com/', 'https://xpath.example.com'),

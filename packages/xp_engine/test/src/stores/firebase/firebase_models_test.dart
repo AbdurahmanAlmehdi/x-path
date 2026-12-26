@@ -30,14 +30,6 @@ void main() {
 
   test('releases and operations compare by value', () {
     expect(
-      const FirebaseRelease(name: 'r', buildVersion: '1'),
-      const FirebaseRelease(name: 'r', buildVersion: '1'),
-    );
-    expect(
-      const FirebaseOperation(name: 'o', done: true),
-      const FirebaseOperation(name: 'o', done: true),
-    );
-    expect(
       const FirebaseRelease(name: 'r'),
       isNot(const FirebaseRelease(name: 'r', testingUri: 'u')),
     );

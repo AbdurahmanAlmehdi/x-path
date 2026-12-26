@@ -1,4 +1,24 @@
+import 'dart:async';
+
 import 'package:xp_engine/xp_engine.dart';
+
+/// A timer that does not tick by itself.
+class ManualTimer implements Timer {
+  new(this.callback);
+
+  final void Function(Timer timer) callback;
+
+  @override
+  bool isActive = true;
+
+  @override
+  int get tick => 0;
+
+  @override
+  void cancel() => isActive = false;
+
+  void fire() => callback(this);
+}
 
 /// A [GitHubClient] that knows a few repositories.
 class FakeGitHubClient implements GitHubClient {

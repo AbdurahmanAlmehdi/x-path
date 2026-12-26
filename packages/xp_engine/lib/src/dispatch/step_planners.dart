@@ -111,8 +111,7 @@ class StepPlanners implements StepCatalog {
   /// What the step needs of a runner: one need per capability it needs, then
   /// its any-of needs.
   List<CapabilityNeed> needsOf(StepPlanning planning) {
-    final spec = _bySpec[planning.kind];
-    if (spec == null) return const [];
+    final spec = _bySpec[planning.kind]!;
     final all =
         spec.capabilities?.call(planning) ??
         (spec.needs.length == 1 ? spec.needs.single : const <Capability>{});
@@ -297,18 +296,8 @@ class StepPlanners implements StepCatalog {
           defaultValue: 'apk',
         ),
         _defineFileKey,
-        StepKey(
-          'obfuscate',
-          value: StepValue.flag,
-          description: 'Obfuscate the Dart code and keep its symbols.',
-          defaultValue: false,
-        ),
-        StepKey(
-          'keystore',
-          value: StepValue.flag,
-          description: 'Sign with the keystore of the flavor, when it has one.',
-          defaultValue: true,
-        ),
+        _obfuscateKey,
+        _keystoreKey,
       ],
       (p) async => {
         ..._settings(p, signing: p.flag('keystore', otherwise: true)),
@@ -326,12 +315,7 @@ class StepPlanners implements StepCatalog {
           description: 'The export options plist, in the app.',
         ),
         _defineFileKey,
-        StepKey(
-          'obfuscate',
-          value: StepValue.flag,
-          description: 'Obfuscate the Dart code and keep its symbols.',
-          defaultValue: false,
-        ),
+        _obfuscateKey,
       ],
       (p) async => {
         ..._settings(p),
@@ -415,38 +399,18 @@ class StepPlanners implements StepCatalog {
     StepPlanSpec(
       'shorebird.release',
       const [
-        StepKey.choice(
-          'platform',
-          platformNames,
-          description: 'The platform; the one of the job by default.',
-        ),
+        _platformKey,
         StepKey.choice(
           'artifact',
           ['apk', 'aab'],
           description: 'For Android, an APK or an App Bundle.',
           defaultValue: 'aab',
         ),
-        StepKey(
-          'exportOptionsPlist',
-          description: 'For iOS, the export options plist, in the app.',
-        ),
+        _exportOptionsPlistKey,
         _defineFileKey,
-        StepKey(
-          'obfuscate',
-          value: StepValue.flag,
-          description: 'Obfuscate the Dart code and keep its symbols.',
-          defaultValue: false,
-        ),
-        StepKey(
-          'keystore',
-          value: StepValue.flag,
-          description: 'Sign with the keystore of the flavor, when it has one.',
-          defaultValue: true,
-        ),
-        StepKey(
-          'shorebirdAppId',
-          description: 'The Shorebird app; the one of the flavor by default.',
-        ),
+        _obfuscateKey,
+        _keystoreKey,
+        _shorebirdAppIdKey,
       ],
       (p) async {
         final platform = _platformOf(p);
@@ -457,12 +421,7 @@ class StepPlanners implements StepCatalog {
                 platform == 'android' && p.flag('keystore', otherwise: true),
           ),
           'platform': platform,
-          'shorebirdAppId':
-              p.text('shorebirdAppId') ??
-              _shorebirdAppId(p) ??
-              p.fail(
-                'The flavor has no Shorebird app id; give "shorebirdAppId".',
-              ),
+          'shorebirdAppId': _requiredShorebirdAppId(p),
           'artifact': p.text('artifact') ?? 'aab',
           'exportOptionsPlist': ?p.text('exportOptionsPlist'),
           'tokenSecret': ?_secretOf(p, CredentialKind.shorebird),
@@ -474,44 +433,24 @@ class StepPlanners implements StepCatalog {
     StepPlanSpec(
       'shorebird.patch',
       const [
-        StepKey.choice(
-          'platform',
-          platformNames,
-          description: 'The platform; the one of the job by default.',
-        ),
-        StepKey(
-          'exportOptionsPlist',
-          description: 'For iOS, the export options plist, in the app.',
-        ),
+        _platformKey,
+        _exportOptionsPlistKey,
         _defineFileKey,
-        StepKey(
-          'obfuscate',
-          value: StepValue.flag,
-          description: 'Obfuscate the Dart code and keep its symbols.',
-          defaultValue: false,
-        ),
+        _obfuscateKey,
         StepKey(
           'allowNativeDiffs',
           value: StepValue.flag,
           description: 'Patch even when native code changed since the release.',
           defaultValue: false,
         ),
-        StepKey(
-          'shorebirdAppId',
-          description: 'The Shorebird app; the one of the flavor by default.',
-        ),
+        _shorebirdAppIdKey,
       ],
       (p) async {
         final platform = _platformOf(p);
         return {
           ..._settings(p),
           'platform': platform,
-          'shorebirdAppId':
-              p.text('shorebirdAppId') ??
-              _shorebirdAppId(p) ??
-              p.fail(
-                'The flavor has no Shorebird app id; give "shorebirdAppId".',
-              ),
+          'shorebirdAppId': _requiredShorebirdAppId(p),
           'exportOptionsPlist': ?p.text('exportOptionsPlist'),
           'allowNativeDiffs': p.flag('allowNativeDiffs'),
           'tokenSecret': ?_secretOf(p, CredentialKind.shorebird),
@@ -617,10 +556,7 @@ class StepPlanners implements StepCatalog {
           'artifactName',
           description: 'The file to upload; the APK of the job by default.',
         ),
-        StepKey(
-          'artifactsFrom',
-          description: 'A build job of an earlier stage to take the file from.',
-        ),
+        _artifactsFromKey,
         StepKey.needed(
           'appId',
           description: 'The Firebase app id, such as 1:123:android:abc.',
@@ -659,10 +595,7 @@ class StepPlanners implements StepCatalog {
           description:
               'The file to upload; the App Bundle of the job by default.',
         ),
-        StepKey(
-          'artifactsFrom',
-          description: 'A build job of an earlier stage to take the file from.',
-        ),
+        _artifactsFromKey,
         StepKey(
           'packageName',
           description: 'The application id; the one of the flavor by default.',
@@ -717,18 +650,12 @@ class StepPlanners implements StepCatalog {
           'artifactName',
           description: 'The file to upload; the IPA of the job by default.',
         ),
-        StepKey(
-          'artifactsFrom',
-          description: 'A build job of an earlier stage to take the file from.',
-        ),
+        _artifactsFromKey,
         StepKey(
           'bundleId',
           description: 'The bundle id; the one of the flavor by default.',
         ),
-        StepKey.needed(
-          'appleAppId',
-          description: 'The App Store Connect app id, a number.',
-        ),
+        _appleAppIdKey,
       ],
       (p) async {
         final version = _version(p);
@@ -796,19 +723,10 @@ class StepPlanners implements StepCatalog {
       final release = run.releaseVersion;
       final version = run.stepVersion;
       if (version?.build == null) return _needsBuild(p);
-      final scope = p.job.worktree.scope;
       final patch = run.patch;
-      final name = release != null && patch != null
-          ? run.model.patchTagName(
-              release.name,
-              release.build!,
-              patch,
-              scope: scope,
-            )
-          : run.model.tagName(version!.name, version.build!, scope: scope);
       return {
         'worktree': p.job.worktree.toJson(),
-        'name': name,
+        'name': _tagName(p),
         'message': patch != null
             ? 'Patch $patch of $release'
             : 'Release $version',
@@ -832,25 +750,15 @@ class StepPlanners implements StepCatalog {
       ],
       (p) async {
         final run = p.job.run;
-        final release = run.releaseVersion;
         final version = run.stepVersion;
         if (version?.build == null) return _needsBuild(p);
         final scope = p.job.worktree.scope;
-        final patch = run.patch;
-        final tag = release != null && patch != null
-            ? run.model.patchTagName(
-                release.name,
-                release.build!,
-                patch,
-                scope: scope,
-              )
-            : run.model.tagName(version!.name, version.build!, scope: scope);
         final withBranch = p.flag('branch', otherwise: run.version != null);
         return {
           'worktree': p.job.worktree.toJson(),
           if (withBranch)
             'branch': run.model.branchName(version!.name, scope: scope),
-          if (p.flag('tag', otherwise: true)) 'tag': tag,
+          if (p.flag('tag', otherwise: true)) 'tag': _tagName(p),
         };
       },
     ),
@@ -1018,10 +926,7 @@ class StepPlanners implements StepCatalog {
           description:
               'Promote the patch to the stable track, or roll it back.',
         ),
-        StepKey(
-          'shorebirdAppId',
-          description: 'The Shorebird app; the one of the flavor by default.',
-        ),
+        _shorebirdAppIdKey,
       ],
       (p) async {
         final number = p.number('patchNumber');
@@ -1035,12 +940,7 @@ class StepPlanners implements StepCatalog {
               '"releaseVersion", for example 5.4.1+3283.',
             );
         return {
-          'shorebirdAppId':
-              p.text('shorebirdAppId') ??
-              _shorebirdAppId(p) ??
-              p.fail(
-                'The flavor has no Shorebird app id; give "shorebirdAppId".',
-              ),
+          'shorebirdAppId': _requiredShorebirdAppId(p),
           'releaseVersion': '$release',
           'patchNumber': number,
           'action': p.requireText('action'),
@@ -1049,8 +949,6 @@ class StepPlanners implements StepCatalog {
       },
     ),
   ];
-
-  // --------------------------------------------------------------- helpers
 
   /// The GitHub id of [project] for a GitHub step. The dispatcher refuses
   /// these steps on any other project (ADR 0015); [fail] says so if one gets
@@ -1069,6 +967,24 @@ class StepPlanners implements StepCatalog {
     'The app has no build number, and this run allocates none: add a '
     '"version.bump" step before it.',
   );
+
+  /// The tag of the patch the run makes, or else of its release.
+  static String _tagName(StepPlanning p) {
+    final run = p.job.run;
+    final release = run.releaseVersion;
+    final patch = run.patch;
+    final scope = p.job.worktree.scope;
+    if (release != null && patch != null) {
+      return run.model.patchTagName(
+        release.name,
+        release.build!,
+        patch,
+        scope: scope,
+      );
+    }
+    final version = _version(p);
+    return run.model.tagName(version.name, version.build!, scope: scope);
+  }
 
   static const _appleAppIdKey = StepKey.needed(
     'appleAppId',
@@ -1138,6 +1054,11 @@ class StepPlanners implements StepCatalog {
         app.shorebird?.flavorAppIds[flavor?.name] ??
         app.shorebird?.appId;
   }
+
+  static String _requiredShorebirdAppId(StepPlanning p) =>
+      p.text('shorebirdAppId') ??
+      _shorebirdAppId(p) ??
+      p.fail('The flavor has no Shorebird app id; give "shorebirdAppId".');
 
   /// The job whose artifacts an upload step takes its file from
   /// (`artifactsFrom`), as planned: a build job of an earlier stage whose
@@ -1286,6 +1207,41 @@ const _defineFileKey = StepKey(
 const _appDefineFileKey = StepKey(
   'dartDefineFile',
   description: 'A JSON or .env file of --dart-define values, in the app.',
+);
+
+const _obfuscateKey = StepKey(
+  'obfuscate',
+  value: StepValue.flag,
+  description: 'Obfuscate the Dart code and keep its symbols.',
+  defaultValue: false,
+);
+
+const _keystoreKey = StepKey(
+  'keystore',
+  value: StepValue.flag,
+  description: 'Sign with the keystore of the flavor, when it has one.',
+  defaultValue: true,
+);
+
+const _shorebirdAppIdKey = StepKey(
+  'shorebirdAppId',
+  description: 'The Shorebird app; the one of the flavor by default.',
+);
+
+const _platformKey = StepKey.choice(
+  'platform',
+  platformNames,
+  description: 'The platform; the one of the job by default.',
+);
+
+const _exportOptionsPlistKey = StepKey(
+  'exportOptionsPlist',
+  description: 'For iOS, the export options plist, in the app.',
+);
+
+const _artifactsFromKey = StepKey(
+  'artifactsFrom',
+  description: 'A build job of an earlier stage to take the file from.',
 );
 
 /// The variable that holds the path of the keystore file for an Android

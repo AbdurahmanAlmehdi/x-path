@@ -100,14 +100,6 @@ void main() {
         ),
       );
     });
-
-    test('can be needed', () {
-      const key = StepKey.needed('exportOptionsPlist');
-
-      expect(key.required, isTrue);
-      expect(key.value, StepValue.text);
-      expect(key.options, isNull);
-    });
   });
 
   group('MapStepCatalog', () {

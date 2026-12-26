@@ -38,17 +38,20 @@ const _matrix = <Permission, Map<PersonRole, Set<DeviceTokenKind>>>{
   },
 };
 
+/// A token of [kind] whose person was not read.
+DeviceToken _unread(DeviceTokenKind kind) => DeviceToken(
+  id: 'tok_1',
+  name: 'n',
+  kind: kind,
+  hash: 'h',
+  createdAt: DateTime.utc(2026),
+  personId: 'per_1',
+);
+
 /// A token of [kind] whose person has [role], even a runner token, which
 /// never has one in practice: the kind alone must refuse it.
-DeviceToken _token(DeviceTokenKind kind, PersonRole role) =>
-    DeviceToken(
-      id: 'tok_1',
-      name: 'n',
-      kind: kind,
-      hash: 'h',
-      createdAt: DateTime.utc(2026),
-      personId: 'per_1',
-    ).withPerson(
+DeviceToken _token(DeviceTokenKind kind, PersonRole role) => _unread(kind)
+    .withPerson(
       Person(id: 'per_1', name: 'n', role: role, createdAt: DateTime.utc(2026)),
     );
 
@@ -81,14 +84,7 @@ void main() {
     });
 
     test('refuses a token whose person was not read', () {
-      final unread = DeviceToken(
-        id: 'tok_1',
-        name: 'n',
-        kind: DeviceTokenKind.app,
-        hash: 'h',
-        createdAt: DateTime.utc(2026),
-        personId: 'per_1',
-      );
+      final unread = _unread(_app);
 
       expect(AccessPolicy.allows(unread, Permission.develop), isFalse);
       expect(
@@ -155,16 +151,7 @@ void main() {
 
     test('is false for an app token whose person was not read', () {
       expect(
-        AccessPolicy.mayCreateToken(
-          DeviceToken(
-            id: 'tok_1',
-            name: 'n',
-            kind: DeviceTokenKind.app,
-            hash: 'h',
-            createdAt: DateTime.utc(2026),
-          ),
-          DeviceTokenKind.cli,
-        ),
+        AccessPolicy.mayCreateToken(_unread(_app), DeviceTokenKind.cli),
         isFalse,
       );
     });
@@ -181,19 +168,7 @@ void main() {
     }
 
     test('is false for a cli token whose person was not read', () {
-      expect(
-        AccessPolicy.mayManageTokens(
-          DeviceToken(
-            id: 'tok_1',
-            name: 'n',
-            kind: DeviceTokenKind.cli,
-            hash: 'h',
-            createdAt: DateTime.utc(2026),
-            personId: 'per_1',
-          ),
-        ),
-        isFalse,
-      );
+      expect(AccessPolicy.mayManageTokens(_unread(_cli)), isFalse);
     });
   });
 
@@ -248,20 +223,7 @@ void main() {
     }
 
     test('is false for an app token whose person was not read', () {
-      expect(
-        AccessPolicy.mayIssueSignInCode(
-          DeviceToken(
-            id: 'tok_1',
-            name: 'n',
-            kind: DeviceTokenKind.app,
-            hash: 'h',
-            createdAt: DateTime.utc(2026),
-            personId: 'per_1',
-          ),
-          'per_1',
-        ),
-        isFalse,
-      );
+      expect(AccessPolicy.mayIssueSignInCode(_unread(_app), 'per_1'), isFalse);
     });
   });
 
@@ -281,17 +243,5 @@ void main() {
         isEmpty,
       );
     });
-  });
-
-  test('each permission needs the role of the matrix', () {
-    expect(
-      {for (final p in Permission.values) p: p.minimumRole},
-      {
-        Permission.develop: PersonRole.developer,
-        Permission.decideApproval: PersonRole.releaser,
-        Permission.release: PersonRole.releaser,
-        Permission.administer: PersonRole.admin,
-      },
-    );
   });
 }

@@ -66,13 +66,7 @@ class BuildProgress extends Equatable {
     final branch = result('git.releaseBranch');
     final tag = result('git.tag');
     final pr = result('github.createPr');
-    final failed = jobs
-        .where(
-          (job) =>
-              job.job.state == JobState.failed ||
-              job.job.state == JobState.cancelled,
-        )
-        .firstOrNull;
+    final failed = _firstStopped(jobs);
     return BuildProgress(
       buildStarted: steps.any(
         (step) =>
@@ -87,7 +81,7 @@ class BuildProgress extends Equatable {
       headSha: tag?['sha'] as String?,
       prNumber: pr?['number'] as int?,
       prUrl: pr?['url'] as String?,
-      failure: failed == null ? null : _describe(failed.job),
+      failure: failed == null ? null : _describe(failed),
     );
   }
 
@@ -134,6 +128,14 @@ class BuildProgress extends Equatable {
   ];
 }
 
+/// The first of [jobs] that failed or was cancelled.
+JobRecord? _firstStopped(List<JobProgress> jobs) => jobs
+    .map((progress) => progress.job)
+    .where(
+      (job) => job.state == JobState.failed || job.state == JobState.cancelled,
+    )
+    .firstOrNull;
+
 /// What the run that merges the pull request of a release has done.
 class MergeProgress extends Equatable {
   /// Creates a reading.
@@ -144,17 +146,11 @@ class MergeProgress extends Equatable {
     final merged = [for (final job in jobs) job.resultOf('github.mergePr')]
         .nonNulls
         .firstOrNull;
-    final stopped = jobs
-        .where(
-          (job) =>
-              job.job.state == JobState.failed ||
-              job.job.state == JobState.cancelled,
-        )
-        .firstOrNull;
+    final stopped = _firstStopped(jobs);
     return MergeProgress(
       mergeCommit: merged?['sha'] as String?,
       ended: stopped != null,
-      failure: stopped?.job.message,
+      failure: stopped?.message,
     );
   }
 

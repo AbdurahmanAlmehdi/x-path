@@ -1,8 +1,7 @@
-import 'dart:math';
-
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 
+import 'approval_harness.dart';
 import 'fake_build_files.dart';
 import 'fake_flutter_installer.dart';
 
@@ -102,7 +101,7 @@ class BuildHarness {
       store: store,
       repository: artifacts,
       clock: clock,
-      random: _SequenceRandom(),
+      random: CountingRandom(),
     );
   }
 
@@ -128,18 +127,4 @@ class BuildHarness {
     ),
     const [],
   );
-}
-
-/// A random source that counts up, so ids are predictable.
-class _SequenceRandom implements Random {
-  var _next = 0;
-
-  @override
-  bool nextBool() => throw UnimplementedError();
-
-  @override
-  double nextDouble() => throw UnimplementedError();
-
-  @override
-  int nextInt(int max) => _next++ % max;
 }
