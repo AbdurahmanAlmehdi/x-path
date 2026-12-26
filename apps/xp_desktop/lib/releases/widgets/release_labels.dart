@@ -1,7 +1,6 @@
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_desktop/l10n/l10n.dart';
 import 'package:xp_desktop/project_overview/widgets/release_status.dart';
-import 'package:xp_desktop/theme/theme.dart';
 
 /// The `min_version_*` variable of [store] in Firebase Remote Config, as the
 /// engine's reminder names it (Phase 12c).
@@ -15,9 +14,6 @@ List<ReleaseStore> storesIn(Release release, StoreState state) => [
   for (final status in release.stores)
     if (status.state == state) status.store,
 ];
-
-/// The status the hero of [release] shows.
-XpStatus heroStatus(Release release) => releaseStatus(release.state);
 
 extension ReleaseBoardLabels on AppLocalizations {
   /// The hero of [release]: its state, and which store rejected it or has

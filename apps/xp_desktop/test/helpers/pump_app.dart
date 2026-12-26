@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +25,44 @@ import 'fakes.dart';
 /// the sample run.
 final testNow = DateTime(2026, 10, 13, 14, 8, 55);
 
+/// Every text copied to the clipboard until the test ends.
+List<String?> recordClipboard() {
+  final copied = <String?>[];
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String?);
+          }
+          return null;
+        });
+  addTearDown(
+    () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+  );
+  return copied;
+}
+
+/// Presses the keys of [activator].
+Future<void> pressShortcut(
+  WidgetTester tester,
+  SingleActivator activator,
+) async {
+  final modifiers = [
+    if (activator.meta) LogicalKeyboardKey.metaLeft,
+    if (activator.shift) LogicalKeyboardKey.shiftLeft,
+    if (activator.alt) LogicalKeyboardKey.altLeft,
+    if (activator.control) LogicalKeyboardKey.controlLeft,
+  ];
+  for (final key in modifiers) {
+    await tester.sendKeyDownEvent(key);
+  }
+  await tester.sendKeyEvent(activator.trigger);
+  for (final key in modifiers.reversed) {
+    await tester.sendKeyUpEvent(key);
+  }
+  await tester.pump();
+}
+
 class MockEngineConnectionBloc
     extends MockBloc<EngineConnectionEvent, EngineConnectionState>
     implements EngineConnectionBloc;
@@ -40,8 +79,6 @@ MockLocalEngineBloc localEngineIn(LocalEngineState state) {
 
 class MockProjectsBloc extends MockBloc<ProjectsEvent, ProjectsState>
     implements ProjectsBloc;
-
-class MockShellCubit extends MockCubit<ShellDestination> implements ShellCubit;
 
 class MockRunnersBloc extends MockBloc<RunnersEvent, RunnersState>
     implements RunnersBloc;

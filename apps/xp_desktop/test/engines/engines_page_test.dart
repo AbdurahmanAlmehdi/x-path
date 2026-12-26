@@ -85,8 +85,6 @@ void main() {
       await tester.pump();
     }
 
-    Finder byTextField(Key key) => find.byKey(key);
-
     testWidgets('adds an engine that passes the checks', (tester) async {
       when(
         () => engines.addRemote(
@@ -104,7 +102,7 @@ void main() {
         find.textContaining('xpd token create --name "MacBook" --kind app'),
         findsOneWidget,
       );
-      expect(byTextField(const Key('addEngine.url')), findsOneWidget);
+      expect(find.byKey(const Key('addEngine.url')), findsOneWidget);
       await tester.tap(find.text('Add engine'));
       verifyNever(
         () => engines.addRemote(

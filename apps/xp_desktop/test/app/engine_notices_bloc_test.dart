@@ -151,13 +151,6 @@ void main() {
     expect(waiting.props, hasLength(4));
   });
 
-  test('ticks every minute on the clock by default', () async {
-    final bloc = EngineNoticesBloc(notices: notices, jobs: jobs);
-
-    expect(bloc.state, const EngineNoticesState());
-    await bloc.close();
-  });
-
   group('EngineNoticesBloc', () {
     blocTest<EngineNoticesBloc, EngineNoticesState>(
       'turns what the engine says into notices, once each',

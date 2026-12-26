@@ -14,7 +14,6 @@ XpStatus engineXpStatus(EngineStatus status) => switch (status) {
   EngineStatus.secretsLocked => XpStatus.engineSecretsLocked,
 };
 
-/// The label of an engine connection status.
 String engineStatusLabel(AppLocalizations l10n, EngineStatus status) =>
     switch (status) {
       EngineStatus.connecting => l10n.statusConnecting,

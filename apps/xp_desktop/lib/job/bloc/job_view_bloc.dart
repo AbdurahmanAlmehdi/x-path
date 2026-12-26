@@ -122,7 +122,6 @@ class JobViewState extends Equatable {
   /// Whether the run arrived (from the cache or the engine).
   final bool loaded;
 
-  /// The run and its jobs.
   final RunJobs? runJobs;
 
   /// Whether [runJobs] came from the offline cache.
@@ -131,7 +130,6 @@ class JobViewState extends Equatable {
   /// The workflow the run runs, for the names of its stages.
   final WorkflowDocument? outline;
 
-  /// What the workflow is called.
   final String? workflowName;
 
   /// The job whose steps and log are shown.
@@ -243,6 +241,14 @@ class JobViewState extends Equatable {
     tests,
   ];
 }
+
+/// Whether [job] ran its tests to the end: its `test` step succeeded or
+/// failed, so the engine has the run (D-21).
+bool hasTestResults(Job job) => job.steps.any(
+  (step) =>
+      step.kind == 'test' &&
+      (step.state == StepState.succeeded || step.state == StepState.failed),
+);
 
 /// The job that a run shows first: the one that runs, else the one that
 /// stopped it, else the one that waits, else the first.
@@ -531,13 +537,7 @@ class JobViewBloc extends Bloc<JobViewEvent, JobViewState> {
     final jobs = state.runJobs?.jobs ?? const <Job>[];
     final counts = <TestCounts>[];
     for (final job in jobs) {
-      final ran = job.steps.any(
-        (step) =>
-            step.kind == 'test' &&
-            (step.state == StepState.succeeded ||
-                step.state == StepState.failed),
-      );
-      if (!ran) continue;
+      if (!hasTestResults(job)) continue;
       try {
         counts.add((await _tests.watchRun(job.id).first).value.run.counts);
       } on Exception {

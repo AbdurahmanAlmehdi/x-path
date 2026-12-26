@@ -70,6 +70,18 @@ final releaseWorkflow = Workflow(
   yaml: releaseYaml,
 );
 
+Workflow mine({DateTime? archivedAt, WorkflowBasedOn? basedOn}) => Workflow(
+  id: 'wf_mine',
+  projectId: 'prj_1',
+  name: 'store-release',
+  builtin: false,
+  version: releaseWorkflow.version,
+  versions: releaseWorkflow.versions,
+  yaml: releaseYaml,
+  archivedAt: archivedAt,
+  basedOn: basedOn,
+);
+
 final devBuild = Workflow(
   id: 'wf_dev',
   projectId: 'prj_1',

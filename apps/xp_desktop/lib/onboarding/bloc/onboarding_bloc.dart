@@ -38,7 +38,6 @@ final class OnboardingCliRequested extends OnboardingEvent {
   const new();
 }
 
-/// Checks the tools.
 final class OnboardingToolsRequested extends OnboardingEvent {
   const new();
 }

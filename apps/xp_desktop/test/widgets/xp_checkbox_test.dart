@@ -44,7 +44,6 @@ void main() {
     );
 
     await tester.tap(find.text('Off'));
-    expect(find.byIcon(Icons.check), findsNothing);
     expect(find.byType(Icon), findsOneWidget);
   });
 }

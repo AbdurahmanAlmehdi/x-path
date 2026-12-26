@@ -3,24 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xp_desktop/widgets/widgets.dart';
 
-void main() {
-  Future<void> press(WidgetTester tester, SingleActivator activator) async {
-    final modifiers = [
-      if (activator.meta) LogicalKeyboardKey.metaLeft,
-      if (activator.shift) LogicalKeyboardKey.shiftLeft,
-      if (activator.alt) LogicalKeyboardKey.altLeft,
-      if (activator.control) LogicalKeyboardKey.controlLeft,
-    ];
-    for (final key in modifiers) {
-      await tester.sendKeyDownEvent(key);
-    }
-    await tester.sendKeyEvent(activator.trigger);
-    for (final key in modifiers.reversed) {
-      await tester.sendKeyUpEvent(key);
-    }
-    await tester.pump();
-  }
+import '../helpers/pump_app.dart';
 
+void main() {
   testWidgets('a page does its own commands and the shell the rest', (
     tester,
   ) async {
@@ -44,9 +29,9 @@ void main() {
     );
     await tester.pump();
 
-    await press(tester, XpCommand.dispatch.activator);
-    await press(tester, XpCommand.palette.activator);
-    await press(tester, XpCommand.console.activator);
+    await pressShortcut(tester, XpCommand.dispatch.activator);
+    await pressShortcut(tester, XpCommand.palette.activator);
+    await pressShortcut(tester, XpCommand.console.activator);
 
     expect(done, ['page dispatch', 'shell palette']);
   });

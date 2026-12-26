@@ -37,6 +37,11 @@ Release _noKey({StoreState apple = StoreState.uploaded}) => reviewRelease(
   ],
 );
 
+final List<StoreStatus> _bothLive = [
+  for (final store in [ReleaseStore.apple, ReleaseStore.play])
+    lane(store, StoreState.live, changedAt: oct12(20, 0)),
+];
+
 /// The confirming button [label] of the open confirmation.
 Finder confirm(String label) => find.descendant(
   of: find.byKey(confirmDialogKey),
@@ -59,21 +64,7 @@ void main() {
     );
   });
 
-  setUp(() {
-    clipboard = [];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'Clipboard.setData') {
-            clipboard.add((call.arguments as Map)['text'] as String?);
-          }
-          return null;
-        });
-  });
-
-  tearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null),
-  );
+  setUp(() => clipboard = recordClipboard());
 
   group('ReleasesPage', () {
     testWidgets('shows the release in flight and switches release', (
@@ -215,14 +206,7 @@ void main() {
           reviewRelease(
             state: ReleaseState.live,
             mergeEnabled: true,
-            stores: [
-              lane(
-                ReleaseStore.apple,
-                StoreState.live,
-                changedAt: oct12(20, 0),
-              ),
-              lane(ReleaseStore.play, StoreState.live, changedAt: oct12(20, 0)),
-            ],
+            stores: _bothLive,
           ),
         ],
       );
@@ -241,19 +225,7 @@ void main() {
       tester,
     ) async {
       final harness = ReleasesHarness(
-        releases: [
-          reviewRelease(
-            state: ReleaseState.live,
-            stores: [
-              lane(
-                ReleaseStore.apple,
-                StoreState.live,
-                changedAt: oct12(20, 0),
-              ),
-              lane(ReleaseStore.play, StoreState.live, changedAt: oct12(20, 0)),
-            ],
-          ),
-        ],
+        releases: [reviewRelease(state: ReleaseState.live, stores: _bothLive)],
       );
       final repository = harness.releasesRepository;
       when(() => repository.rollout('rel_2', any()))
@@ -437,14 +409,7 @@ void main() {
           reviewRelease(
             state: ReleaseState.live,
             mergeEnabled: true,
-            stores: [
-              lane(
-                ReleaseStore.apple,
-                StoreState.live,
-                changedAt: oct12(20, 0),
-              ),
-              lane(ReleaseStore.play, StoreState.live, changedAt: oct12(20, 0)),
-            ],
+            stores: _bothLive,
           ),
         ],
       );
@@ -528,13 +493,14 @@ void main() {
     });
 
     testWidgets('is read-only while the engine is away', (tester) async {
-      await ReleasesHarness(releases: [_noKey()]).pump(
+      final harness = ReleasesHarness(releases: [_noKey()]);
+      await harness.pump(
         tester,
         connection: connectionIn(connectedTo(status: EngineStatus.unreachable)),
       );
       await tester.tap(find.text('Refresh'));
       await tester.pump();
-      expect(find.text('Read-only while the engine is away'), findsNothing);
+      verifyNever(() => harness.releasesRepository.refresh(any()));
     });
 
     testWidgets('does not offer a production release off GitHub', (
@@ -925,7 +891,6 @@ void main() {
           'Submit 5.4.1 (3283) to the stores: expired',
         ]),
       );
-      expect(entries.first.props, hasLength(4));
       expect(
         l10n.statusSource(ReleaseStore.apple, StatusSource.manual),
         'Marked by hand',

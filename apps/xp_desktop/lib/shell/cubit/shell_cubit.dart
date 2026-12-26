@@ -16,7 +16,6 @@ final class HomeDestination extends ShellDestination {
   const new();
 }
 
-/// One project.
 final class ProjectDestination extends ShellDestination {
   const new(this.projectId);
 
@@ -95,7 +94,6 @@ final class ProjectSettingsDestination extends ShellDestination {
   List<Object?> get props => [projectId];
 }
 
-/// The runners of the engine.
 final class RunnersDestination extends ShellDestination {
   const new();
 }
@@ -115,7 +113,6 @@ final class ApprovalsDestination extends ShellDestination {
   List<Object?> get props => [approvalId];
 }
 
-/// Add project.
 final class AddProjectDestination extends ShellDestination {
   const new();
 }
@@ -136,7 +133,6 @@ final class CredentialsDestination extends ShellDestination {
   List<Object?> get props => [projectId, github];
 }
 
-/// The engine list.
 final class EnginesDestination extends ShellDestination {
   const new();
 }

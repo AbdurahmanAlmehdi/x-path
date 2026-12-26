@@ -27,6 +27,27 @@ final devSummary = WorkflowSummary(
   version: prodWorkflow.version,
 );
 
+/// A production release created on October [day].
+Release releaseOn(
+  int day,
+  String version,
+  int build, [
+  ReleaseState state = ReleaseState.live,
+]) => Release(
+  id: 'rel_$build',
+  projectId: 'prj_1',
+  app: '.',
+  flavor: 'prod',
+  version: version,
+  build: build,
+  state: state,
+  stores: const [],
+  builds: const [],
+  mergeEnabled: false,
+  createdAt: DateTime.utc(2026, 10, day),
+  updatedAt: DateTime.utc(2026, 10, day),
+);
+
 const releaseYaml = '''
 lock: project
 stages:
@@ -156,8 +177,6 @@ class DispatchHarness {
 }
 
 void registerDispatchFallbacks() {
-  registerFallbackValue(orbit);
-  registerFallbackValue(prodWorkflow);
   registerFallbackValue(const DispatchRequest());
   registerFallbackValue(runningRun().run);
 }

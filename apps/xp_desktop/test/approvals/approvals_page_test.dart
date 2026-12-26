@@ -117,6 +117,15 @@ void main() {
     expect(find.text('Push 5.4.1 (3283) to GitHub'), findsNWidgets(2));
   });
 
+  Future<void> sendShortcut(WidgetTester tester) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('Approve… and ⇧⌘A open the confirmation sheet', (tester) async {
     await pump(tester);
     await tester.tap(find.text('Approve…'));
@@ -125,12 +134,7 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
-    await tester.pumpAndSettle();
+    await sendShortcut(tester);
     expect(find.text('Return never approves. ⌘↩ approves.'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
@@ -142,12 +146,7 @@ void main() {
 
   testWidgets('⇧⌘A does nothing on a settled approval', (tester) async {
     await pump(tester, approvalId: 'apr_3');
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
-    await tester.pumpAndSettle();
+    await sendShortcut(tester);
     expect(find.text('Return never approves. ⌘↩ approves.'), findsNothing);
   });
 

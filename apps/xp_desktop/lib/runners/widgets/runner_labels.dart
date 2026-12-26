@@ -13,7 +13,6 @@ XpStatus runnerStatus(Runner runner) => switch (runner.activity) {
   RunnerActivity.offline || RunnerActivity.revoked => XpStatus.runnerOffline,
 };
 
-/// The label of [runnerStatus].
 String runnerStatusLabel(Runner runner, AppLocalizations l10n) =>
     switch (runner.activity) {
       RunnerActivity.idle => l10n.runnerIdle,

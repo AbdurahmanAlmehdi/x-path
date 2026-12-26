@@ -75,7 +75,6 @@ class ProjectOverviewState extends Equatable {
   /// The releases of the project, newest first.
   final List<Release> releases;
 
-  /// The credentials of the project.
   final List<Credential> credentials;
 
   /// Whether [releases] came from the offline cache.

@@ -92,7 +92,7 @@ stages:
     expect(notified, 0);
 
     late TextSpan span;
-    await tester.pumpWidget(
+    Future<void> pumpSpan() => tester.pumpWidget(
       MaterialApp(
         theme: appTheme(Brightness.light),
         home: Builder(
@@ -106,6 +106,7 @@ stages:
         ),
       ),
     );
+    await pumpSpan();
 
     expect(span.toPlainText(), controller.text);
     final runs = span.children!.cast<TextSpan>();
@@ -123,20 +124,7 @@ stages:
 
     controller.issues = const [WorkflowIssue(line: 1, column: 5, message: 'x')];
     expect(notified, 1);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: appTheme(Brightness.light),
-        home: Builder(
-          builder: (context) {
-            span = controller.buildTextSpan(
-              context: context,
-              withComposing: false,
-            );
-            return const SizedBox();
-          },
-        ),
-      ),
-    );
+    await pumpSpan();
     final first = span.children!.cast<TextSpan>().take(5).toList();
     expect(first.map((run) => (run.text, wavy(run))), [
       ('a', false),

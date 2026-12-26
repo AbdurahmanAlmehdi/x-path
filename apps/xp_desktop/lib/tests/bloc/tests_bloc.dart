@@ -106,7 +106,6 @@ class TestsState extends Equatable {
   /// Why the baselines could not be read.
   final String? error;
 
-  /// The newest baseline.
   TestBaseline? get _newestBaseline => baselines.isEmpty
       ? null
       : baselines.reduce((a, b) => b.createdAt.isAfter(a.createdAt) ? b : a);
