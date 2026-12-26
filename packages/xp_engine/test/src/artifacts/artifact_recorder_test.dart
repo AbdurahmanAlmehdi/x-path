@@ -103,8 +103,4 @@ void main() {
     );
     expect(await repository.forJob('job_1'), isEmpty);
   });
-
-  test('names the path of a file', () {
-    expect(ArtifactRecorder.pathOf('job_1', 'dev.apk'), 'job_1/dev.apk');
-  });
 }

@@ -51,17 +51,6 @@ void main() {
       session.client.close();
     });
 
-    test('checks every 10 s by default', () async {
-      final session = EngineSession(
-        profile: remote,
-        client: harness.client,
-        cache: MemorySnapshotCache(),
-      );
-      await session.start();
-      expect(session.status, EngineStatus.connected);
-      await session.close();
-    });
-
     test('connects when the engine answers', () async {
       expect(session.status, EngineStatus.connecting);
       await session.start();

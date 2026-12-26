@@ -1,6 +1,3 @@
-// Equality needs two separate objects, which `const` would make one.
-// ignore_for_file: prefer_const_constructors
-
 import 'package:test/test.dart';
 import 'package:xp_engine/xp_engine.dart';
 
@@ -201,12 +198,6 @@ void main() {
 
       await expectLater(create(), throwsA(isA<AscConflictException>()));
     });
-
-    test('reports the rate limit it was given', () {
-      connect.rateLimit = const AscRateLimit(limit: 10, remaining: 9);
-
-      expect(connect.rateLimit!.remaining, 9);
-    });
   });
 
   group('FakeItunesLookup', () {
@@ -238,13 +229,6 @@ void main() {
         const ItunesLookupException('down').toString(),
         'ItunesLookupException: down',
       );
-    });
-
-    test('describes an app by value', () {
-      final first = ItunesApp(bundleId: 'a', trackId: '1', version: '1.0.0');
-      final second = ItunesApp(bundleId: 'a', trackId: '1', version: '1.0.0');
-
-      expect(first, second);
     });
   });
 

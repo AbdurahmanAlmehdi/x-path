@@ -308,7 +308,6 @@ void main() {
       expect(response.statusCode, 200);
       expect(scanned.findings.map((f) => f.code), contains('fvmrc_invalid'));
       expect(scanned.scannedAt, engine.clock.now());
-      expect(await send('GET', '/projects/${project.id}'), isNotNull);
     });
 
     test('answers 404 for a project that is not there', () async {

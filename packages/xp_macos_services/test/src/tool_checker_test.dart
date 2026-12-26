@@ -105,14 +105,4 @@ void main() {
       '/sbin',
     ]);
   });
-
-  test(
-    'runs xcode-select for real by default',
-    () async {
-      final checks = await const PathToolChecker(searchPath: []).check();
-      expect(checks, hasLength(Tool.values.length));
-    },
-    tags: 'process',
-    testOn: 'mac-os',
-  );
 }

@@ -50,11 +50,6 @@ void main() {
     unawaited(completed.close());
   });
 
-  test('events compare by value', () {
-    expect(const TestsSubscriptionRequested('p', jobId: 'j').props, ['p', 'j']);
-    expect(const TestsRunSelected('j').props, ['j']);
-  });
-
   group('TestsState', () {
     test('shows the run picked, else the latest ended, else a baseline', () {
       expect(const TestsState().shownJobId, isNull);

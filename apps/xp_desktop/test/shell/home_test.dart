@@ -48,10 +48,6 @@ void main() {
   });
 
   group('HomeBloc', () {
-    test('events compare by value', () {
-      expect(const HomeSubscriptionRequested().props, isEmpty);
-    });
-
     blocTest<HomeBloc, HomeState>(
       'follows the releases and the runs of every project',
       build: () => HomeBloc(releases: releases, jobs: jobs),

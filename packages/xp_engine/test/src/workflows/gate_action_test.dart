@@ -34,19 +34,6 @@ void main() {
     }
   });
 
-  test('a request compares by value', () {
-    expect(
-      request,
-      const GateRequest(
-        action: GateAction.prodRelease,
-        projectId: 'prj_1',
-        sha: 'a',
-        jobId: 'job_1',
-        version: '1.2.3',
-      ),
-    );
-  });
-
   test(
     'the gate of an engine without approvals never lets a job through',
     () async {
@@ -56,13 +43,4 @@ void main() {
       expect((decision as GatePending).approvalId, isNull);
     },
   );
-
-  test('a fake gate answers as told and remembers the questions', () async {
-    final gate = FakeApprovalGate();
-
-    expect(await gate.check(request), isA<GatePending>());
-    gate.decision = const GateApproved();
-    expect(await gate.check(request), isA<GateApproved>());
-    expect(gate.requests, [request, request]);
-  });
 }

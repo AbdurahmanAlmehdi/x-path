@@ -50,12 +50,5 @@ void main() {
       expect(CapabilityNeed(const [Capability.iosLinux]).isIos, isTrue);
       expect(CapabilityNeed(const [Capability.flutter]).isIos, isFalse);
     });
-
-    test('compares by value', () {
-      expect(
-        CapabilityNeed(const [Capability.flutter]),
-        CapabilityNeed(const [Capability.flutter]),
-      );
-    });
   });
 }

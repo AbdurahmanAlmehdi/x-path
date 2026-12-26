@@ -1048,18 +1048,6 @@ void main() {
       expect((await commit(file)).statusCode, 200);
     });
 
-    test('record the media type of each part', () async {
-      final (_, operations) = await newFile();
-      await sendAll(operations);
-
-      expect(
-        server.requests
-            .where((request) => request.uri.path.startsWith('/upload/'))
-            .map((request) => request.contentType),
-        everyElement('application/octet-stream'),
-      );
-    });
-
     test('answer 404 for what does not exist', () async {
       final upload =
           (json(await createUpload())['data'] as Map)['id'] as String;

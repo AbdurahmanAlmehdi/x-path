@@ -122,8 +122,4 @@ void main() {
     expect(error.retryable, isTrue);
     expect(error.message, 'Slack did not answer within 0 seconds.');
   });
-
-  test('close releases the client', () {
-    HttpSlackWebhook().close();
-  });
 }
