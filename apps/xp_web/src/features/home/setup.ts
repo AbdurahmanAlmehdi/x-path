@@ -28,7 +28,6 @@ export interface SetupFacts {
   gitHubConnected: boolean
   /** The credentials the flavors of [project] use. */
   credentials: Credential[]
-  /** Whether [project] has a run. */
   hasRun: boolean
   /** Why the jobs of a dev build would wait for a runner; empty when one can run them all. */
   waitReasons: string[]

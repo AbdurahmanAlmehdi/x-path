@@ -10,7 +10,6 @@ import { usePeopleStore } from '../stores/people'
 
 const props = defineProps<{
   person: Person
-  /** Whether the person was just added. */
   added?: boolean
 }>()
 const emit = defineEmits<{ close: [] }>()

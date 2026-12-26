@@ -60,8 +60,7 @@ const markable = computed(
   () =>
     manual.value &&
     ['uploaded', 'in_review', 'approved'].includes(status.value?.state ?? '') &&
-    !isOver(props.release.state) &&
-    props.release.state !== 'rejected',
+    !isOver(props.release.state),
 )
 
 const rollsOut = computed(

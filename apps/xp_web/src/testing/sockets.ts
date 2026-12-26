@@ -64,6 +64,18 @@ export function eventOf(seq: number, type: string, payload: Record<string, unkno
   return { seq, at: '2026-11-14T09:00:00Z', type, payload }
 }
 
+/** A line of a job's log, as its log socket sends it. */
+export function lineOf(seq: number) {
+  return {
+    type: 'line',
+    seq,
+    step: 0,
+    at: '2026-11-14T09:00:00Z',
+    stream: 'stdout',
+    text: `line ${seq}`,
+  }
+}
+
 /** The event feed the app opened, as the engine opens it, and how to talk on it. */
 export function openEventFeed() {
   const socket = [...FakeSocket.opened].reverse().find((each) => each.path.startsWith('/api/v1/events'))

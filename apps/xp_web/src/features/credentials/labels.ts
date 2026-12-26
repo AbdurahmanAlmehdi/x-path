@@ -73,7 +73,6 @@ export function flavorTargets(project: Project): FlavorTarget[] {
   })
 }
 
-/** The longest name a credential may have. */
 const nameLimit = 80
 
 /**

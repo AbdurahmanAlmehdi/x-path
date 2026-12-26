@@ -42,7 +42,6 @@ export const useArtifactsStore = defineStore('artifacts', () => {
 
   const refresh = coalesced(() => (jobId.value ? load(jobId.value) : Promise.resolve()))
 
-  /** Shows the artifacts of [job]. */
   async function open(job: string): Promise<void> {
     if (jobId.value !== job) {
       jobId.value = job

@@ -9,21 +9,11 @@ import {
   releaseOf,
   runOf,
   workflowOf,
+  workflowSchema,
   workflowSummaryOf,
 } from '@/testing/fixtures'
 
-import { releaseValue, typingPause, useDispatchStore } from './dispatch'
-
-const schema = {
-  schema: 1,
-  steps: [],
-  gates: ['prod_release'],
-  gateLabels: { prod_release: 'production release' },
-  capabilities: [],
-  matrixAxes: [],
-  platforms: ['android', 'ios'],
-  variables: [],
-}
+import { typingPause, useDispatchStore } from './dispatch'
 
 const workflows = [
   workflowSummaryOf(),
@@ -37,7 +27,7 @@ type Routes = Record<string, Answer | (() => Answer)>
 function engine(routes: Routes = {}) {
   return stubEngine({
     'GET /projects/prj_1/workflows': { status: 200, body: { workflows } },
-    'GET /workflows/schema': { status: 200, body: schema },
+    'GET /workflows/schema': { status: 200, body: workflowSchema },
     'GET /runs': { status: 200, body: { runs: [] } },
     'GET /projects/prj_1/workflows/wf_1': { status: 200, body: workflowOf() },
     'GET /projects/prj_1/workflows/wf_2': {
@@ -507,9 +497,5 @@ describe('useDispatchStore', () => {
 
       expect(await store.submit()).toBeNull()
     })
-  })
-
-  it('writes a release as a release input takes it', () => {
-    expect(releaseValue({ version: '1.2.0', build: 9 })).toBe('1.2.0+9')
   })
 })

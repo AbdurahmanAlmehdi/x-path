@@ -144,7 +144,6 @@ export const useProjectSettingsStore = defineStore('projectSettings', () => {
     id.value ? Promise.all([loadProject(id.value), loadGates(id.value)]).then(() => {}) : Promise.resolve(),
   )
 
-  /** Shows the settings of [projectId]. */
   async function open(projectId: string): Promise<void> {
     if (id.value !== projectId) {
       id.value = projectId

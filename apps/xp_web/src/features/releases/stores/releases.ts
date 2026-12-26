@@ -281,15 +281,12 @@ export const useReleasesStore = defineStore('releases', () => {
     send('savingTexts', (id) => api.PUT('/releases/{id}/texts', { ...path(id), body: texts }))
 
   /** Asks to promote or roll back the Shorebird patch [number]; the change waits for an approval. */
-  async function movePatch(number: number, action: PatchAction) {
-    const run = await send('movingPatch', (id) =>
+  const movePatch = (number: number, action: PatchAction) =>
+    send('movingPatch', (id) =>
       api.POST('/releases/{id}/patches/{number}/{action}', {
         params: { path: { id, number: String(number), action } },
       }),
     )
-    void loadShown()
-    return run
-  }
 
   return {
     projectId,

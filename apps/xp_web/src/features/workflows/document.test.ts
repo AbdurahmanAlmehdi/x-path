@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import type { WorkflowIssue } from '@/api/client'
+
 import {
   emptyDocument,
   formatYamlValue,
   parseWorkflow,
   parseYamlValue,
   toYaml,
-  type DocumentIssue,
   type WorkflowDocument,
   type WorkflowDocumentInput,
   type WorkflowJob,
@@ -134,7 +135,7 @@ const rich: WorkflowDocument = {
   ],
 }
 
-function issues(yaml: string): DocumentIssue[] {
+function issues(yaml: string): WorkflowIssue[] {
   const parsed = parseWorkflow(yaml)
   if (parsed.document !== null) throw new Error('parsed')
   return parsed.issues

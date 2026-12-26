@@ -168,6 +168,26 @@ button.danger {
   font: var(--xp-type-code);
 }
 
+.block {
+  display: block;
+}
+
+/* Read by a screen reader only; `label-hidden` does it to the label of a field. */
+.visually-hidden,
+.label-hidden > .xp-type-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* What a confirmed action does, in its dialog. */
+.consequences {
+  margin: 0;
+  padding-left: var(--xp-space-16);
+}
+
 /* What the engine said went wrong. */
 .alert {
   margin: 0 0 var(--xp-space-12);

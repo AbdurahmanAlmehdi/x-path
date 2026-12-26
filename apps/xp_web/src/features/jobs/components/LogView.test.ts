@@ -2,19 +2,10 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { FakeSocket, stubSockets } from '@/testing/sockets'
+import { FakeSocket, lineOf, stubSockets } from '@/testing/sockets'
 
 import { useJobLogStore } from '../stores/log'
 import LogView from './LogView.vue'
-
-const line = (seq: number) => ({
-  type: 'line',
-  seq,
-  step: 0,
-  at: '2026-11-14T09:00:00Z',
-  stream: 'stdout',
-  text: `line ${seq}`,
-})
 
 /** Gives the log box the sizes a browser would. */
 function size(element: Element, scrollHeight: number, clientHeight: number) {
@@ -33,7 +24,7 @@ describe('LogView', () => {
   })
 
   async function receive(seq: number) {
-    socket.send(line(seq))
+    socket.send(lineOf(seq))
     await flushPromises()
   }
 

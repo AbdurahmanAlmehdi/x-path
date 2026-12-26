@@ -18,6 +18,18 @@ import type {
   WorkflowSummary,
 } from '@/api/client'
 
+/** What a workflow may name, with one gate and no step types. */
+export const workflowSchema = {
+  schema: 1,
+  steps: [],
+  gates: ['prod_release'],
+  gateLabels: { prod_release: 'production release' },
+  capabilities: [],
+  matrixAxes: [],
+  platforms: ['android', 'ios'],
+  variables: [],
+}
+
 /** A project with one app of the flavors dev and prod, for Android and iOS. */
 export function projectOf(overrides: Partial<Project> = {}): Project {
   return {
@@ -247,7 +259,6 @@ export function runnerOf(overrides: Partial<Runner> = {}): Runner {
   }
 }
 
-/** A person of the engine. */
 export function personOf(overrides: Partial<Person> = {}): Person {
   return {
     id: 'per_0123456789abcdef',

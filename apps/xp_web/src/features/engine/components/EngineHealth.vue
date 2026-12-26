@@ -41,7 +41,7 @@ const states: Record<EngineCheck['state'], StatusLabel> = {
           <div class="what">
             <span class="xp-type-body-strong">{{ check.name }}</span>
             <span v-if="check.detail" class="xp-type-caption muted">{{ check.detail }}</span>
-            <span v-if="check.state === 'missing' && check.fix" class="xp-type-caption fix">{{ check.fix }}</span>
+            <span v-if="check.state === 'missing' && check.fix" class="xp-type-caption">{{ check.fix }}</span>
           </div>
         </li>
       </ul>
@@ -74,9 +74,5 @@ const states: Record<EngineCheck['state'], StatusLabel> = {
   display: grid;
   gap: var(--xp-space-2);
   min-width: 0;
-}
-
-.fix {
-  color: var(--xp-color-text-primary);
 }
 </style>

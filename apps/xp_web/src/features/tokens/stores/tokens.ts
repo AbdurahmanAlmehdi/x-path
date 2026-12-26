@@ -21,7 +21,6 @@ export const useTokensStore = defineStore('tokens', () => {
    */
   const revoking = useCommand<string | null>(null)
 
-  /** Asks the engine for the tokens. */
   const { loaded, error, load } = useLoad(async () => {
     tokens.value = (await dataOf(api.GET('/tokens'))).tokens
   })

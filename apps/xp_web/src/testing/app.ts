@@ -1,4 +1,4 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { type DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, type Router } from 'vue-router'
 
 import App from '@/app/App.vue'
@@ -19,4 +19,11 @@ export async function openApp(path: string): Promise<{ app: VueWrapper; router: 
   })
   await flushPromises()
   return { app, router }
+}
+
+/** The button of [within] that says [label]. */
+export function buttonOf(within: DOMWrapper<Element> | VueWrapper, label: string): DOMWrapper<HTMLButtonElement> {
+  const found = within.findAll('button').find((each) => each.text() === label)
+  if (!found) throw new Error(`No button "${label}".`)
+  return found
 }

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Router } from 'vue-router'
 
 import { followForbidden } from '@/features/session/stores/session'
-import { openApp } from '@/testing/app'
+import { buttonOf, openApp } from '@/testing/app'
 import { type Answer, errorBody, meOf, stubEngine } from '@/testing/fetch'
 import { projectOf } from '@/testing/fixtures'
 import { stubSockets } from '@/testing/sockets'
@@ -43,11 +43,7 @@ describe('AddProjectView', () => {
     })
   }
 
-  function button(label: string) {
-    const found = app!.findAll('button').find((each) => each.text() === label)
-    if (!found) throw new Error(`No button "${label}".`)
-    return found
-  }
+  const button = (label: string) => buttonOf(app!, label)
 
   it('is reached from the projects page by someone who may develop', async () => {
     engine()

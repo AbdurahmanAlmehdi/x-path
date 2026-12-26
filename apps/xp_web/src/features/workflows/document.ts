@@ -12,6 +12,8 @@ import {
   type YAMLMap,
 } from 'yaml'
 
+import type { WorkflowIssue } from '@/api/client'
+
 /**
  * A workflow document (`schema: 1`) as the builder edits it, the same model
  * as the Mac app's (`xp_repositories`' `WorkflowDocument`): every key the
@@ -91,18 +93,10 @@ export interface WorkflowStep {
   with: Record<string, unknown>
 }
 
-/** Where the document cannot be read into the model, as the engine reports issues. */
-export interface DocumentIssue {
-  line: number
-  column: number
-  message: string
-  hint?: string
-}
-
 /** The result of [parseWorkflow]: the document, or the issues that keep it from being read. */
 export type ParsedWorkflow =
   | { document: WorkflowDocument; issues: [] }
-  | { document: null; issues: DocumentIssue[] }
+  | { document: null; issues: WorkflowIssue[] }
 
 /** A document with nothing in it but its schema version. */
 export function emptyDocument(): WorkflowDocument {
@@ -127,12 +121,10 @@ export function parseWorkflow(source: string): ParsedWorkflow {
   return { document, issues: [] }
 }
 
-// ------------------------------------------------------------------- reader
-
 type Node = YamlNode | null | undefined
 
 class Reader {
-  readonly issues: DocumentIssue[] = []
+  readonly issues: WorkflowIssue[] = []
   private readonly lines = new LineCounter()
   private readonly doc: Document.Parsed
 
@@ -140,7 +132,6 @@ class Reader {
     this.doc = parseDocument(source, {
       lineCounter: this.lines,
       prettyErrors: false,
-      uniqueKeys: true,
       logLevel: 'silent',
     })
   }
@@ -281,8 +272,6 @@ class Reader {
     return this.text(map, 'if')
   }
 
-  // ---------------------------------------------------------------- shapes
-
   private keys(map: YAMLMap, where: string, allowed: string[]) {
     for (const pair of map.items) {
       const name = this.keyOf(pair)
@@ -341,8 +330,6 @@ class Reader {
     })
   }
 
-  // ------------------------------------------------------------- helpers
-
   private deref(node: Node): YamlNode | null {
     if (!node) return null
     return isAlias(node) ? ((node.resolve(this.doc) as YamlNode | undefined) ?? null) : node
@@ -396,8 +383,6 @@ function plainOf(value: unknown): unknown {
   }
   return value
 }
-
-// ------------------------------------------------------------------- writer
 
 /** The document as YAML, in the layout of the built-in workflows (and of the Mac app's builder). */
 export function toYaml(document: WorkflowDocument): string {
