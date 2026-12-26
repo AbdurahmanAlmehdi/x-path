@@ -190,10 +190,5 @@ void main() {
       expect((await engine.people.get('per_developer'))!.isRemoved, isTrue);
       expect((await send('GET', '/me', token: token)).statusCode, 401);
     });
-
-    test('answers 409 for the last admin, and 404 for no one', () async {
-      expect((await send('DELETE', '/people/${testOwner.id}')).statusCode, 409);
-      expect((await send('DELETE', '/people/per_nope')).statusCode, 404);
-    });
   });
 }

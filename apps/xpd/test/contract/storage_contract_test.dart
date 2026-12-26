@@ -20,28 +20,9 @@ void main() {
   setUpAll(() async => contract = await OpenApiContract.load());
   setUp(() async {
     engine = await TestEngine.start();
-    mcp = (await engine.tokens.issue(
-      name: 'agent',
-      kind: DeviceTokenKind.mcp,
-    )).secret;
+    mcp = await engine.tokenOf(DeviceTokenKind.mcp);
   });
   tearDown(() => engine.close());
-
-  void expectContract(
-    RawResponse response, {
-    required String path,
-    required int status,
-    String method = 'GET',
-  }) {
-    expect(response.statusCode, status, reason: response.body);
-    contract.expectResponse(
-      method: method,
-      path: path,
-      statusCode: response.statusCode,
-      contentType: response.contentType,
-      body: response.body,
-    );
-  }
 
   Future<RawResponse> send(
     String method,
@@ -84,7 +65,7 @@ void main() {
   });
 
   test('GET /storage 200 and 401', () async {
-    expectContract(
+    contract.expectAnswer(
       await send('GET', '/storage'),
       path: '/storage',
       status: 200,
@@ -102,82 +83,89 @@ void main() {
       );
       await engine.addArtifact('job_$day');
     }
-    expectContract(
-      await send('GET', '/storage'),
-      path: '/storage',
-      status: 200,
-    );
-    expectContract(
-      await send('GET', '/storage', token: ''),
-      path: '/storage',
-      status: 401,
-    );
+    contract
+      ..expectAnswer(
+        await send('GET', '/storage'),
+        path: '/storage',
+        status: 200,
+      )
+      ..expectAnswer(
+        await send('GET', '/storage', token: ''),
+        path: '/storage',
+        status: 401,
+      );
   });
 
   test('POST /storage/free 200, 400, 401 and 403', () async {
     const path = '/storage/free';
 
-    expectContract(
-      await send('POST', path),
-      path: path,
-      method: 'POST',
-      status: 200,
-    );
-    expectContract(
-      await send('POST', path, body: {'dryRun': false}),
-      path: path,
-      method: 'POST',
-      status: 200,
-    );
-    expectContract(
-      await send('POST', path, rawBody: '{"categories": ["unicorns"]}'),
-      path: path,
-      method: 'POST',
-      status: 400,
-    );
-    expectContract(
-      await send('POST', path, token: ''),
-      path: path,
-      method: 'POST',
-      status: 401,
-    );
-    expectContract(
-      await send('POST', path, token: mcp, body: {'dryRun': false}),
-      path: path,
-      method: 'POST',
-      status: 403,
-    );
+    contract
+      ..expectAnswer(
+        await send('POST', path),
+        path: path,
+        method: 'POST',
+        status: 200,
+      )
+      ..expectAnswer(
+        await send('POST', path, body: {'dryRun': false}),
+        path: path,
+        method: 'POST',
+        status: 200,
+      )
+      ..expectAnswer(
+        await send('POST', path, rawBody: '{"categories": ["unicorns"]}'),
+        path: path,
+        method: 'POST',
+        status: 400,
+      )
+      ..expectAnswer(
+        await send('POST', path, token: ''),
+        path: path,
+        method: 'POST',
+        status: 401,
+      )
+      ..expectAnswer(
+        await send('POST', path, token: mcp, body: {'dryRun': false}),
+        path: path,
+        method: 'POST',
+        status: 403,
+      );
   });
 
   test('GET and PUT /storage/retention 200, 400, 401 and 403', () async {
     const path = '/storage/retention';
 
-    expectContract(await send('GET', path), path: path, status: 200);
-    expectContract(await send('GET', path, token: ''), path: path, status: 401);
-    expectContract(
-      await send('PUT', path, body: {'keepPerFlavor': 3}),
-      path: path,
-      method: 'PUT',
-      status: 200,
-    );
-    expectContract(
-      await send('PUT', path, body: {'keepPerFlavor': 0}),
-      path: path,
-      method: 'PUT',
-      status: 400,
-    );
-    expectContract(
-      await send('PUT', path, token: ''),
-      path: path,
-      method: 'PUT',
-      status: 401,
-    );
-    expectContract(
-      await send('PUT', path, token: mcp, body: {'keepPerFlavor': 3}),
-      path: path,
-      method: 'PUT',
-      status: 403,
-    );
+    contract
+      ..expectAnswer(await send('GET', path), path: path, status: 200)
+      ..expectAnswer(
+        await send('GET', path, token: ''),
+        path: path,
+        status: 401,
+      )
+      ..expectAnswer(
+        await send('PUT', path, body: {'keepPerFlavor': 3}),
+        path: path,
+        method: 'PUT',
+        status: 200,
+      )
+      ..expectAnswer(
+        await send('PUT', path, body: {'keepPerFlavor': 0}),
+        path: path,
+        method: 'PUT',
+        status: 400,
+      )
+      ..expectAnswer(
+        await send('PUT', path, token: ''),
+        path: path,
+        method: 'PUT',
+        status: 401,
+      )
+      ..expectAnswer(
+        await send('PUT', path, token: mcp, body: {'keepPerFlavor': 3}),
+        path: path,
+        method: 'PUT',
+        status: 403,
+      );
   });
 
   test('notification.raised frames match SequencedEvent', () async {

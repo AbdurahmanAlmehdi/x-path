@@ -29,9 +29,6 @@ Directory _builtDashboard() {
   return web;
 }
 
-PublicUrlService _publicUrl() =>
-    PublicUrlService(settings: InMemoryEngineSettingRepository());
-
 Future<Response> _get(
   WebAssets assets,
   String path, {
@@ -49,7 +46,7 @@ void main() {
 
     setUp(() {
       web = _builtDashboard();
-      publicUrl = _publicUrl();
+      publicUrl = PublicUrlService(settings: InMemoryEngineSettingRepository());
       assets = WebAssets(directory: web.path, publicUrl: publicUrl);
     });
 

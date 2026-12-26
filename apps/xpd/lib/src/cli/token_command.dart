@@ -5,7 +5,6 @@ import 'package:xpd/src/cli/xpd_context.dart';
 
 /// `xpd token`: manage device tokens.
 class TokenCommand extends Command<int> {
-  /// Creates the command.
   new(this._context) {
     addSubcommand(TokenCreateCommand(_context));
   }
@@ -24,7 +23,6 @@ class TokenCommand extends Command<int> {
 
 /// `xpd token create`: issues a token and prints it once.
 class TokenCreateCommand extends XpdCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption(

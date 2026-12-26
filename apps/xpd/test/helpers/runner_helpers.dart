@@ -131,17 +131,16 @@ class RunnerClient {
   }
 
   /// Connects the runner and brings it online: hello, probe, answer.
-  Future<RunnerStream> online({
-    List<ProbeResult> results = macProbeResults,
-    int cores = 8,
-  }) async {
+  Future<RunnerStream> online() async {
     final stream = await engine.connectRunner(token: credential);
     await stream.nextOf<WelcomeFrame>();
     stream.send(
-      HelloFrame(version: '1.0.0', os: 'macos', arch: 'arm64', cores: cores),
+      const HelloFrame(version: '1.0.0', os: 'macos', arch: 'arm64', cores: 8),
     );
     final probe = await stream.nextOf<ProbeFrame>();
-    stream.send(ProbeResultFrame(probeId: probe.probeId, results: results));
+    stream.send(
+      ProbeResultFrame(probeId: probe.probeId, results: macProbeResults),
+    );
     await waitOnline();
     return stream;
   }

@@ -21,22 +21,6 @@ void main() {
   setUp(() async => client = await RunnerClient.start());
   tearDown(() => client.close());
 
-  void expectContract(
-    RawResponse response, {
-    required String path,
-    required int status,
-    String method = 'GET',
-  }) {
-    expect(response.statusCode, status, reason: response.body);
-    contract.expectResponse(
-      method: method,
-      path: path,
-      statusCode: response.statusCode,
-      contentType: response.contentType,
-      body: response.body,
-    );
-  }
-
   test('request bodies match their schemas', () {
     expect(
       contract.validateSchema('CreatePairingTokenRequest', {'name': 'mac'}),
@@ -58,109 +42,112 @@ void main() {
 
   group('runners', () {
     test('GET list 200 and 401', () async {
-      expectContract(
-        await client.send('GET', '/runners'),
-        path: '/runners',
-        status: 200,
-      );
-      expectContract(
-        await client.send('GET', '/runners', token: ''),
-        path: '/runners',
-        status: 401,
-      );
+      contract
+        ..expectAnswer(
+          await client.send('GET', '/runners'),
+          path: '/runners',
+          status: 200,
+        )
+        ..expectAnswer(
+          await client.send('GET', '/runners', token: ''),
+          path: '/runners',
+          status: 401,
+        );
     });
 
     test('GET and PUT settings/runner-url 200, 400 and 403', () async {
       const path = '/settings/runner-url';
-      expectContract(
-        await client.send('PUT', path, body: {'url': 'http://a.example'}),
-        method: 'PUT',
-        path: path,
-        status: 200,
-      );
-      expectContract(
-        await client.send('GET', path, kind: DeviceTokenKind.mcp),
-        path: path,
-        status: 200,
-      );
-      expectContract(
-        await client.send('PUT', path, body: {'url': 'nope'}),
-        method: 'PUT',
-        path: path,
-        status: 400,
-      );
-      expectContract(
-        await client.send(
-          'PUT',
-          path,
-          kind: DeviceTokenKind.mcp,
-          body: {'url': null},
-        ),
-        method: 'PUT',
-        path: path,
-        status: 403,
-      );
-      expectContract(
-        await client.send(
-          'POST',
-          '/runners/pairing-tokens',
-          body: {'name': 'with-url'},
-        ),
-        method: 'POST',
-        path: '/runners/pairing-tokens',
-        status: 201,
-      );
+      contract
+        ..expectAnswer(
+          await client.send('PUT', path, body: {'url': 'http://a.example'}),
+          method: 'PUT',
+          path: path,
+          status: 200,
+        )
+        ..expectAnswer(
+          await client.send('GET', path, kind: DeviceTokenKind.mcp),
+          path: path,
+          status: 200,
+        )
+        ..expectAnswer(
+          await client.send('PUT', path, body: {'url': 'nope'}),
+          method: 'PUT',
+          path: path,
+          status: 400,
+        )
+        ..expectAnswer(
+          await client.send(
+            'PUT',
+            path,
+            kind: DeviceTokenKind.mcp,
+            body: {'url': null},
+          ),
+          method: 'PUT',
+          path: path,
+          status: 403,
+        )
+        ..expectAnswer(
+          await client.send(
+            'POST',
+            '/runners/pairing-tokens',
+            body: {'name': 'with-url'},
+          ),
+          method: 'POST',
+          path: '/runners/pairing-tokens',
+          status: 201,
+        );
     });
 
     test('POST pairing-tokens 201, 400, 401, 403 and 409', () async {
-      expectContract(
-        await client.send(
-          'POST',
-          '/runners/pairing-tokens',
-          body: {'name': 'linux-box'},
-        ),
-        method: 'POST',
-        path: '/runners/pairing-tokens',
-        status: 201,
-      );
-      expectContract(
-        await client.send('POST', '/runners/pairing-tokens', rawBody: '{}'),
-        method: 'POST',
-        path: '/runners/pairing-tokens',
-        status: 400,
-      );
-      expectContract(
-        await client.send(
-          'POST',
-          '/runners/pairing-tokens',
-          token: '',
-          body: {'name': 'a'},
-        ),
-        method: 'POST',
-        path: '/runners/pairing-tokens',
-        status: 401,
-      );
-      expectContract(
-        await client.send(
-          'POST',
-          '/runners/pairing-tokens',
-          kind: DeviceTokenKind.mcp,
-          body: {'name': 'a'},
-        ),
-        method: 'POST',
-        path: '/runners/pairing-tokens',
-        status: 403,
-      );
-      expectContract(
-        await client.send(
-          'POST',
-          '/runners/pairing-tokens',
-          body: {'name': 'mac-mini'},
-        ),
-        method: 'POST',
-        path: '/runners/pairing-tokens',
-        status: 409,
-      );
+      contract
+        ..expectAnswer(
+          await client.send(
+            'POST',
+            '/runners/pairing-tokens',
+            body: {'name': 'linux-box'},
+          ),
+          method: 'POST',
+          path: '/runners/pairing-tokens',
+          status: 201,
+        )
+        ..expectAnswer(
+          await client.send('POST', '/runners/pairing-tokens', rawBody: '{}'),
+          method: 'POST',
+          path: '/runners/pairing-tokens',
+          status: 400,
+        )
+        ..expectAnswer(
+          await client.send(
+            'POST',
+            '/runners/pairing-tokens',
+            token: '',
+            body: {'name': 'a'},
+          ),
+          method: 'POST',
+          path: '/runners/pairing-tokens',
+          status: 401,
+        )
+        ..expectAnswer(
+          await client.send(
+            'POST',
+            '/runners/pairing-tokens',
+            kind: DeviceTokenKind.mcp,
+            body: {'name': 'a'},
+          ),
+          method: 'POST',
+          path: '/runners/pairing-tokens',
+          status: 403,
+        )
+        ..expectAnswer(
+          await client.send(
+            'POST',
+            '/runners/pairing-tokens',
+            body: {'name': 'mac-mini'},
+          ),
+          method: 'POST',
+          path: '/runners/pairing-tokens',
+          status: 409,
+        );
     });
 
     test('POST pair 201, 400, 401 and 409', () async {
@@ -174,136 +161,140 @@ void main() {
       final first = await token('same');
       final second = await token('same');
 
-      expectContract(
-        await client.send(
-          'POST',
-          '/runners/pair',
-          token: '',
-          body: {'pairingToken': first},
-        ),
-        method: 'POST',
-        path: '/runners/pair',
-        status: 201,
-      );
-      expectContract(
-        await client.send('POST', '/runners/pair', token: '', rawBody: '{}'),
-        method: 'POST',
-        path: '/runners/pair',
-        status: 400,
-      );
-      expectContract(
-        await client.send(
-          'POST',
-          '/runners/pair',
-          token: '',
-          body: {'pairingToken': 'xpp_nothing'},
-        ),
-        method: 'POST',
-        path: '/runners/pair',
-        status: 401,
-      );
-      expectContract(
-        await client.send(
-          'POST',
-          '/runners/pair',
-          token: '',
-          body: {'pairingToken': second},
-        ),
-        method: 'POST',
-        path: '/runners/pair',
-        status: 409,
-      );
+      contract
+        ..expectAnswer(
+          await client.send(
+            'POST',
+            '/runners/pair',
+            token: '',
+            body: {'pairingToken': first},
+          ),
+          method: 'POST',
+          path: '/runners/pair',
+          status: 201,
+        )
+        ..expectAnswer(
+          await client.send('POST', '/runners/pair', token: '', rawBody: '{}'),
+          method: 'POST',
+          path: '/runners/pair',
+          status: 400,
+        )
+        ..expectAnswer(
+          await client.send(
+            'POST',
+            '/runners/pair',
+            token: '',
+            body: {'pairingToken': 'xpp_nothing'},
+          ),
+          method: 'POST',
+          path: '/runners/pair',
+          status: 401,
+        )
+        ..expectAnswer(
+          await client.send(
+            'POST',
+            '/runners/pair',
+            token: '',
+            body: {'pairingToken': second},
+          ),
+          method: 'POST',
+          path: '/runners/pair',
+          status: 409,
+        );
     });
 
     test('POST revoke 200, 401, 403 and 404', () async {
       final path = '/runners/${client.runner.id}/revoke';
 
-      expectContract(
-        await client.send('POST', path, kind: DeviceTokenKind.mcp),
-        method: 'POST',
-        path: path,
-        status: 403,
-      );
-      expectContract(
-        await client.send('POST', path, token: ''),
-        method: 'POST',
-        path: path,
-        status: 401,
-      );
-      expectContract(
-        await client.send('POST', '/runners/rnr_nobody/revoke'),
-        method: 'POST',
-        path: '/runners/rnr_nobody/revoke',
-        status: 404,
-      );
-      expectContract(
-        await client.send('POST', path),
-        method: 'POST',
-        path: path,
-        status: 200,
-      );
+      contract
+        ..expectAnswer(
+          await client.send('POST', path, kind: DeviceTokenKind.mcp),
+          method: 'POST',
+          path: path,
+          status: 403,
+        )
+        ..expectAnswer(
+          await client.send('POST', path, token: ''),
+          method: 'POST',
+          path: path,
+          status: 401,
+        )
+        ..expectAnswer(
+          await client.send('POST', '/runners/rnr_nobody/revoke'),
+          method: 'POST',
+          path: '/runners/rnr_nobody/revoke',
+          status: 404,
+        )
+        ..expectAnswer(
+          await client.send('POST', path),
+          method: 'POST',
+          path: path,
+          status: 200,
+        );
     });
 
     test('GET connect 401, 403 and 426 before the upgrade', () async {
-      expectContract(
-        await client.engine.handshake('/runners/connect', token: ''),
-        path: '/runners/connect',
-        status: 401,
-      );
-      expectContract(
-        await client.engine.handshake('/runners/connect'),
-        path: '/runners/connect',
-        status: 403,
-      );
-      expectContract(
-        await client.engine.request(
-          '/runners/connect',
-          token: client.credential,
-        ),
-        path: '/runners/connect',
-        status: 426,
-      );
+      contract
+        ..expectAnswer(
+          await client.engine.handshake('/runners/connect', token: ''),
+          path: '/runners/connect',
+          status: 401,
+        )
+        ..expectAnswer(
+          await client.engine.handshake('/runners/connect'),
+          path: '/runners/connect',
+          status: 403,
+        )
+        ..expectAnswer(
+          await client.engine.request(
+            '/runners/connect',
+            token: client.credential,
+          ),
+          path: '/runners/connect',
+          status: 426,
+        );
     });
 
     test('GET bundle 200, 400, 401 and 404', () async {
       client.engine.runnerBundles.files['linux-arm64'] = utf8.encode('tgz');
 
-      expectContract(
-        await client.send(
-          'GET',
-          '/runners/bundle?os=linux&arch=arm64',
-          token: client.credential,
-        ),
-        path: '/runners/bundle',
-        status: 200,
-      );
-      expectContract(
-        await client.send(
-          'GET',
-          '/runners/bundle?os=linux',
-          token: client.credential,
-        ),
-        path: '/runners/bundle',
-        status: 400,
-      );
-      expectContract(
-        await client.send(
-          'GET',
-          '/runners/bundle?os=linux&arch=arm64',
-          token: '',
-        ),
-        path: '/runners/bundle',
-        status: 401,
-      );
-      expectContract(
-        await client.send(
-          'GET',
-          '/runners/bundle?os=macos&arch=arm64',
-          token: client.credential,
-        ),
-        path: '/runners/bundle',
-        status: 404,
-      );
+      contract
+        ..expectAnswer(
+          await client.send(
+            'GET',
+            '/runners/bundle?os=linux&arch=arm64',
+            token: client.credential,
+          ),
+          path: '/runners/bundle',
+          status: 200,
+        )
+        ..expectAnswer(
+          await client.send(
+            'GET',
+            '/runners/bundle?os=linux',
+            token: client.credential,
+          ),
+          path: '/runners/bundle',
+          status: 400,
+        )
+        ..expectAnswer(
+          await client.send(
+            'GET',
+            '/runners/bundle?os=linux&arch=arm64',
+            token: '',
+          ),
+          path: '/runners/bundle',
+          status: 401,
+        )
+        ..expectAnswer(
+          await client.send(
+            'GET',
+            '/runners/bundle?os=macos&arch=arm64',
+            token: client.credential,
+          ),
+          path: '/runners/bundle',
+          status: 404,
+        );
     });
 
     test('PUT artifact 201, 400, 401, 403 and 409', () async {
@@ -313,53 +304,59 @@ void main() {
       final bytes = utf8.encode('apk');
       final path = '/runners/jobs/${offer.jobId}/artifacts/a.apk';
 
-      expectContract(
-        await client.upload(
-          offer.jobId,
-          'a.apk',
-          bytes,
-          leaseId: offer.leaseId,
-        ),
-        method: 'PUT',
-        path: path,
-        status: 201,
-      );
-      expectContract(
-        await client.upload(offer.jobId, 'a.apk', bytes),
-        method: 'PUT',
-        path: path,
-        status: 400,
-      );
-      expectContract(
-        await client.upload(
-          offer.jobId,
-          'a.apk',
-          bytes,
-          token: 'xpt_none',
-          leaseId: offer.leaseId,
-        ),
-        method: 'PUT',
-        path: path,
-        status: 401,
-      );
-      expectContract(
-        await client.upload(
-          offer.jobId,
-          'a.apk',
-          bytes,
-          token: client.secrets[DeviceTokenKind.mcp],
-          leaseId: offer.leaseId,
-        ),
-        method: 'PUT',
-        path: path,
-        status: 403,
-      );
-      expectContract(
-        await client.upload(offer.jobId, 'a.apk', bytes, leaseId: 'lse_wrong'),
-        method: 'PUT',
-        path: path,
-        status: 409,
-      );
+      contract
+        ..expectAnswer(
+          await client.upload(
+            offer.jobId,
+            'a.apk',
+            bytes,
+            leaseId: offer.leaseId,
+          ),
+          method: 'PUT',
+          path: path,
+          status: 201,
+        )
+        ..expectAnswer(
+          await client.upload(offer.jobId, 'a.apk', bytes),
+          method: 'PUT',
+          path: path,
+          status: 400,
+        )
+        ..expectAnswer(
+          await client.upload(
+            offer.jobId,
+            'a.apk',
+            bytes,
+            token: 'xpt_none',
+            leaseId: offer.leaseId,
+          ),
+          method: 'PUT',
+          path: path,
+          status: 401,
+        )
+        ..expectAnswer(
+          await client.upload(
+            offer.jobId,
+            'a.apk',
+            bytes,
+            token: client.secrets[DeviceTokenKind.mcp],
+            leaseId: offer.leaseId,
+          ),
+          method: 'PUT',
+          path: path,
+          status: 403,
+        )
+        ..expectAnswer(
+          await client.upload(
+            offer.jobId,
+            'a.apk',
+            bytes,
+            leaseId: 'lse_wrong',
+          ),
+          method: 'PUT',
+          path: path,
+          status: 409,
+        );
     });
   });
 
@@ -545,7 +542,7 @@ void main() {
       );
       await client.waitOnline();
       final listed = await client.send('GET', '/runners');
-      expectContract(listed, path: '/runners', status: 200);
+      contract.expectAnswer(listed, path: '/runners', status: 200);
       expect(listed.body, contains('"ios-linux"'));
     });
   });

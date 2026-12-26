@@ -11,12 +11,10 @@ import 'package:xpd/src/api/responses.dart';
 /// Cancelling and resuming go through the scheduler in the engine, which
 /// decides when a resumed job gets its place again.
 class JobsRoutes {
-  /// Creates the routes over [_jobs].
   const new(this._jobs);
 
   final JobControl _jobs;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/jobs/<id>', _get)
@@ -33,14 +31,12 @@ class JobsRoutes {
   });
 
   Future<Response> _resume(Request request, String id) => guardJobs(() async {
-    final body = await request.readAsString();
-    final fromStep = body.trim().isEmpty
-        ? null
-        : (await readJsonBody(
-            request.change(body: body),
-            ResumeJobRequest.fromJson,
-          )).fromStep;
-    final job = await _jobs.resume(id, fromStep: fromStep);
+    final resume = await readOptionalJsonBody(
+      request,
+      ResumeJobRequest.fromJson,
+      whenEmpty: const ResumeJobRequest(),
+    );
+    final job = await _jobs.resume(id, fromStep: resume.fromStep);
     return jsonResponse(job.toJson(), statusCode: 202);
   });
 }

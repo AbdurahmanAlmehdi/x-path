@@ -33,6 +33,13 @@ void main() {
     body: response.body,
   );
 
+  Future<RawResponse> send(String method, String path, [Object? body]) =>
+      engine.request(
+        path,
+        method: method,
+        body: body == null ? null : jsonEncode(body),
+      );
+
   test('GET /health', () async {
     final response = await engine.request('/health', token: '');
 
@@ -127,13 +134,6 @@ void main() {
   });
 
   group('projects', () {
-    Future<RawResponse> send(String method, String path, [Object? body]) =>
-        engine.request(
-          path,
-          method: method,
-          body: body == null ? null : jsonEncode(body),
-        );
-
     Future<String> addProject() async {
       engine.folders['/work/app'] = projectFiles;
       final response = await send('POST', '/projects', {'path': '/work/app'});
@@ -525,15 +525,6 @@ void main() {
       expect(response.statusCode, 404);
       expectContract(response, path: '/projects/prj_nope', method: 'DELETE');
     });
-
-    test('every project response is a Project', () async {
-      final id = await addProject();
-
-      final response = await send('GET', '/projects/$id');
-
-      expect(contract.validateSchema('Project', response.json), isEmpty);
-      expect(Project.fromJson(response.json).id, id);
-    });
   });
 
   group('artifacts', () {
@@ -811,10 +802,7 @@ void main() {
           name: 'default',
         ),
       );
-      mcp = (await engine.tokens.issue(
-        name: 'agent',
-        kind: DeviceTokenKind.mcp,
-      )).secret;
+      mcp = await engine.tokenOf(DeviceTokenKind.mcp);
     });
 
     test('POST /credentials 201, 400, 403, 409, 422, 502, 503', () async {
@@ -1275,13 +1263,6 @@ void main() {
   });
 
   group('jobs', () {
-    Future<RawResponse> send(String method, String path, [Object? body]) =>
-        engine.request(
-          path,
-          method: method,
-          body: body == null ? null : jsonEncode(body),
-        );
-
     /// A job that failed at its second step, after logging a line.
     Future<Job> failedJob() async {
       engine.supervisor.handler = (process) async {

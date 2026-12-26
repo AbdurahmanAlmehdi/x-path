@@ -19,13 +19,11 @@ import 'package:xpd/src/api/responses.dart';
 /// deprecated save does, so nothing here logs a request, and a failure says
 /// which field is wrong but never what it holds.
 class CredentialsRoutes {
-  /// Creates the routes over [_credentials] and [_certificates].
   const new(this._credentials, this._certificates);
 
   final CredentialService _credentials;
   final DistributionCertificates _certificates;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/credentials', _listNamed)
@@ -46,8 +44,6 @@ class CredentialsRoutes {
       ..post('/projects/<id>/credentials/<credentialId>/verify', _verify)
       ..delete('/projects/<id>/credentials/<credentialId>', _remove);
   }
-
-  // ------------------------------------------------------- named credentials
 
   Future<Response> _listNamed(Request request) => _guard(
     () async => jsonResponse(
@@ -133,8 +129,6 @@ class CredentialsRoutes {
       )).toJson(),
     ),
   );
-
-  // ------------------------------------------------- what flavors use
 
   Future<Response> _list(Request request, String id) => _guard(() async {
     final query = request.requestedUri.queryParameters;

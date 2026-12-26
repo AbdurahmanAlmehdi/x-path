@@ -32,7 +32,6 @@ import 'package:xpd/src/api/responses.dart';
 ///   runner token can read as much as an `mcp` token can; the plan only keeps
 ///   it from approving and from changing gates, D-13.)
 class RunnersRoutes {
-  /// Creates the routes.
   const new(
     this._runners,
     this._artifacts,
@@ -45,7 +44,6 @@ class RunnersRoutes {
   final RunnerArtifacts _artifacts;
   final RunnerBundles _bundles;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/runners', _list)

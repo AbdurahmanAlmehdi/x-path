@@ -124,7 +124,6 @@ Future<void> main(List<String> arguments) async {
   try {
     await e2e.run();
     _log('all checks passed');
-    exitCode = 0;
   } on _Failure catch (failure) {
     stderr.writeln('release_e2e: ${failure.message}');
     await e2e.explain();
@@ -181,7 +180,14 @@ class _E2e {
 
   String get _argvLog => p.join(work, 'argv.log');
 
-  // ------------------------------------------------------------------- run
+  String get _requiredXp =>
+      xp ?? (throw _Failure('--xp is required for --mode $mode'));
+
+  /// The Flutter version the fixture pins.
+  String get _flutterPin =>
+      (jsonDecode(File(p.join(fixture, '.fvmrc')).readAsStringSync())
+              as Map<String, dynamic>)['flutter']!
+          as String;
 
   Future<void> run() async {
     Directory(work).createSync(recursive: true);
@@ -259,11 +265,7 @@ class _E2e {
     );
     _log('added the Firebase service account and assigned it to dev');
 
-    final workflows = await _get('/projects/$projectId/workflows');
-    final byName = {
-      for (final workflow in workflows['workflows'] as List)
-        (workflow as Map)['name']! as String: workflow['id']! as String,
-    };
+    final byName = await _workflowIds(projectId);
     _expect(
       byName.keys.toSet().containsAll([
         'dev-build',
@@ -278,29 +280,13 @@ class _E2e {
     await _lock(projectId, byName['prod-release']!);
   }
 
-  // ------------------------------------------------------------- dev build
-
   Future<void> _devBuild(String projectId, String workflowId) async {
-    final run = await _post(
-      '/projects/$projectId/workflows/$workflowId/dispatch',
-      {
-        'platforms': ['android'],
-        'flavors': ['dev'],
-        'inputs': {
-          'firebaseAppIds': {
-            'dev': {'android': _firebaseAppId},
-          },
-          'testerGroups': ['testers'],
-          'notes': 'built by release_e2e',
-        },
-      },
-      expect: 202,
+    final run = await _dispatchDevBuild(
+      projectId,
+      workflowId,
+      notes: 'built by release_e2e',
     );
-    final jobs = run['jobs'] as List;
-    final ids = {
-      for (final job in jobs)
-        (job as Map)['name']! as String: job['id']! as String,
-    };
+    final ids = _jobIds(run);
     _expect(
       ids.keys.toList().toString() ==
           [
@@ -341,6 +327,66 @@ class _E2e {
       'the upload job uploads to Firebase: ${upload['steps']}',
     );
 
+    final build = run['build']! as int;
+    final apk = await _checkStoredBuild(jobId, build);
+
+    final releases = _firebase!.apps[_firebaseAppId]!.releases;
+    _expect(releases.length == 1, 'Firebase has one release, not $releases');
+    final release = releases.single;
+    _expect(
+      release.displayVersion == '1.0.0' && release.buildVersion == '$build',
+      'the Firebase release is 1.0.0+$build, not '
+      '${release.displayVersion}+${release.buildVersion}',
+    );
+    _expect(
+      sha256OfBytes(release.binary) == apk['sha256'],
+      'the bytes Firebase received are the stored APK',
+    );
+    _log(
+      'the dev build is stored (${apk['name']}, ${apk['sha256']}), has a '
+      'manifest and is in Firebase as ${release.displayVersion}+'
+      '${release.buildVersion}',
+    );
+  }
+
+  /// The ids of the workflows of the project, by name.
+  Future<Map<String, String>> _workflowIds(String projectId) async {
+    final workflows = await _get('/projects/$projectId/workflows');
+    return {
+      for (final workflow in workflows['workflows'] as List)
+        (workflow as Map)['name']! as String: workflow['id']! as String,
+    };
+  }
+
+  /// The ids of the jobs of [run], by name.
+  Map<String, String> _jobIds(Map<String, dynamic> run) => {
+    for (final job in run['jobs'] as List)
+      (job as Map)['name']! as String: job['id']! as String,
+  };
+
+  /// Dispatches `dev-build` for the flavor dev on Android.
+  Future<Map<String, dynamic>> _dispatchDevBuild(
+    String projectId,
+    String workflowId, {
+    required String notes,
+  }) => _post('/projects/$projectId/workflows/$workflowId/dispatch', {
+    'platforms': ['android'],
+    'flavors': ['dev'],
+    'inputs': {
+      'firebaseAppIds': {
+        'dev': {'android': _firebaseAppId},
+      },
+      'testerGroups': ['testers'],
+      'notes': notes,
+    },
+  }, expect: 202);
+
+  /// Checks the APK and the manifest the build job [jobId] stored for build
+  /// number [build], and returns the record of the APK.
+  Future<Map<dynamic, dynamic>> _checkStoredBuild(
+    String jobId,
+    int build,
+  ) async {
     final artifacts =
         (await _get('/jobs/$jobId/artifacts'))['artifacts'] as List;
     Map<dynamic, dynamic> artifact(String kind) => artifacts.firstWhere(
@@ -349,7 +395,6 @@ class _E2e {
     ) as Map;
     final apk = artifact('apk');
     final manifest = artifact('manifest');
-    final build = run['build']! as int;
     _expect(
       apk['name'] == 'dev-1.0.0+$build.apk',
       'the APK is named for the version and build: ${apk['name']}',
@@ -379,27 +424,8 @@ class _E2e {
         'manifest.json contains $expected',
       );
     }
-
-    final releases = _firebase!.apps[_firebaseAppId]!.releases;
-    _expect(releases.length == 1, 'Firebase has one release, not $releases');
-    final release = releases.single;
-    _expect(
-      release.displayVersion == '1.0.0' && release.buildVersion == '$build',
-      'the Firebase release is 1.0.0+$build, not '
-      '${release.displayVersion}+${release.buildVersion}',
-    );
-    _expect(
-      sha256OfBytes(release.binary) == apk['sha256'],
-      'the bytes Firebase received are the stored APK',
-    );
-    _log(
-      'the dev build is stored (${apk['name']}, ${apk['sha256']}), has a '
-      'manifest and is in Firebase as ${release.displayVersion}+'
-      '${release.buildVersion}',
-    );
+    return apk;
   }
-
-  // --------------------------------------------------------- project lock
 
   Future<void> _lock(String projectId, String workflowId) async {
     Future<Map<String, dynamic>> dispatch() =>
@@ -452,8 +478,6 @@ class _E2e {
     _log('the second production release ran once the first ended');
   }
 
-  // ----------------------------------------------------------- runner loss
-
   /// Phase 14b: killing a runner in the middle of a job.
   ///
   /// What is real: the engine (`xpd serve --slots 1`, so that one long job on
@@ -489,10 +513,7 @@ class _E2e {
   ///   6. resumes the job with the side effect, which the runner takes, and
   ///      cancels it: the process group ends and the secret files are gone.
   Future<void> _runnerLoss(String projectId) async {
-    final xp = this.xp;
-    if (xp == null) {
-      throw const _Failure('--xp is required for --mode runner-loss');
-    }
+    final xp = _requiredXp;
     await _listenToEvents();
     final runnerData = p.join(work, 'runner-data');
     final environment = _runnerEnvironment();
@@ -516,16 +537,6 @@ class _E2e {
     );
     final secretKey = 'credential.$keystoreId';
 
-    Future<String> workflow(String name, String jobs) async {
-      final created = await _post('/projects/$projectId/workflows', {
-        'name': name,
-        'yaml':
-            'schema: 1\nname: $name\nstages:\n  - name: only\n    jobs:\n'
-            '$jobs',
-      }, expect: 201);
-      return created['id']! as String;
-    }
-
     String job(String id, String sleep, {required bool sideEffect}) =>
         '''
       $id:
@@ -544,7 +555,7 @@ class _E2e {
                 E2E_STORE_PASSWORD: $secretKey.storePassword
               sideEffect: $sideEffect
 ''';
-    final occupy = await workflow('occupy', '''
+    final occupy = await _addWorkflow(projectId, 'occupy', '''
       occupy:
         name: occupy
         steps:
@@ -554,25 +565,22 @@ class _E2e {
               executable: sleep
               arguments: ['3600']
 ''');
-    final holdEffect = await workflow(
+    final holdEffect = await _addWorkflow(
+      projectId,
       'hold-effect',
       job('effect', '3571', sideEffect: true),
     );
-    final holdPure = await workflow(
+    final holdPure = await _addWorkflow(
+      projectId,
       'hold-pure',
       job('pure', '3572', sideEffect: false),
     );
-    Future<Map<String, dynamic>> dispatch(String workflowId) =>
-        _post('/projects/$projectId/workflows/$workflowId/dispatch', {
-          'platforms': ['android'],
-          'flavors': ['dev'],
-        }, expect: 202);
 
     // The only slot of the engine is taken, so the jobs below go to the runner.
-    final occupier = _jobOf(await dispatch(occupy), 0);
+    final occupier = _jobOf(await _dispatchDev(projectId, occupy), 0);
     await _waitForJob(occupier, const Duration(minutes: 2), {'running'});
-    final effectRun = await dispatch(holdEffect);
-    final pureRun = await dispatch(holdPure);
+    final effectRun = await _dispatchDev(projectId, holdEffect);
+    final pureRun = await _dispatchDev(projectId, holdPure);
     _lastRun = effectRun['id'] as String?;
     final effect = _jobOf(effectRun, 0);
     final pure = _jobOf(pureRun, 0);
@@ -799,10 +807,7 @@ class _E2e {
   ///      60 s, and that the job follows the loss rule: a step with a side
   ///      effect makes it wait for a resume, never repeated by itself.
   Future<void> _runnerOffline(String projectId) async {
-    final xp = this.xp;
-    if (xp == null) {
-      throw const _Failure('--xp is required for --mode runner-offline');
-    }
+    final xp = _requiredXp;
     final runnerData = p.join(work, 'runner-data');
     final environment = _runnerEnvironment();
     await _pairRunner(xp, runnerData, environment);
@@ -812,18 +817,11 @@ class _E2e {
     unawaited(runner.exitCode.then((_) => runnerExited = true));
     _log('the runner is online');
 
-    Future<String> workflow(String name, String steps) async {
-      final created = await _post('/projects/$projectId/workflows', {
-        'name': name,
-        'yaml':
-            'schema: 1\nname: $name\nstages:\n  - name: only\n    jobs:\n'
-            '      $name:\n        name: $name\n        steps:\n$steps',
-      }, expect: 201);
-      return created['id']! as String;
-    }
-
-    String sleep(String seconds, {required bool sideEffect}) =>
+    String sleep(String name, String seconds, {required bool sideEffect}) =>
         '''
+      $name:
+        name: $name
+        steps:
           - kind: git.checkout
           - kind: command
             with:
@@ -831,19 +829,28 @@ class _E2e {
               arguments: ['$seconds']
               sideEffect: $sideEffect
 ''';
-    Future<String> dispatch(String workflowId) async => _jobOf(
-      await _post('/projects/$projectId/workflows/$workflowId/dispatch', {
-        'platforms': ['android'],
-        'flavors': ['dev'],
-      }, expect: 202),
+    final occupier = _jobOf(
+      await _dispatchDev(
+        projectId,
+        await _addWorkflow(
+          projectId,
+          'occupy',
+          sleep('occupy', '3600', sideEffect: false),
+        ),
+      ),
       0,
     );
-    final occupier = await dispatch(
-      await workflow('occupy', sleep('3600', sideEffect: false)),
-    );
     await _waitForJob(occupier, const Duration(minutes: 2), {'running'});
-    final held = await dispatch(
-      await workflow('hold', sleep('3573', sideEffect: true)),
+    final held = _jobOf(
+      await _dispatchDev(
+        projectId,
+        await _addWorkflow(
+          projectId,
+          'hold',
+          sleep('hold', '3573', sideEffect: true),
+        ),
+      ),
+      0,
     );
     _lastJob = held;
     final running = await _waitForJob(held, const Duration(minutes: 3), {
@@ -931,12 +938,47 @@ class _E2e {
     _log('the job waits for a resume, as the loss rule says');
   }
 
-  /// Whether a runner is online within [timeout].
-  Future<bool> _waitForRunnerOnline(Duration timeout) async {
+  /// Adds a workflow with one stage of [jobs] (YAML) and returns its id.
+  Future<String> _addWorkflow(
+    String projectId,
+    String name,
+    String jobs,
+  ) async {
+    final created = await _post('/projects/$projectId/workflows', {
+      'name': name,
+      'yaml':
+          'schema: 1\nname: $name\nstages:\n  - name: only\n    jobs:\n'
+          '$jobs',
+    }, expect: 201);
+    return created['id']! as String;
+  }
+
+  /// Dispatches a workflow for the flavor dev on Android.
+  Future<Map<String, dynamic>> _dispatchDev(
+    String projectId,
+    String workflowId,
+  ) => _post('/projects/$projectId/workflows/$workflowId/dispatch', {
+    'platforms': ['android'],
+    'flavors': ['dev'],
+  }, expect: 202);
+
+  /// Whether a runner is online within [timeout], with [capability] if one is
+  /// given.
+  Future<bool> _waitForRunnerOnline(
+    Duration timeout, {
+    String? capability,
+  }) async {
     final deadline = DateTime.now().add(timeout);
     while (DateTime.now().isBefore(deadline)) {
       final runners = (await _get('/runners'))['runners'] as List;
-      if (runners.any((r) => (r as Map)['status'] == 'online')) return true;
+      if (runners.any(
+        (r) =>
+            (r as Map)['status'] == 'online' &&
+            (capability == null ||
+                (r['capabilities'] as List).contains(capability)),
+      )) {
+        return true;
+      }
       await Future<void>.delayed(const Duration(seconds: 1));
     }
     return false;
@@ -1004,18 +1046,11 @@ class _E2e {
           .transform(const LineSplitter())
           .listen(_runnerLog.writeln);
     }
-    final deadline = DateTime.now().add(const Duration(seconds: 90));
-    while (DateTime.now().isBefore(deadline)) {
-      final runners = (await _get('/runners'))['runners'] as List;
-      if (runners.any(
-        (r) =>
-            (r as Map)['status'] == 'online' &&
-            (capability == null ||
-                (r['capabilities'] as List).contains(capability)),
-      )) {
-        return;
-      }
-      await Future<void>.delayed(const Duration(seconds: 1));
+    if (await _waitForRunnerOnline(
+      const Duration(seconds: 90),
+      capability: capability,
+    )) {
+      return;
     }
     throw const _Failure('the runner did not come online in 90 s');
   }
@@ -1067,8 +1102,6 @@ class _E2e {
     throw _Failure('timed out waiting for $what');
   }
 
-  // ---------------------------------------------------------- runner build
-
   /// Phase 14b: the build job of `dev-build` on a runner (ADR 0010).
   ///
   /// The engine has no Android SDK, so the build job (which needs `android`)
@@ -1085,19 +1118,12 @@ class _E2e {
   ///     very APK from the upload job on the engine,
   ///   - the build number is the one allocated at dispatch.
   Future<void> _runnerBuild(String projectId) async {
-    final xp = this.xp;
-    if (xp == null) {
-      throw const _Failure('--xp is required for --mode runner-build');
-    }
+    final xp = _requiredXp;
     final runnerData = p.join(work, 'runner-data');
     // The runner's own Flutter cache has the pinned SDK, and no fvm answers.
-    final pin =
-        (jsonDecode(File(p.join(fixture, '.fvmrc')).readAsStringSync())
-                as Map<String, dynamic>)['flutter']!
-            as String;
     final sdk = flutterSdk;
     if (sdk != null) {
-      final target = p.join(runnerData, 'toolchains', 'flutter', pin);
+      final target = p.join(runnerData, 'toolchains', 'flutter', _flutterPin);
       Directory(p.dirname(target)).createSync(recursive: true);
       Link(target).createSync(sdk);
     }
@@ -1117,32 +1143,14 @@ class _E2e {
       'kind': 'firebase_sa',
       'serviceAccount': _firebase!.serviceAccountJson(),
     });
-    final workflows = await _get('/projects/$projectId/workflows');
-    final devBuild =
-        ((workflows['workflows'] as List).firstWhere(
-              (w) => (w as Map)['name'] == 'dev-build',
-            ) as Map)['id']!
-            as String;
-    final run = await _post(
-      '/projects/$projectId/workflows/$devBuild/dispatch',
-      {
-        'platforms': ['android'],
-        'flavors': ['dev'],
-        'inputs': {
-          'firebaseAppIds': {
-            'dev': {'android': _firebaseAppId},
-          },
-          'testerGroups': ['testers'],
-          'notes': 'built by a runner',
-        },
-      },
-      expect: 202,
+    final devBuild = (await _workflowIds(projectId))['dev-build']!;
+    final run = await _dispatchDevBuild(
+      projectId,
+      devBuild,
+      notes: 'built by a runner',
     );
     _lastRun = run['id'] as String?;
-    final ids = {
-      for (final job in run['jobs'] as List)
-        (job as Map)['name']! as String: job['id']! as String,
-    };
+    final ids = _jobIds(run);
     final checkId = ids['Check dev for android']!;
     final buildId = ids['Build dev for android']!;
     final uploadId = ids['Upload dev for android']!;
@@ -1193,35 +1201,7 @@ class _E2e {
 
     // --- what the runner uploaded
     final build_ = run['build']! as int;
-    final artifacts =
-        (await _get('/jobs/$buildId/artifacts'))['artifacts'] as List;
-    Map<dynamic, dynamic> artifact(String kind) => artifacts.firstWhere(
-      (a) => (a as Map)['kind'] == kind,
-      orElse: () => throw _Failure('the build stored no $kind: $artifacts'),
-    ) as Map;
-    final apk = artifact('apk');
-    final manifest = artifact('manifest');
-    _expect(
-      apk['name'] == 'dev-1.0.0+$build_.apk',
-      'the APK is named for the version and build: ${apk['name']}',
-    );
-    final apkBytes = await _download('/artifacts/${apk['id']}/download');
-    _expect(
-      sha256OfBytes(apkBytes) == apk['sha256'] &&
-          apkBytes.length == apk['size'] &&
-          apkBytes[0] == 0x50 &&
-          apkBytes[1] == 0x4b,
-      'the APK in the engine store is the zip the runner uploaded, with the '
-      'digest it declared',
-    );
-    final manifestText = utf8.decode(
-      await _download('/artifacts/${manifest['id']}/download'),
-    );
-    _expect(
-      manifestText.contains('"build": $build_') &&
-          manifestText.contains('"sha256": "${apk['sha256']}"'),
-      'the manifest the runner uploaded names the build and the APK',
-    );
+    final apk = await _checkStoredBuild(buildId, build_);
     final releases = _firebase!.apps[_firebaseAppId]!.releases;
     _expect(
       releases.length == 1 &&
@@ -1256,8 +1236,6 @@ class _E2e {
       'built and Firebase received it',
     );
   }
-
-  // --------------------------------------------------------- iOS on Linux
 
   /// The bundle id of the fixture's iOS app.
   static const _iosBundleId = 'ly.abdurahman.xpath.buildApp';
@@ -1381,10 +1359,7 @@ class _E2e {
   ///     manifest records "Linux, omarchy-apple-dev `<pin>`",
   ///   - the runner left no secret behind.
   Future<void> _runnerIosLinux(String projectId, List<Object?> flavors) async {
-    final xp = this.xp;
-    if (xp == null) {
-      throw const _Failure('--xp is required for --mode runner-ios-linux');
-    }
+    final xp = _requiredXp;
     if (!Platform.isLinux) {
       throw const _Failure('--mode runner-ios-linux needs Linux');
     }
@@ -1405,10 +1380,7 @@ class _E2e {
       content: base64.decode(fakeDistributionCertificate),
     );
     final runnerData = p.join(work, 'runner-data');
-    final pin =
-        (jsonDecode(File(p.join(fixture, '.fvmrc')).readAsStringSync())
-                as Map<String, dynamic>)['flutter']!
-            as String;
+    final pin = _flutterPin;
     final log = p.join(work, 'omarchy.log');
 
     // The omarchy-apple-dev checkout: three stub scripts.
@@ -1685,8 +1657,6 @@ stages:
     );
   }
 
-  // ------------------------------------------------------- any git host
-
   /// Runner onboarding R10c (ADR 0015): a project whose origin is a
   /// `file://` bare repository, on an engine with no GitHub token.
   ///
@@ -1720,12 +1690,7 @@ stages:
       "the runner's cache is named by the source key: $mirrors",
     );
 
-    final workflows = await _get('/projects/$projectId/workflows');
-    final prodRelease =
-        ((workflows['workflows'] as List).firstWhere(
-              (w) => (w as Map)['name'] == 'prod-release',
-            ) as Map)['id']!
-            as String;
+    final prodRelease = (await _workflowIds(projectId))['prod-release']!;
     final refused = await _post(
       '/projects/$projectId/workflows/$prodRelease/dispatch',
       {
@@ -1763,17 +1728,12 @@ stages:
   ///   - the app token approves it (the first decision wins) and the job goes
   ///     on, and the MCP tools then see it approved.
   Future<void> _mcpGate(String projectId) async {
-    final xp = this.xp;
-    if (xp == null) throw const _Failure('--xp is required for --mode mcp');
+    final xp = _requiredXp;
     final cliToken = await _createToken('cli', 'e2e cli');
     final mcpToken = await _createToken('mcp', 'e2e mcp');
     final environment = {
-      for (final entry in Platform.environment.entries)
-        if (!entry.key.startsWith('XP_')) entry.key: entry.value,
+      ..._runnerEnvironment(),
       'XP_CONFIG_DIR': p.join(work, 'xp-config'),
-      // The tokens go to a file, not to the Keychain of this Mac.
-      'XP_TEST_FILE_SECRETS': '1',
-      'XP_NO_UPDATE_CHECK': '1',
     };
 
     Future<ProcessResult> runXp(List<String> arguments) async {
@@ -2102,11 +2062,7 @@ stages:
   void _linkFlutter() {
     final sdk = flutterSdk;
     if (sdk == null) return;
-    final pin =
-        (jsonDecode(File(p.join(fixture, '.fvmrc')).readAsStringSync())
-                as Map<String, dynamic>)['flutter']!
-            as String;
-    final target = p.join(data, 'toolchains', 'flutter', pin);
+    final target = p.join(data, 'toolchains', 'flutter', _flutterPin);
     Directory(p.dirname(target)).createSync(recursive: true);
     Link(target).createSync(sdk);
   }
@@ -2154,35 +2110,21 @@ stages:
     // The GitHub CLI of the engine is a script that prints a made-up token.
     // An engine for a project on another host has no GitHub token at all.
     if (mode != 'runner-any-host') {
-      final gh = File(p.join(work, 'gh'))
-        ..writeAsStringSync('#!/bin/sh\necho $_githubToken\n');
-      Process.runSync('chmod', ['+x', gh.path]);
+      final gh = p.join(work, 'gh');
+      _script(gh, '#!/bin/sh\necho $_githubToken\n');
       final imported = await Process.run(xpd, [
         'secrets',
         'import-gh',
         '--data-dir',
         data,
         '--gh',
-        gh.path,
+        gh,
       ], environment: environment);
       if (imported.exitCode != 0) {
         throw _Failure('xpd secrets import-gh failed: ${imported.stderr}');
       }
     }
-    final created = await Process.run(xpd, [
-      'token',
-      'create',
-      '--data-dir',
-      data,
-      '--name',
-      'e2e',
-      '--kind',
-      'app',
-    ], environment: environment);
-    if (created.exitCode != 0) {
-      throw _Failure('xpd token create failed: ${created.stderr}');
-    }
-    _token = (created.stdout as String).trim();
+    _token = await _createToken('app', 'e2e');
     await _launchEngine();
   }
 
@@ -2273,7 +2215,6 @@ stages:
     // The scan finds the flavors of the fixture in Gradle, so it cannot tell
     // which iOS bundle id belongs to the prod flavor (the Xcode project has
     // one for the app): the owner says so, as the app's profile editor would.
-    const iosBundleId = 'ly.abdurahman.xpath.buildApp';
     final edited = await _call('PATCH', '/projects/$projectId', {
       'apps': [
         {
@@ -2281,7 +2222,7 @@ stages:
           'flavors': [
             {
               'name': 'prod',
-              'iosBundleId': iosBundleId,
+              'iosBundleId': _iosBundleId,
               'appStoreRelease': 'manual',
             },
           ],
@@ -2300,8 +2241,8 @@ stages:
       'the prod flavor keeps its App Store release choice: $prod',
     );
     _expect(
-      bundleId == iosBundleId && androidId != null,
-      'the prod flavor has the iOS bundle id $iosBundleId and an Android '
+      bundleId == _iosBundleId && androidId != null,
+      'the prod flavor has the iOS bundle id $_iosBundleId and an Android '
       'application id, not $bundleId and $androidId',
     );
     await _listenToEvents();
@@ -2353,11 +2294,7 @@ stages:
       'assigned to prod and checked for its bundle id and package',
     );
 
-    final workflows = await _get('/projects/$projectId/workflows');
-    final byName = {
-      for (final workflow in workflows['workflows'] as List)
-        (workflow as Map)['name']! as String: workflow['id']! as String,
-    };
+    final byName = await _workflowIds(projectId);
     _expect(
       byName.keys.toSet().containsAll(['prod-release', 'release-merge']),
       'the built-in workflows include prod-release and release-merge',
@@ -2452,12 +2389,7 @@ stages:
       pull.head == 'release/$version' && pull.base == 'main' && pull.open,
       'the fake GitHub has one open pull request from the release branch',
     );
-    final artifacts =
-        ((await _get('/jobs/${_buildJobs(run).first}/artifacts'))['artifacts']
-                as List)
-            .map((a) => (a as Map)['kind'])
-            .toSet();
-    _log('uploaded; artifacts of a build job: $artifacts');
+    _log('uploaded');
 
     // The Play side of the upload: a real bundle, and the commit that never
     // cancels a review (D-15).
@@ -2574,7 +2506,7 @@ stages:
       (await _get('/releases/$releaseId'))['state'] == 'live',
       'the pull request is not merged before the owner approves',
     );
-    final agent = await _agentToken();
+    final agent = await _createToken('mcp', 'agent');
     final refused = await _call(
       'POST',
       '/approvals/${pending.single['id']}/approve',
@@ -2674,12 +2606,6 @@ stages:
     );
     _checkNoSecrets();
   }
-
-  /// The ids of the build jobs of [run].
-  List<String> _buildJobs(Map<String, dynamic> run) => [
-    for (final job in run['jobs'] as List)
-      if ('${(job as Map)['name']}'.startsWith('Build')) job['id']! as String,
-  ];
 
   Map<String, String> _storeStates(Map<String, dynamic> release) => {
     for (final store in release['stores'] as List)
@@ -2840,9 +2766,6 @@ stages:
     return (result.stdout as String).trim();
   }
 
-  /// A token of the `mcp` kind, as an agent has.
-  Future<String> _agentToken() => _createToken('mcp', 'agent');
-
   /// A new device token of [kind], printed once by `xpd token create`.
   Future<String> _createToken(String kind, String name) async {
     final created = await Process.run(xpd, [
@@ -2885,27 +2808,19 @@ stages:
 
   // ---------------------------------------------------------- the shims
 
-  /// Where `perl` is on the machine, `git`, `xcrun`: the programs the shims
-  /// stand in front of.
   /// A folder with an `fvm` that always fails.
   String _fvmShim() {
-    final directory = Directory(p.join(work, 'runner-shims'))
-      ..createSync(recursive: true);
-    final file = File(p.join(directory.path, 'fvm'))
-      ..writeAsStringSync('#!/bin/sh\nexit 1\n');
-    Process.runSync('chmod', ['+x', file.path]);
-    return directory.path;
+    final directory = p.join(work, 'runner-shims');
+    _script(p.join(directory, 'fvm'), '#!/bin/sh\nexit 1\n');
+    return directory;
   }
 
   /// A folder with a `keytool` that accepts any keystore, for the engine to
   /// check the made-up one with.
   String _keytoolShim() {
-    final directory = Directory(p.join(work, 'keytool-shim'))
-      ..createSync(recursive: true);
-    final file = File(p.join(directory.path, 'keytool'))
-      ..writeAsStringSync('#!/bin/sh\nexit 0\n');
-    Process.runSync('chmod', ['+x', file.path]);
-    return directory.path;
+    final directory = p.join(work, 'keytool-shim');
+    _script(p.join(directory, 'keytool'), '#!/bin/sh\nexit 0\n');
+    return directory;
   }
 
   String _real(String name) {
@@ -2928,14 +2843,9 @@ stages:
   ///   - `fvm` fails, so that the engine takes the Flutter SDK that was put
   ///     in its cache instead of one of fvm's.
   void _writeShims() {
-    final directory = Directory(p.join(work, 'shims'))
-      ..createSync(recursive: true);
     File(_argvLog).writeAsStringSync('');
-    void shim(String name, String script) {
-      final file = File(p.join(directory.path, name))
-        ..writeAsStringSync('#!/bin/sh\n$script');
-      Process.runSync('chmod', ['+x', file.path]);
-    }
+    void shim(String name, String script) =>
+        _script(p.join(work, 'shims', name), '#!/bin/sh\n$script');
 
     String log(String name) => "printf '$name %s\\n' \"\$*\" >> '$_argvLog'\n";
     shim('perl', "${log('perl')}exec '${_real('perl')}' \"\$@\"\n");
@@ -2952,26 +2862,19 @@ stages:
     if (sdk == null) {
       throw const _Failure('--flutter-sdk is needed to run the prod flow');
     }
-    final pin =
-        (jsonDecode(File(p.join(fixture, '.fvmrc')).readAsStringSync())
-                as Map<String, dynamic>)['flutter']!
-            as String;
-    final bin = Directory(p.join(data, 'toolchains', 'flutter', pin, 'bin'))
-      ..createSync(recursive: true);
-    final script = File(p.join(bin.path, 'flutter'))
-      ..writeAsStringSync(
-        '#!/bin/sh\n'
-        'case " \$* " in\n'
-        '  *" build ipa "*)\n'
-        '    echo "release_e2e: no signing identity here: this stands in for '
-        'flutter build ipa"\n'
-        '    mkdir -p build/ios/ipa\n'
-        '    echo "not a real IPA (release_e2e)" > build/ios/ipa/build_app.ipa\n'
-        '    exit 0 ;;\n'
-        'esac\n'
-        "exec '${p.join(sdk, 'bin', 'flutter')}' \"\$@\"\n",
-      );
-    Process.runSync('chmod', ['+x', script.path]);
+    _script(
+      p.join(data, 'toolchains', 'flutter', _flutterPin, 'bin', 'flutter'),
+      '#!/bin/sh\n'
+      'case " \$* " in\n'
+      '  *" build ipa "*)\n'
+      '    echo "release_e2e: no signing identity here: this stands in for '
+      'flutter build ipa"\n'
+      '    mkdir -p build/ios/ipa\n'
+      '    echo "not a real IPA (release_e2e)" > build/ios/ipa/build_app.ipa\n'
+      '    exit 0 ;;\n'
+      'esac\n'
+      "exec '${p.join(sdk, 'bin', 'flutter')}' \"\$@\"\n",
+    );
   }
 
   // ----------------------------------------------------------- the secrets
@@ -3300,10 +3203,8 @@ class _McpSession {
   ]) async => (await tool(name, arguments))! as Map<String, dynamic>;
 
   /// Calls a tool whose text is a JSON list.
-  Future<List<dynamic>> toolList(
-    String name, [
-    Map<String, Object?> arguments = const {},
-  ]) async => (await tool(name, arguments))! as List<dynamic>;
+  Future<List<dynamic>> toolList(String name) async =>
+      (await tool(name))! as List<dynamic>;
 
   /// Calls a tool and returns what its text says, decoded from JSON.
   Future<Object?> tool(
@@ -3433,9 +3334,6 @@ class _FakeGitHub {
   /// The token the engine must send.
   final String token;
 
-  /// Every request as `METHOD path`, oldest first.
-  final requests = <String>[];
-
   /// The body of every merge request.
   final mergeBodies = <Map<String, dynamic>>[];
 
@@ -3452,19 +3350,17 @@ class _FakeGitHub {
   Future<void> _handle(HttpRequest request) async {
     final text = await utf8.decodeStream(request);
     final body = text.isEmpty ? null : jsonDecode(text);
-    final path = request.uri.path;
-    requests.add('${request.method} $path');
-    final (
-      status,
-      json,
-    ) = request.headers.value('authorization') == 'Bearer $token'
+    final authorized =
+        request.headers.value('authorization') == 'Bearer $token';
+    if (!authorized) unauthorized++;
+    final (status, json) = authorized
         ? _route(
             request.method,
             request.uri.pathSegments,
             request.uri.queryParameters,
             body as Map<String, dynamic>?,
           )
-        : (401, {'message': 'Bad credentials'}).also(() => unauthorized++);
+        : (401, {'message': 'Bad credentials'});
     request.response
       ..statusCode = status
       ..headers.contentType = ContentType.json
@@ -3606,13 +3502,5 @@ class _FakeGitHub {
       },
     );
     return result.exitCode == 0 ? (result.stdout as String).trim() : null;
-  }
-}
-
-extension on (int, Object) {
-  /// This value, after running [action].
-  (int, Object) also(void Function() action) {
-    action();
-    return this;
   }
 }

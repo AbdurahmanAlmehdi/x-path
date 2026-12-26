@@ -31,7 +31,6 @@ class CredentialChecks {
     required FirebaseStores firebase,
     required String dataDir,
     required bool isMacOS,
-    Duration healthInterval = const Duration(hours: 24),
     Uri? githubBaseUrl,
     void Function(Object error, StackTrace stackTrace)? onError,
   }) : repository = SqliteCredentialRepository(database),
@@ -81,7 +80,6 @@ class CredentialChecks {
       service: service,
       repository: repository,
       clock: clock,
-      interval: healthInterval,
       onError: onError,
     );
   }

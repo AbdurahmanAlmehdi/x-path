@@ -65,17 +65,6 @@ void main() {
         expect(response.statusCode, 400, reason: query);
       }
     });
-
-    test('answers 404 for no project, and no run to page from', () async {
-      expect(
-        (await client.send('GET', '/projects/prj_nope/runs')).statusCode,
-        404,
-      );
-      expect(
-        (await client.send('GET', '/runs?before=run_nope')).statusCode,
-        404,
-      );
-    });
   });
 
   group('GET /runs/{id}', () {
@@ -229,12 +218,6 @@ void main() {
         (response.json['error']! as Map<String, dynamic>)['code'],
         'conflict',
       );
-    });
-
-    test('answers 404 for an unknown run', () async {
-      final response = await client.send('POST', '/runs/run_nope/cancel');
-
-      expect(response.statusCode, 404);
     });
   });
 

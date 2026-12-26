@@ -10,12 +10,10 @@ import 'package:xpd/src/api/responses.dart';
 /// (ADR 0018), the HTTPS address browsers reach the engine at through a
 /// proxy. Anyone reads it; an admin sets it (`route_permissions.dart`).
 class SettingsRoutes {
-  /// Creates the routes over [_publicUrl].
   const new(this._publicUrl);
 
   final PublicUrlService _publicUrl;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/settings/public-url', _read)

@@ -11,10 +11,6 @@ import 'package:xpd/src/api/middleware.dart';
 import 'package:xpd/src/api/responses.dart';
 import 'package:xpd/src/api/token_sockets.dart';
 
-/// WebSocket close code for a normal closure (RFC 6455). The `web_socket`
-/// package does not let a sender use 1001 (going away).
-const _normalClosure = 1000;
-
 /// `GET /events`: the engine event stream over a WebSocket.
 ///
 /// Clients authenticate with the bearer header, or a browser with its
@@ -23,7 +19,6 @@ const _normalClosure = 1000;
 /// first one is `stream.opened`. The socket closes with
 /// [sessionEndedCloseCode] when its token stops working ([TokenSockets]).
 class EventsRoute {
-  /// Creates the route over an event log.
   new({
     required this._events,
     required this._clock,
@@ -39,7 +34,7 @@ class EventsRoute {
 
   /// Handles the request: validates it, then upgrades.
   Future<Response> handle(Request request) async {
-    if (!_isUpgrade(request)) {
+    if (!isWebSocketUpgrade(request)) {
       return errorResponse(
         ApiErrorCode.upgradeRequired,
         'This route only speaks WebSocket.',
@@ -101,7 +96,7 @@ class EventsRoute {
           onError: (Object _) =>
               channel.sink.close(eventStreamResyncCloseCode, 'resync required'),
           onDone: () =>
-              channel.sink.close(_normalClosure, 'engine shutting down'),
+              channel.sink.close(normalClosureCode, 'engine shutting down'),
         );
     // Clients do not talk; we only watch for them leaving.
     channel.stream.listen(
@@ -113,10 +108,4 @@ class EventsRoute {
 
   void _send(WebSocketChannel channel, SequencedEvent event) =>
       channel.sink.add(jsonEncode(event.toJson()));
-}
-
-bool _isUpgrade(Request request) {
-  final connection = request.headers['connection']?.toLowerCase() ?? '';
-  return request.headers['upgrade']?.toLowerCase() == 'websocket' &&
-      connection.split(',').map((t) => t.trim()).contains('upgrade');
 }

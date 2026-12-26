@@ -12,9 +12,6 @@ import 'package:xpd/src/api/middleware.dart';
 import 'package:xpd/src/api/responses.dart';
 import 'package:xpd/src/api/token_sockets.dart';
 
-/// WebSocket close code for a normal closure (RFC 6455).
-const _normalClosure = 1000;
-
 /// `GET /jobs/{id}/logs`: the log lines of a job over a WebSocket.
 ///
 /// Like `/events`: clients authenticate with the bearer header or a
@@ -27,7 +24,6 @@ const _normalClosure = 1000;
 /// unbounded queue in the engine. The last frame is `end`, with the state the
 /// job is in, and the socket closes with code 1000.
 class JobLogsRoute {
-  /// Creates the route over the jobs and their logs.
   new({
     required this._jobs,
     required this._logs,
@@ -44,7 +40,7 @@ class JobLogsRoute {
   /// Handles the request for the logs of job [id]: validates it, then
   /// upgrades.
   Future<Response> handle(Request request, String id) => guardJobs(() async {
-    if (!_isUpgrade(request)) {
+    if (!isWebSocketUpgrade(request)) {
       return errorResponse(
         ApiErrorCode.upgradeRequired,
         'This route only speaks WebSocket.',
@@ -84,7 +80,7 @@ class JobLogsRoute {
   Future<void> closeSockets() async {
     final open = _sockets.toList();
     for (final socket in open) {
-      unawaited(socket.sink.close(_normalClosure, 'engine shutting down'));
+      unawaited(socket.sink.close(normalClosureCode, 'engine shutting down'));
     }
     await Future.wait<void>(open.map((socket) => socket.sink.done))
         .timeout(const Duration(seconds: 2), onTimeout: () => <void>[]);
@@ -100,7 +96,7 @@ class JobLogsRoute {
           onDone: () async {
             final job = await _jobs.get(id);
             _send(channel, LogEndFrame(state: job.state));
-            await channel.sink.close(_normalClosure, 'end of log');
+            await channel.sink.close(normalClosureCode, 'end of log');
           },
         );
     // Clients do not talk; we only watch for them leaving.
@@ -122,10 +118,4 @@ class JobLogsRoute {
 
   void _send(WebSocketChannel channel, LogFrame frame) =>
       channel.sink.add(jsonEncode(frame.toJson()));
-}
-
-bool _isUpgrade(Request request) {
-  final connection = request.headers['connection']?.toLowerCase() ?? '';
-  return request.headers['upgrade']?.toLowerCase() == 'websocket' &&
-      connection.split(',').map((t) => t.trim()).contains('upgrade');
 }

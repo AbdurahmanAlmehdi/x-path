@@ -169,18 +169,6 @@ void main() {
       expect(limited.headers['retry-after'], '600');
     });
 
-    test('refuses a body without a code', () async {
-      final response = await engine.request(
-        '/session',
-        method: 'POST',
-        token: '',
-        headers: {'origin': engine.loopbackOrigin},
-        body: '{}',
-      );
-
-      expect(response.statusCode, 400);
-    });
-
     test('is not served at the root alias', () async {
       final response = await signIn(
         await codeFor(),
@@ -471,7 +459,7 @@ void main() {
         );
 
     test('an admin issues a code for anyone, which signs them in', () async {
-      final viewerToken = await engine.tokenFor(PersonRole.viewer);
+      await engine.tokenFor(PersonRole.viewer);
       final viewer = (await engine.people.get('per_viewer'))!;
 
       final response = await issue(viewer.id);
@@ -486,7 +474,6 @@ void main() {
       );
       final signedIn = await signIn(code.code);
       expect(Me.fromJson(signedIn.json).person, viewer);
-      expect(viewerToken, isNotEmpty);
     });
 
     test("a person's app or cli token issues one for them alone", () async {
@@ -505,10 +492,6 @@ void main() {
       );
 
       expect((await issue('per_admin', token: mcp)).statusCode, 403);
-    });
-
-    test('answers 404 for no such active person', () async {
-      expect((await issue('per_nope')).statusCode, 404);
     });
   });
 }

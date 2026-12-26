@@ -14,12 +14,10 @@ const defaultTestsPageSize = 200;
 /// The test endpoints: the run of a job with what changed against the
 /// baseline, and the baselines of a project.
 class TestsRoutes {
-  /// Creates the routes over [_tests].
   const new(this._tests);
 
   final TestRunService _tests;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/jobs/<id>/tests', _forJob)

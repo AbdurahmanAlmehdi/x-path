@@ -20,10 +20,7 @@ void main() {
   setUpAll(() async => contract = await OpenApiContract.load());
   setUp(() async {
     engine = await TestEngine.start();
-    mcp = (await engine.tokens.issue(
-      name: 'agent',
-      kind: DeviceTokenKind.mcp,
-    )).secret;
+    mcp = await engine.tokenOf(DeviceTokenKind.mcp);
   });
   tearDown(() => engine.close());
 

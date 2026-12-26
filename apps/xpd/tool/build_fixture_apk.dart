@@ -4,9 +4,8 @@
 // a throwaway repository made from the fixture. Run by
 // tool/e2e/build_fixture_apk.sh, which checks the result.
 //
-// There is no workflow engine yet (Phase 11) and no way to start a job over
-// HTTP, so this wires the same pieces `xpd serve` wires, creates a job of
-// three steps (version.bump, build.android, record.manifest) and runs it.
+// It wires the same pieces `xpd serve` wires, creates a job of three steps
+// (version.bump, build.android, record.manifest) and runs it.
 //
 // Usage: dart run tool/build_fixture_apk.dart --fixture <dir> --work <dir>
 //          [--flutter-sdk <dir>]

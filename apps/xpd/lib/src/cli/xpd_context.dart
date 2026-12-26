@@ -4,7 +4,6 @@ import 'package:xp_engine/xp_engine.dart';
 /// What the `xpd` commands run against: the streams they print to and the
 /// process around them. Tests pass fakes.
 class XpdContext {
-  /// Creates a context.
   const new({
     required this.out,
     required this.err,

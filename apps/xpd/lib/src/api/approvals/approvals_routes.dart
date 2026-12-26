@@ -15,12 +15,10 @@ import 'package:xpd/src/api/responses.dart';
 /// forbidden`. A decision that lost the race answers `409 already_decided`
 /// with the approval that won.
 class ApprovalsRoutes {
-  /// Creates the routes over [_approvals].
   const new(this._approvals);
 
   final ApprovalService _approvals;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/approvals', _list)

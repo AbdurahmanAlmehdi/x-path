@@ -28,6 +28,17 @@ Middleware canonicalMethodMiddleware() =>
       );
     };
 
+/// WebSocket close code for a normal closure (RFC 6455). The `web_socket`
+/// package does not let a sender use 1001 (going away).
+const normalClosureCode = 1000;
+
+/// Whether [request] asks for a WebSocket upgrade.
+bool isWebSocketUpgrade(Request request) {
+  final connection = request.headers['connection']?.toLowerCase() ?? '';
+  return request.headers['upgrade']?.toLowerCase() == 'websocket' &&
+      connection.split(',').map((t) => t.trim()).contains('upgrade');
+}
+
 /// The method of [request] in upper case, as `shelf_router` matches it.
 String methodOf(Request request) => request.method.toUpperCase();
 
