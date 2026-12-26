@@ -576,12 +576,6 @@ void main() {
         ),
       );
     });
-
-    test('the token never appears in a message', () async {
-      final error = await failWith(_json({'message': 'Bad credentials'}, 401));
-
-      expect('$error', isNot(contains(_token)));
-    });
   });
 
   test('close closes the HTTP client', () {

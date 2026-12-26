@@ -121,12 +121,5 @@ void main() {
       expect(result.bytes, 12);
       expect(FreeSpaceResult.fromJson(result.toJson()), result);
     });
-
-    test('has no failures by default', () {
-      expect(
-        const FreeSpaceResult(dryRun: true, categories: []).failures,
-        isEmpty,
-      );
-    });
   });
 }

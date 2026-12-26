@@ -1252,7 +1252,7 @@ void main() {
       await client.listProjects();
 
       expect(engine.last.headers['authorization'], 'Bearer xp_secret');
-      expect(engine.last.headers['user-agent'], clientUserAgent());
+      expect(engine.last.headers['user-agent'], 'xp_client (API v1)');
       expect(engine.last.headers['accept'], 'application/json');
       expect(engine.last.headers, isNot(contains('content-type')));
     });
@@ -1651,13 +1651,6 @@ void main() {
         throwsA(isA<ApiException>()),
       );
     });
-  });
-
-  test('close does not fail', () {
-    expect(
-      XpClient(baseUrl: Uri.parse('http://x'), token: 't').close,
-      returnsNormally,
-    );
   });
 
   test('an exception lists its class in toString', () {

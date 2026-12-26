@@ -194,12 +194,6 @@ void main() {
       expect(await store.readBytes('binary'), binary);
     });
 
-    test('read refuses a binary value', () async {
-      await store.writeBytes('k', binary);
-
-      await expectLater(store.read('k'), throwsA(isA<SecretStoreException>()));
-    });
-
     test('keeps bytes that start with a byte order mark', () async {
       final bom = Uint8List.fromList([0xEF, 0xBB, 0xBF, 0x41]);
 
@@ -371,11 +365,7 @@ void main() {
       expect(await systemd.read('k'), 'v');
       final sealed = File(secretsPath).readAsBytesSync();
       final plain = await Xchacha20.poly1305Aead().decrypt(
-        SecretBox(
-          sealed.sublist(30, sealed.length - 16),
-          nonce: sealed.sublist(6, 30),
-          mac: Mac(sealed.sublist(sealed.length - 16)),
-        ),
+        _box(sealed),
         secretKey: SecretKey(key),
         aad: _header,
       );

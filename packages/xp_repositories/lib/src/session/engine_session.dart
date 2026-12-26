@@ -30,7 +30,6 @@ class EngineSession {
     required this.client,
     required this.cache,
     this._heartbeat = _defaultHeartbeat,
-    this.unreachableAfter = 2,
   });
 
   /// A session with the real client of [profile] for [token], caching in a
@@ -61,7 +60,7 @@ class EngineSession {
   final SnapshotCache cache;
 
   /// How many failed checks in a row make the engine unreachable.
-  final int unreachableAfter;
+  static const unreachableAfter = 2;
 
   final Stream<void> Function() _heartbeat;
   final _statusController = StreamController<EngineStatus>.broadcast();

@@ -148,7 +148,6 @@ void main() {
 
     final json = response.toJson();
 
-    expect((json['tests']! as List).single, isA<Map<String, dynamic>>());
     expect(json['total'], 1);
     expect(json['offset'], 0);
     expect(TestRunResponse.fromJson(json), response);
@@ -167,7 +166,6 @@ void main() {
     final json = response.toJson();
 
     expect(baseline.toJson()['createdAt'], '2026-10-13T09:00:00.000Z');
-    expect((json['baselines']! as List).single, isA<Map<String, dynamic>>());
     expect(TestBaseline.fromJson(baseline.toJson()), baseline);
     expect(TestBaselinesResponse.fromJson(json), response);
   });

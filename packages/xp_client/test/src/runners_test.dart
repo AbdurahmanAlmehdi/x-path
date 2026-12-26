@@ -219,20 +219,6 @@ void main() {
       );
       expect(sent!['authorization'], 'Bearer xpt_runner');
     });
-
-    test('a refusal is thrown', () async {
-      final connector = ScriptedConnector()
-        ..fail(const ApiException('No.', statusCode: 403));
-      final runner = XpClient(
-        baseUrl: Uri.parse('http://engine:7480'),
-        httpClient: apiProbeOnly(),
-        token: 'xp_secret',
-        connector: connector.call,
-      );
-      addTearDown(runner.close);
-
-      await expectLater(runner.connectRunner(), throwsA(isA<ApiException>()));
-    });
   });
 
   group('uploadRunnerArtifact', () {

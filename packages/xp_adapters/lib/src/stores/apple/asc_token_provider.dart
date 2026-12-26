@@ -14,28 +14,16 @@ import 'package:xp_engine/xp_engine.dart';
 class AscTokenProvider {
   /// Creates a provider for the API key. Tokens live [lifetime] and are
   /// replaced when less than [refreshMargin] of that is left.
-  new({
-    required this._key,
-    required this._clock,
-    this.lifetime = const Duration(minutes: 15),
-    this.refreshMargin = const Duration(minutes: 2),
-  }) : assert(
-         lifetime <= maxLifetime,
-         'Apple refuses a token that lives longer than 20 minutes.',
-       ),
-       assert(refreshMargin < lifetime, 'The margin must be shorter.');
-
-  /// The longest Apple accepts: 20 minutes.
-  static const maxLifetime = Duration(minutes: 20);
+  new({required this._key, required this._clock});
 
   /// The `aud` claim.
   static const audience = 'appstoreconnect-v1';
 
   /// How long a token lives.
-  final Duration lifetime;
+  static const lifetime = Duration(minutes: 15);
 
   /// How close to its end a token is replaced.
-  final Duration refreshMargin;
+  static const refreshMargin = Duration(minutes: 2);
 
   final AscKey _key;
   final Clock _clock;

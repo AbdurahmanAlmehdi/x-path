@@ -56,12 +56,8 @@ enum CredentialKind {
   bool get isNamed => this != github;
 
   /// The kind called [wire], or `null`.
-  static CredentialKind? fromWire(String wire) {
-    for (final kind in values) {
-      if (kind.wire == wire) return kind;
-    }
-    return null;
-  }
+  static CredentialKind? fromWire(String wire) =>
+      values.where((kind) => kind.wire == wire).firstOrNull;
 }
 
 /// What the last check of a credential found.

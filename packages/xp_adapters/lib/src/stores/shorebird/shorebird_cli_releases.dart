@@ -10,17 +10,12 @@ import 'package:xp_engine/xp_engine.dart';
 /// platform to `draft` or `active`. The API key is read from the secret store
 /// and handed to the CLI in `SHOREBIRD_TOKEN`, never as an argument.
 class ShorebirdCliReleases implements ShorebirdReleases {
-  /// Creates the adapter. The CLI is [executable]; it has [timeout] to answer.
+  /// Creates the adapter. The CLI has [timeout] to answer.
   new({
     required ProcessRunner runner,
     required this._secrets,
-    String executable = 'shorebird',
     Duration timeout = const Duration(minutes: 2),
-  }) : _cli = ShorebirdCli(
-         runner: runner,
-         executable: executable,
-         timeout: timeout,
-       );
+  }) : _cli = ShorebirdCli(runner: runner, timeout: timeout);
 
   final ShorebirdCli _cli;
   final SecretStore _secrets;

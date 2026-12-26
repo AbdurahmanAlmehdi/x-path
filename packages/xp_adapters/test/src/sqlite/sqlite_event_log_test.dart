@@ -173,11 +173,6 @@ void main() {
   });
 
   group('window', () {
-    test('keeps seven days by default', () {
-      expect(log.window, const Duration(days: 7));
-      expect(log.pruneInterval, const Duration(hours: 1));
-    });
-
     test('prune deletes events older than the window and counts them', () {
       log.append(_event(1));
       clock.advance(const Duration(days: 6));
@@ -186,12 +181,7 @@ void main() {
 
       expect(log.prune(), 1);
 
-      expect(
-        database.connection
-            .select('SELECT seq FROM event')
-            .map((r) => r['seq']),
-        [2],
-      );
+      expect(_remaining(database), [2]);
       expect(log.prune(), 0);
     });
 

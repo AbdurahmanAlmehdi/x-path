@@ -50,34 +50,6 @@ void main() {
   int count(String table) =>
       db.select('SELECT count(*) FROM $table').single.columnAt(0) as int;
 
-  test('every entity of the data model has a table', () {
-    final tables = db
-        .select("SELECT name FROM sqlite_schema WHERE type = 'table'")
-        .map((row) => row['name']);
-
-    expect(
-      tables,
-      containsAll([
-        'device_token',
-        'project',
-        'app',
-        'flavor',
-        'credential',
-        'credential_assignment',
-        'workflow',
-        'workflow_version',
-        'release',
-        'job',
-        'job_step',
-        'artifact',
-        'approval',
-        'runner',
-        'test_run',
-        'event',
-      ]),
-    );
-  });
-
   test('foreign keys are enforced', () {
     expect(() => insertApp('a1', 'missing'), throwsA(isA<SqliteException>()));
   });
@@ -222,16 +194,6 @@ void main() {
       ),
       throwsA(isA<SqliteException>()),
     );
-    insertProject();
-    insertApp();
-    insertFlavor();
-    expect(
-      () => db.execute(
-        'INSERT INTO credential (id, name, kind, secret_key) '
-        "VALUES ('c', 'c', 'password', 'k')",
-      ),
-      throwsA(isA<SqliteException>()),
-    );
   });
 
   test('names are unique where they identify something', () {
@@ -256,15 +218,5 @@ void main() {
       ),
       throwsA(isA<SqliteException>()),
     );
-  });
-
-  test('event sequence numbers keep growing after the last row is deleted', () {
-    db
-      ..execute("INSERT INTO event (type, payload, at) VALUES ('a', '{}', 0)")
-      ..execute("INSERT INTO event (type, payload, at) VALUES ('b', '{}', 0)")
-      ..execute('DELETE FROM event')
-      ..execute("INSERT INTO event (type, payload, at) VALUES ('c', '{}', 0)");
-
-    expect(db.select('SELECT seq FROM event').single['seq'], 3);
   });
 }

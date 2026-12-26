@@ -40,8 +40,7 @@ class SqliteDeviceTokenRepository implements DeviceTokenRepository {
     final revokedAt = token.revokedAt;
     final expiresAt = token.expiresAt;
     _database.connection.execute(
-      'INSERT INTO device_token (id, name, kind, hash, person_id, created_at, '
-      'revoked_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO device_token ($_columns) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       [
         token.id,
         token.name,

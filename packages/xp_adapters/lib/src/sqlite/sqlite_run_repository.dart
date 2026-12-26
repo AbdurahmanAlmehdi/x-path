@@ -19,9 +19,8 @@ class SqliteRunRepository implements RunRepository {
   @override
   Future<void> create(RunRecord run) async {
     _db.execute(
-      'INSERT INTO run (id, project_id, workflow_id, workflow_version_id, '
-      'sha, ref, locks_project, lock_held, version, build, request, '
-      'created_at, origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO run ($_columns) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         run.id,
         run.projectId,

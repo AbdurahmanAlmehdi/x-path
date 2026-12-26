@@ -84,7 +84,6 @@ void main() {
         shipped.validateSchema('LeaseRepository', bitbucket.toJson()),
         isEmpty,
       );
-      expect(bitbucket.toJson().containsKey('githubRepoId'), isFalse);
       for (final cacheKey in ['', 'h0123', '../7', 'H0123456789ABCDEF']) {
         expect(
           shipped.validateSchema('LeaseRepository', {

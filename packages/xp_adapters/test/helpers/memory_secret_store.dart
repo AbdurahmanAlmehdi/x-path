@@ -34,3 +34,10 @@ class MemorySecretStore implements SecretStore {
   @override
   Future<void> delete(String key) async => values.remove(key);
 }
+
+/// A [MemorySecretStore] that cannot be read because it is locked.
+class LockedSecretStore extends MemorySecretStore {
+  @override
+  Future<String?> read(String key) =>
+      throw const SecretsLockedException('The Keychain is locked.');
+}

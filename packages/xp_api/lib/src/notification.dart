@@ -43,12 +43,8 @@ enum NotificationKind {
   final String wire;
 
   /// The kind named [wire], or `null` for a name this version does not know.
-  static NotificationKind? fromWire(String wire) {
-    for (final kind in values) {
-      if (kind.wire == wire) return kind;
-    }
-    return null;
-  }
+  static NotificationKind? fromWire(String wire) =>
+      values.where((kind) => kind.wire == wire).firstOrNull;
 }
 
 /// How much a notification matters.
@@ -71,10 +67,6 @@ enum NotificationLevel {
   final String wire;
 
   /// The level named [wire], or `null` for a name this version does not know.
-  static NotificationLevel? fromWire(String wire) {
-    for (final level in values) {
-      if (level.wire == wire) return level;
-    }
-    return null;
-  }
+  static NotificationLevel? fromWire(String wire) =>
+      values.where((level) => level.wire == wire).firstOrNull;
 }

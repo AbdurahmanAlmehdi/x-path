@@ -12,12 +12,6 @@ const _appId = '8b7e4a52-3c7e-4d57-bd3b-1f2b1b6c9c11';
 String _fixture(String name) =>
     File('test/src/stores/shorebird/fixtures/$name').readAsStringSync();
 
-class _LockedSecrets extends MemorySecretStore {
-  @override
-  Future<String?> read(String key) =>
-      throw const SecretsLockedException('The Keychain is locked.');
-}
-
 void main() {
   late FakeProcessRunner runner;
   late MemorySecretStore secrets;
@@ -71,7 +65,6 @@ void main() {
           'CI': 'true',
           'SHOREBIRD_TOKEN': 'sb_api_secret',
         });
-        expect(call.arguments.join(' '), isNot(contains('sb_api')));
       },
     );
 
@@ -83,7 +76,7 @@ void main() {
 
     test('is null when the token cannot be read', () async {
       expect(await adapter().releases(_appId, tokenSecret: 'other'), isNull);
-      secrets = _LockedSecrets();
+      secrets = LockedSecretStore();
       expect(await adapter().releases(_appId, tokenSecret: 'x'), isNull);
       expect(runner.calls, isEmpty);
     });

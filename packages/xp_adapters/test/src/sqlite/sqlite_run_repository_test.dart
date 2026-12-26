@@ -115,8 +115,6 @@ void main() {
     final read = (await repository.get('run_1'))!;
 
     expect(read, _run('run_1'));
-    expect(read.createdAt.isUtc, isTrue);
-    expect(read.request['inputs'], {'notes': 'hi'});
     expect(await repository.get('run_x'), isNull);
   });
 

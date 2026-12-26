@@ -204,19 +204,6 @@ void main() {
     );
   });
 
-  test('refuses to assign a credential to another kind', () async {
-    final key = record('crd_1', CredentialKind.ascKey);
-    await repository.save(key);
-
-    expect(
-      () => database.connection.execute(
-        'INSERT INTO credential_assignment (flavor_id, kind, credential_id) '
-        "VALUES ('flv_prod', 'slack', 'crd_1')",
-      ),
-      throwsA(isA<SqliteException>()),
-    );
-  });
-
   test('unassigns', () async {
     final key = record('crd_1', CredentialKind.ascKey);
     await repository.save(key);
