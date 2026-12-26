@@ -65,7 +65,6 @@ void main() {
   );
 
   setUp(() {
-    registerFallbackValue(const ProjectGates({}));
     env = TestEnv();
     directory = Directory.systemTemp.createTempSync('xp_runner_command_');
     addTearDown(() {
@@ -207,14 +206,6 @@ void main() {
     });
 
     test('keeps its files in the default data directory', () async {
-      host = RunnerHost(
-        operatingSystem: 'linux',
-        cores: 8,
-        pid: 1,
-        environment: {'HOME': directory.path},
-        runner: FakeProcessRunner((call) => const ProcessOutput(exitCode: 0)),
-        openCredentials: (_) => credentials,
-      );
       commands = CommandRunner<int>('xp', 'test')
         ..addCommand(runnerCommand(env.context, host: host));
 

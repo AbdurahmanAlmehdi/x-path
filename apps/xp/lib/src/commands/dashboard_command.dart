@@ -7,7 +7,6 @@ import 'package:xp_client/xp_client.dart';
 /// in as the person this CLI's token belongs to (D9), with a new one-time
 /// sign-in code in the page's fragment.
 class DashboardCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addFlag(
       'print',

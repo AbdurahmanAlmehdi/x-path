@@ -262,7 +262,6 @@ List<McpTool> buildXpTools(
           args.optionalString('project') == null ? null : await projectId(args),
           args.string('yaml'),
         ),
-        saved: false,
       ),
       required: ['yaml'],
       readOnly: true,
@@ -280,7 +279,7 @@ List<McpTool> buildXpTools(
         final id = await projectId(args);
         final yaml = args.string('yaml');
         final check = await client.validateWorkflow(id, yaml);
-        if (!check.valid) return _validation(check, saved: false);
+        if (!check.valid) return _validation(check);
         return (await client.createWorkflow(
           id,
           CreateWorkflowRequest(name: args.string('name'), yaml: yaml),
@@ -303,7 +302,7 @@ List<McpTool> buildXpTools(
         final id = await projectId(args);
         final yaml = args.string('yaml');
         final check = await client.validateWorkflow(id, yaml);
-        if (!check.valid) return _validation(check, saved: false);
+        if (!check.valid) return _validation(check);
         return (await client.saveWorkflow(
           id,
           await resolveWorkflow(client, id, args.string('workflow')),
@@ -788,12 +787,9 @@ List<McpTool> buildXpTools(
 bool _isInvalid(Object? result) =>
     result is Map<String, Object?> && result['valid'] == false;
 
-Map<String, Object?> _validation(
-  ValidateWorkflowResponse response, {
-  required bool saved,
-}) => {
+Map<String, Object?> _validation(ValidateWorkflowResponse response) => {
   'valid': response.valid,
-  'saved': saved,
+  'saved': false,
   'issues': [for (final issue in response.issues) issue.toJson()],
 };
 

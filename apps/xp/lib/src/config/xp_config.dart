@@ -20,7 +20,6 @@ const configDirVariable = 'XP_CONFIG_DIR';
 
 /// What `xp` needs to talk to an engine: where it is and the token to use.
 class Connection {
-  /// Creates the connection.
   const new({required this.url, required this.token});
 
   /// The engine, for example `http://127.0.0.1:7480`.
@@ -32,7 +31,6 @@ class Connection {
 
 /// `xp` has nothing to connect with: no engine URL or no token.
 class NotConnectedException implements Exception {
-  /// Creates the exception.
   const new(this.message);
 
   /// What is missing and what to do about it.

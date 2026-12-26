@@ -60,13 +60,11 @@ class RunnerHost {
   /// `macos` or `linux`.
   final String operatingSystem;
 
-  /// The processor cores.
   final int cores;
 
   /// The id of this process.
   final int pid;
 
-  /// The environment variables.
   final Map<String, String> environment;
 
   /// Starts programs.
@@ -123,7 +121,6 @@ class RunnerHost {
 
 /// What the runner needs to start.
 class RunnerSetup {
-  /// Creates the setup.
   const new({
     required this.paths,
     required this.enrollment,

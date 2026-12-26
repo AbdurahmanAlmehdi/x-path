@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:test/test.dart';
 import 'package:xp/src/mcp/dart_mcp_adapter.dart';
 import 'package:xp/src/mcp/mcp_tool.dart';
@@ -165,13 +163,5 @@ void main() {
     });
     await harness.closeInput();
     await served;
-  });
-
-  test('ends when the client closes its input', () async {
-    await harness.initialize();
-
-    await harness.closeInput();
-
-    await expectLater(served, completes);
   });
 }

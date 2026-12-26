@@ -2,7 +2,6 @@ import 'package:args/command_runner.dart';
 import 'package:xp/src/commands/xp_command.dart';
 import 'package:xp/src/context.dart';
 import 'package:xp/src/exit_codes.dart';
-import 'package:xp_api/xp_api.dart';
 import 'package:xp_client/xp_client.dart';
 
 /// `xp settings`: the settings of the engine.
@@ -15,7 +14,6 @@ Command<int> settingsCommand(XpContext context) => XpGroup(
 
 /// `xp settings public-url [<url> | --clear]`.
 class SettingsPublicUrlCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addFlag(
       'clear',
@@ -38,20 +36,7 @@ class SettingsPublicUrlCommand extends XpCommand {
 
   @override
   Future<int> execute(XpClient client) async {
-    final rest = argResults!.rest;
-    final clear = argResults!.flag('clear');
-    if (rest.length > 1) usageException('Unexpected "${rest[1]}".');
-    if (clear && rest.isNotEmpty) {
-      usageException('Give a URL or --clear, not both.');
-    }
-    final PublicUrl url;
-    if (clear) {
-      url = await client.setPublicUrl(null);
-    } else if (rest.isEmpty) {
-      url = await client.publicUrl();
-    } else {
-      url = await client.setPublicUrl(rest.single);
-    }
+    final url = await showOrSetUrl(client.publicUrl, client.setPublicUrl);
     emit(url.toJson(), () {
       final set = url.url;
       if (set == null) {

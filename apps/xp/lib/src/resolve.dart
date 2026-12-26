@@ -1,10 +1,11 @@
+import 'dart:io';
+
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_client/xp_client.dart';
 
 /// A name the user typed matches no project, workflow or runner, or more than
 /// one.
 class ReferenceException implements Exception {
-  /// Creates the exception.
   const new(this.message, {required this.notFound, this.listing});
 
   /// What is wrong, in words every client can show.
@@ -25,6 +26,18 @@ class ReferenceException implements Exception {
 
   @override
   String toString() => [message, ?cliHint].join(' ');
+}
+
+/// What [read] reads from the file at [path], which the user named.
+T readFile<T>(String path, T Function() read) {
+  try {
+    return read();
+  } on FileSystemException catch (error) {
+    throw ReferenceException(
+      'Cannot read "$path": ${error.osError?.message ?? error.message}.',
+      notFound: true,
+    );
+  }
 }
 
 /// The id of the project called [reference]: an id (`prj_...`), `owner/name`,

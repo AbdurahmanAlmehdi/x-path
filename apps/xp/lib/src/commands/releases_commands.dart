@@ -59,7 +59,6 @@ String describeRelease(Release release) {
 
 /// `xp releases list`.
 class ReleasesListCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption('project', help: 'Only the releases of this project.')
@@ -130,7 +129,6 @@ abstract class _ReleaseCommand extends XpCommand {
 
 /// `xp releases show <release>`.
 class ReleasesShowCommand extends _ReleaseCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -145,7 +143,6 @@ class ReleasesShowCommand extends _ReleaseCommand {
 
 /// `xp releases refresh <release>`.
 class ReleasesRefreshCommand extends _ReleaseCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -160,7 +157,6 @@ class ReleasesRefreshCommand extends _ReleaseCommand {
 
 /// `xp releases status <release> <apple|play> <state>`.
 class ReleasesStatusCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -205,7 +201,6 @@ class ReleasesStatusCommand extends XpCommand {
 
 /// `xp releases build <release>`.
 class ReleasesBuildCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -229,7 +224,6 @@ class ReleasesBuildCommand extends XpCommand {
 
 /// `xp releases merge <release>`.
 class ReleasesMergeCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -253,7 +247,6 @@ class ReleasesMergeCommand extends XpCommand {
 
 /// `xp releases rollout <release> --store <apple|play> <change>` (U7a).
 class ReleasesRolloutCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption(
@@ -342,7 +335,6 @@ class ReleasesRolloutCommand extends XpCommand {
 
 /// `xp releases promote <release> --track <track> [--percent <n>]`.
 class ReleasesPromoteCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption(
@@ -394,7 +386,6 @@ class ReleasesPromoteCommand extends XpCommand {
 
 /// `xp releases abandon <release>`.
 class ReleasesAbandonCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addOption('reason', help: 'Why, for the record.');
   }
@@ -422,7 +413,6 @@ class ReleasesAbandonCommand extends XpCommand {
 
 /// `xp releases notes <release>`.
 class ReleasesNotesCommand extends XpCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addOption(
       'format',

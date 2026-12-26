@@ -145,7 +145,6 @@ void main() {
     );
 
     test('does not copy a bundle that is not one', () async {
-      final subject = updater(bundle: p.join(directory.path, 'x'));
       // `bundle` is null when xp does not run from a bundle.
       final unbundled = RunnerUpdater(
         paths: paths,
@@ -161,7 +160,6 @@ void main() {
 
       expect(unbundled.versions.has('1.0.0'), isFalse);
       expect(unbundled.versions.currentVersion(), '1.1.0');
-      expect(subject.bundle, isNotNull);
     });
 
     test('replaces the folder of the version when it was installed', () async {

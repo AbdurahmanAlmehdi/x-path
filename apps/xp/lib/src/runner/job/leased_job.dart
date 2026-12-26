@@ -30,7 +30,6 @@ abstract interface class LeaseWork {
 
 /// What the registry of steps of a lease is made from.
 class LeaseServices {
-  /// Creates the services.
   const new({
     required this.jobs,
     required this.secrets,
@@ -64,7 +63,6 @@ typedef RegistryFactory = StepRegistry Function(LeaseServices services);
 
 /// What every lease of a runner shares.
 class JobEnvironment {
-  /// Creates the environment.
   const new({
     required this.paths,
     required this.supervisor,
@@ -97,7 +95,6 @@ class JobEnvironment {
   /// Keeps the machine awake while jobs run.
   final PowerAssertion power;
 
-  /// The time.
   final Clock clock;
 
   /// Uploads artifacts to the engine.

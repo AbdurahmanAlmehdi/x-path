@@ -13,7 +13,6 @@ import 'package:xp_client/xp_client.dart';
 
 /// A command that groups subcommands, for example `xp projects`.
 class XpGroup extends Command<int> {
-  /// Creates the group.
   new(
     this._context,
     this.name,
@@ -45,7 +44,6 @@ class XpGroup extends Command<int> {
 /// message and an exit code (see [XpExit]) and closes the client. A subclass
 /// implements [execute].
 abstract class XpCommand extends Command<int> {
-  /// Creates the command.
   new(this.context);
 
   /// What the command runs against.
@@ -103,6 +101,22 @@ abstract class XpCommand extends Command<int> {
       if (project != null) return [project.id, ...rest];
     }
     return positionals(names);
+  }
+
+  /// What `[<url> | --clear]` asks for: the URL that is set, a new one, or
+  /// none.
+  Future<T> showOrSetUrl<T>(
+    Future<T> Function() show,
+    Future<T> Function(String? url) set,
+  ) {
+    final rest = argResults!.rest;
+    final clear = argResults!.flag('clear');
+    if (rest.length > 1) usageException('Unexpected "${rest[1]}".');
+    if (clear && rest.isNotEmpty) {
+      usageException('Give a URL or --clear, not both.');
+    }
+    if (clear) return set(null);
+    return rest.isEmpty ? show() : set(rest.single);
   }
 
   /// Prints [value] as JSON, or [human] as text when the user did not ask

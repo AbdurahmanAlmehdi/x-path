@@ -7,6 +7,7 @@ import 'package:test/test.dart';
 import 'package:xp/src/runner/job/lease_outbox.dart';
 import 'package:xp/src/runner/job/leased_job.dart';
 import 'package:xp/src/runner/job/pgid_journal.dart';
+import 'package:xp/src/runner/job/uploading_artifacts.dart';
 import 'package:xp/src/runner/runner_paths.dart';
 import 'package:xp/src/runner/secrets/secret_area.dart';
 import 'package:xp_api/xp_api.dart';
@@ -92,50 +93,56 @@ void main() {
     secrets: secrets,
   );
 
-  LeasedJob start(LeaseOfferFrame frame, {RegistryFactory? registry}) =>
-      LeasedJob(
-        offer: frame,
-        outbox: outbox,
-        environment: JobEnvironment(
-          paths: paths,
-          supervisor: supervisor,
-          hostEnvironment: const {'PATH': '/usr/bin', 'HOME': '/home/me'},
-          secretArea: area,
-          journal: journal,
-          power: NoPowerAssertion(),
-          clock: ManualClock(DateTime.utc(2026, 10, 14, 12)),
-          upload:
-              ({
-                required jobId,
-                required leaseId,
-                required name,
-                required kind,
-                required content,
-                required size,
-                required sha256,
-              }) async {
-                final bytes = <int>[];
-                await content().forEach(bytes.addAll);
-                uploads.add({
-                  'jobId': jobId,
-                  'leaseId': leaseId,
-                  'name': name,
-                  'kind': kind,
-                  'bytes': bytes,
-                  'size': size,
-                  'sha256': sha256,
-                });
-              },
-          removeWorktree: (worktree) async => removed.add(worktree),
-        ),
-        requestSecret: (key) async {
-          secretAsks.add(key);
-          return secretAnswers[key];
-        },
-        registry:
-            registry ??
-            (services) => StepRegistry([const CommandStep(), ...steps.values]),
-      );
+  LeasedJob start(
+    LeaseOfferFrame frame, {
+    RegistryFactory? registry,
+    ArtifactUpload? upload,
+    Future<void> Function(GitWorktree worktree)? removeWorktree,
+  }) => LeasedJob(
+    offer: frame,
+    outbox: outbox,
+    environment: JobEnvironment(
+      paths: paths,
+      supervisor: supervisor,
+      hostEnvironment: const {'PATH': '/usr/bin', 'HOME': '/home/me'},
+      secretArea: area,
+      journal: journal,
+      power: NoPowerAssertion(),
+      clock: ManualClock(DateTime.utc(2026, 10, 14, 12)),
+      upload:
+          upload ??
+          ({
+            required jobId,
+            required leaseId,
+            required name,
+            required kind,
+            required content,
+            required size,
+            required sha256,
+          }) async {
+            final bytes = <int>[];
+            await content().forEach(bytes.addAll);
+            uploads.add({
+              'jobId': jobId,
+              'leaseId': leaseId,
+              'name': name,
+              'kind': kind,
+              'bytes': bytes,
+              'size': size,
+              'sha256': sha256,
+            });
+          },
+      removeWorktree:
+          removeWorktree ?? (worktree) async => removed.add(worktree),
+    ),
+    requestSecret: (key) async {
+      secretAsks.add(key);
+      return secretAnswers[key];
+    },
+    registry:
+        registry ??
+        (services) => StepRegistry([const CommandStep(), ...steps.values]),
+  );
 
   List<T> frames<T extends RunnerFrame>() => sent.whereType<T>().toList();
 
@@ -217,19 +224,7 @@ void main() {
       };
 
       final job = start(
-        offer([
-          (
-            'command',
-            {
-              'executable': 'make',
-              'arguments': <String>[],
-              'environment': <String, String>{},
-              'passThroughEnvironment': <String>[],
-              'secretEnvironment': <String, String>{},
-              'secretFiles': <String, String>{},
-            },
-          ),
-        ]),
+        offer([('command', const CommandInputStub({}, {}).json)]),
       );
       await job.finished;
 
@@ -273,7 +268,6 @@ void main() {
     });
 
     test('starts every step again, but keeps the attempts', () async {
-      final seenAttempts = <int>[];
       steps = {
         'one': ScriptStep('one', (input, context) async {
           return const StepSucceeded({});
@@ -285,8 +279,7 @@ void main() {
       );
       await job.finished;
 
-      seenAttempts.addAll(frames<StepStateFrame>().map((f) => f.attempts));
-      expect(seenAttempts, [3, 3]);
+      expect(frames<StepStateFrame>().map((f) => f.attempts), [3, 3]);
       expect(done().state, JobState.succeeded);
     });
 
@@ -388,11 +381,6 @@ void main() {
   });
 
   group('the secrets of the job', () {
-    CommandInputStub command(
-      Map<String, String> files,
-      Map<String, String> env,
-    ) => CommandInputStub(files, env);
-
     test('the define file is delivered, masked, passed to the build as a 0600 '
         'file and wiped with the job', () async {
       secretAnswers = {'defines': utf8.encode('{"API_KEY": "k-12345"}')};
@@ -449,7 +437,13 @@ void main() {
         final job = start(
           offer(
             [
-              ('command', command({'KEYSTORE': 'ks'}, {'PASSWORD': 'pw'}).json),
+              (
+                'command',
+                const CommandInputStub(
+                  {'KEYSTORE': 'ks'},
+                  {'PASSWORD': 'pw'},
+                ).json,
+              ),
             ],
             secrets: ['ks', 'pw'],
           ),
@@ -478,7 +472,7 @@ void main() {
       final job = start(
         offer(
           [
-            ('command', command({}, {'PASSWORD': 'pw'}).json),
+            ('command', const CommandInputStub({}, {'PASSWORD': 'pw'}).json),
           ],
           secrets: ['pw'],
         ),
@@ -497,7 +491,7 @@ void main() {
       final job = start(
         offer(
           [
-            ('command', command({}, {'PASSWORD': 'pw'}).json),
+            ('command', const CommandInputStub({}, {'PASSWORD': 'pw'}).json),
           ],
           secrets: ['pw'],
         ),
@@ -510,21 +504,22 @@ void main() {
   });
 
   group('what the job leaves', () {
+    Future<void> recordApk(StepContext context, List<int> bytes) =>
+        ArtifactRecorder(
+          store: _services.artifactStore,
+          repository: _services.artifacts,
+          clock: ManualClock(DateTime.utc(2026)),
+        ).record(
+          jobId: context.jobId,
+          kind: ArtifactKind.apk,
+          name: 'dev.apk',
+          content: Stream.value(bytes),
+        );
+
     test('is uploaded with the lease, and removed afterwards', () async {
       steps = {
         'build': ScriptStep('build', (input, context) async {
-          final services = _services;
-          final recorder = ArtifactRecorder(
-            store: services!.artifactStore,
-            repository: services.artifacts,
-            clock: ManualClock(DateTime.utc(2026)),
-          );
-          await recorder.record(
-            jobId: context.jobId,
-            kind: ArtifactKind.apk,
-            name: 'dev.apk',
-            content: Stream.value([1, 2, 3]),
-          );
+          await recordApk(context, [1, 2, 3]);
           return const StepSucceeded({});
         }),
       };
@@ -552,43 +547,21 @@ void main() {
     test('fails the step when the upload fails', () async {
       steps = {
         'build': ScriptStep('build', (input, context) async {
-          final recorder = ArtifactRecorder(
-            store: _services!.artifactStore,
-            repository: _services!.artifacts,
-            clock: ManualClock(DateTime.utc(2026)),
-          );
-          await recorder.record(
-            jobId: context.jobId,
-            kind: ArtifactKind.apk,
-            name: 'dev.apk',
-            content: Stream.value([1]),
-          );
+          await recordApk(context, [1]);
           return const StepSucceeded({});
         }),
       };
-      final failing = LeasedJob(
-        offer: offer([('build', {})]),
-        outbox: outbox,
-        environment: JobEnvironment(
-          paths: paths,
-          supervisor: supervisor,
-          hostEnvironment: const {},
-          secretArea: area,
-          journal: journal,
-          power: NoPowerAssertion(),
-          clock: ManualClock(DateTime.utc(2026)),
-          upload: ({
-            required jobId,
-            required leaseId,
-            required name,
-            required kind,
-            required content,
-            required size,
-            required sha256,
-          }) async => throw StateError('The lease is lost.'),
-          removeWorktree: (worktree) async {},
-        ),
-        requestSecret: (key) async => null,
+      final failing = start(
+        offer([('build', {})]),
+        upload: ({
+          required jobId,
+          required leaseId,
+          required name,
+          required kind,
+          required content,
+          required size,
+          required sha256,
+        }) async => throw StateError('The lease is lost.'),
         registry: (services) {
           _services = services;
           return StepRegistry([steps['build']!]);
@@ -610,30 +583,9 @@ void main() {
           return const StepSucceeded({});
         }),
       };
-      final job = LeasedJob(
-        offer: offer([('look', checkoutInput())]),
-        outbox: outbox,
-        environment: JobEnvironment(
-          paths: paths,
-          supervisor: supervisor,
-          hostEnvironment: const {},
-          secretArea: area,
-          journal: journal,
-          power: NoPowerAssertion(),
-          clock: ManualClock(DateTime.utc(2026)),
-          upload: ({
-            required jobId,
-            required leaseId,
-            required name,
-            required kind,
-            required content,
-            required size,
-            required sha256,
-          }) async {},
-          removeWorktree: (worktree) async => throw StateError('git broke'),
-        ),
-        requestSecret: (key) async => null,
-        registry: (services) => StepRegistry(steps.values),
+      final job = start(
+        offer([('look', checkoutInput())]),
+        removeWorktree: (worktree) async => throw StateError('git broke'),
       );
 
       await job.finished;
@@ -743,49 +695,26 @@ void main() {
   });
 }
 
-LeaseServices? _services;
+late LeaseServices _services;
 
 /// A step that does what a build step does with its define file.
-class _DefinesStep extends Step<Map<String, dynamic>, Map<String, dynamic>> {
-  const new(this.onRun);
-
-  final Future<void> Function(BuildSettings settings, StepContext context)
-  onRun;
-
-  @override
-  String get kind => 'defines';
-
-  @override
-  bool sideEffectOf(Map<String, dynamic> input) => false;
-
-  @override
-  Map<String, dynamic> decodeInput(Map<String, dynamic> json) => json;
-
-  @override
-  Map<String, dynamic> encodeInput(Map<String, dynamic> input) => input;
-
-  @override
-  Map<String, dynamic> encodeResult(Map<String, dynamic> result) => result;
-
-  @override
-  Future<StepOutcome<Map<String, dynamic>>> run(
-    Map<String, dynamic> input,
-    StepContext context,
-  ) async {
-    await onRun(
-      BuildSettings(
-        worktree: const ReleaseWorktree(
-          path: '/w',
-          mirror: GitMirror(key: '42', path: '/m'),
-          sha: 'abc',
-        ),
-        version: AppVersion.parse('1.2.3+45'),
-        dartDefineSecret: input['dartDefineSecret'] as String,
-      ),
-      context,
-    );
-    return const StepSucceeded({});
-  }
+class _DefinesStep extends ScriptStep {
+  new(Future<void> Function(BuildSettings settings, StepContext context) onRun)
+    : super('defines', (input, context) async {
+        await onRun(
+          BuildSettings(
+            worktree: const ReleaseWorktree(
+              path: '/w',
+              mirror: GitMirror(key: '42', path: '/m'),
+              sha: 'abc',
+            ),
+            version: AppVersion.parse('1.2.3+45'),
+            dartDefineSecret: input['dartDefineSecret'] as String,
+          ),
+          context,
+        );
+        return const StepSucceeded({});
+      });
 }
 
 /// The input of a `command` step that names secrets.
@@ -806,39 +735,18 @@ class CommandInputStub {
 }
 
 /// A step with side effects whose work may exist already.
-class _AskingStep extends Step<Map<String, dynamic>, Map<String, dynamic>> {
-  const new({required this.onAsk, required this.onRun});
+class _AskingStep extends ScriptStep {
+  new({required this.onAsk, required void Function() onRun})
+    : super('push', (input, context) async {
+        onRun();
+        return const StepSucceeded({});
+      });
 
   final Map<String, dynamic>? Function() onAsk;
-  final void Function() onRun;
-
-  @override
-  String get kind => 'push';
-
-  @override
-  bool sideEffectOf(Map<String, dynamic> input) => true;
-
-  @override
-  Map<String, dynamic> decodeInput(Map<String, dynamic> json) => json;
-
-  @override
-  Map<String, dynamic> encodeInput(Map<String, dynamic> input) => input;
-
-  @override
-  Map<String, dynamic> encodeResult(Map<String, dynamic> result) => result;
 
   @override
   Future<Map<String, dynamic>?> alreadyDone(
     Map<String, dynamic> input,
     StepContext context,
   ) async => onAsk();
-
-  @override
-  Future<StepOutcome<Map<String, dynamic>>> run(
-    Map<String, dynamic> input,
-    StepContext context,
-  ) async {
-    onRun();
-    return const StepSucceeded({});
-  }
 }

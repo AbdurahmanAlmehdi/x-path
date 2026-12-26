@@ -17,7 +17,6 @@ import 'package:xp_client/xp_client.dart';
 /// does `xpd token create --kind cli` (`--kind mcp` for `xp mcp`) on the
 /// engine machine; each is shown once.
 class ConnectCommand extends Command<int> {
-  /// Creates the command.
   new(this._context) {
     argParser
       ..addOption(

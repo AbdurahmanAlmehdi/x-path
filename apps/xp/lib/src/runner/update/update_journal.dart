@@ -9,7 +9,6 @@ const maxUnconfirmedStarts = 3;
 /// running, and the runner has started [starts] times since without being
 /// welcomed by the engine.
 class PendingUpdate {
-  /// Creates the record.
   const new({required this.from, required this.to, this.starts = 0});
 
   /// Reads the record from its JSON form.
@@ -28,7 +27,6 @@ class PendingUpdate {
   /// How many times [to] started without being welcomed.
   final int starts;
 
-  /// The JSON form.
   Map<String, dynamic> toJson() => {'from': from, 'to': to, 'starts': starts};
 }
 
@@ -39,13 +37,11 @@ sealed class StartDecision {
 
 /// Run as usual.
 final class ProceedStart extends StartDecision {
-  /// Creates the decision.
   const new();
 }
 
 /// The new version failed to start often enough: go back to [version].
 final class RollBack extends StartDecision {
-  /// Creates the decision.
   const new(this.version, this.failed);
 
   /// The version to go back to.
@@ -70,7 +66,6 @@ class UpdateJournal {
   /// Creates the journal in the file [path].
   const new(this.path);
 
-  /// The file.
   final String path;
 
   /// The update in progress, or `null`.

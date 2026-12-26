@@ -8,7 +8,6 @@ import 'package:xp_adapters/xp_adapters.dart';
 
 /// Where the secret folders of a runner are.
 class SecretLocations {
-  /// Creates the locations.
   const new({required this.active, required this.all});
 
   /// Chooses the places for a runner with the data directory [paths].

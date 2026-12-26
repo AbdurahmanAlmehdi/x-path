@@ -68,13 +68,11 @@ class McpResource {
   /// Where the agent reads it, such as `xpath://workflows/schema`.
   final String uri;
 
-  /// Its name.
   final String name;
 
   /// What it holds.
   final String description;
 
-  /// Its media type.
   final String mimeType;
 
   /// Reads its text.
@@ -83,7 +81,6 @@ class McpResource {
 
 /// An argument is missing or has the wrong type.
 class McpArgumentError implements Exception {
-  /// Creates the error.
   const new(this.message);
 
   /// What is wrong.

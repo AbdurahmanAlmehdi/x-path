@@ -7,10 +7,8 @@ import 'package:xp_engine/xp_engine.dart';
 
 /// What a faked command printed and how it ended.
 class FakeRun {
-  /// Creates the outcome.
   const new({this.exitCode = 0, this.lines = const [], this.cancelled = false});
 
-  /// The exit code.
   final int exitCode;
 
   /// The lines it printed, on standard output unless they start with `err:`.

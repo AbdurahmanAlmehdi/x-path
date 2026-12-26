@@ -9,7 +9,6 @@ final _fullSha = RegExp(r'^[0-9a-f]{40}$');
 /// What the offer of the engine says about the source of a leased job: the
 /// repository and the exact commit, never a credential (ADR 0009).
 class LeaseSource {
-  /// Creates the source.
   const new({this.repository, this.sha});
 
   /// The source of the job offered in [offer].

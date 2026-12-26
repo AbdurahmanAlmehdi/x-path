@@ -13,7 +13,6 @@ import 'package:xp_client/xp_client.dart';
 /// the token `xp` holds, whether the engine can reach its secrets, and the
 /// project of the current folder. It needs no project.
 class StatusCommand extends XpCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -78,7 +77,6 @@ const _locked =
 /// checks itself, because this shell may be on another machine with another
 /// `PATH`; `xp` adds only its own checks: config, token, reachability.
 class DoctorCommand extends Command<int> {
-  /// Creates the command.
   new(this._context);
 
   final XpContext _context;
@@ -203,7 +201,6 @@ class DoctorCommand extends Command<int> {
 /// The tokens keep working on the engine; the environment variables still
 /// apply.
 class DisconnectCommand extends Command<int> {
-  /// Creates the command.
   new(this._context);
 
   final XpContext _context;

@@ -1,42 +1,17 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:xp/src/config/client_secret_store.dart';
 import 'package:xp/src/config/token_vault.dart';
 import 'package:xp_api/xp_api.dart';
-import 'package:xp_engine/xp_engine.dart';
 import 'package:xp_secrets/xp_secrets.dart';
 
-class _MemorySecrets implements SecretStore {
-  final values = <String, String>{};
-
-  @override
-  SecretsStatus get status => SecretsStatus.unlocked;
-
-  @override
-  Stream<SecretsStatus> get statusChanges => const Stream.empty();
-
-  @override
-  Future<String?> read(String key) async => values[key];
-
-  @override
-  Future<void> write(String key, String value) async => values[key] = value;
-
-  @override
-  Future<Uint8List?> readBytes(String key) async => null;
-
-  @override
-  Future<void> writeBytes(String key, List<int> value) async {}
-
-  @override
-  Future<void> delete(String key) async => values.remove(key);
-}
+import '../../helpers/memory_secret_store.dart';
 
 void main() {
   group('SecretStoreTokenVault', () {
     test('keeps a token per kind', () async {
-      final secrets = _MemorySecrets();
+      final secrets = MemorySecretStore();
       final vault = SecretStoreTokenVault(secrets);
 
       await vault.write(DeviceTokenKind.cli, 'c');
@@ -49,7 +24,8 @@ void main() {
 
     test('reads nothing that was never saved', () async {
       expect(
-        await SecretStoreTokenVault(_MemorySecrets()).read(DeviceTokenKind.cli),
+        await SecretStoreTokenVault(MemorySecretStore())
+            .read(DeviceTokenKind.cli),
         isNull,
       );
     });

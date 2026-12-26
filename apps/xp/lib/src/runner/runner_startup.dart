@@ -9,7 +9,6 @@ import 'package:xp_engine/xp_engine.dart';
 
 /// What a start of the runner found left by a runner that died, and removed.
 class StartupReport {
-  /// Creates the report.
   const new({
     this.processGroups = 0,
     this.secretFolders = 0,
