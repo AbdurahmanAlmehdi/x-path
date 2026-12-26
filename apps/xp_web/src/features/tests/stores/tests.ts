@@ -161,7 +161,6 @@ export const useTestsStore = defineStore('tests', () => {
     await Promise.all([show(), loadBaselines(project).then(() => show())])
   }
 
-  /** Shows the run of [jobId]. */
   function select(jobId: string) {
     selectedJobId.value = jobId
     void show()

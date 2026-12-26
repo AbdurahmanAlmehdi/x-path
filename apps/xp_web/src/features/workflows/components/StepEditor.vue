@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import type { StepKeySchema, WorkflowSchema } from '@/api/client'
 
 import type { WorkflowStep } from '../document'
-import { withValue } from '../edits'
+import { orNull, withValue } from '../edits'
 import { gateLabel } from '../labels'
 import BoundField from './BoundField.vue'
 import WithField from './WithField.vue'
@@ -42,10 +42,6 @@ const gates = computed(() => [
 
 function change(fields: Partial<WorkflowStep>) {
   emit('change', { ...props.step, ...fields })
-}
-
-function orNull(text: string): string | null {
-  return text.trim() === '' ? null : text
 }
 </script>
 

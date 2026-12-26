@@ -1,18 +1,9 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { FakeSocket, stubSockets } from '@/testing/sockets'
+import { FakeSocket, lineOf, stubSockets } from '@/testing/sockets'
 
 import { useJobLogStore } from './log'
-
-const line = (seq: number) => ({
-  type: 'line',
-  seq,
-  step: 0,
-  at: '2026-11-14T09:00:00Z',
-  stream: 'stdout',
-  text: `line ${seq}`,
-})
 
 describe('useJobLogStore', () => {
   let store: ReturnType<typeof useJobLogStore>
@@ -26,7 +17,7 @@ describe('useJobLogStore', () => {
 
   it('follows the log from its start, line by line', () => {
     store.follow('job_2')
-    FakeSocket.last().open().send(line(1)).send(line(2))
+    FakeSocket.last().open().send(lineOf(1)).send(lineOf(2))
 
     expect(FakeSocket.last().path).toBe('/api/v1/jobs/job_2/logs?after=0')
     expect(store.lines.map((each) => each.seq)).toEqual([1, 2])
@@ -36,7 +27,7 @@ describe('useJobLogStore', () => {
 
   it('knows when the log ended, and follows on from the last line after a resume', () => {
     store.follow('job_2')
-    FakeSocket.last().open().send(line(1)).send({ type: 'end', state: 'interrupted' })
+    FakeSocket.last().open().send(lineOf(1)).send({ type: 'end', state: 'interrupted' })
     expect(store.ended).toBe('interrupted')
     expect(store.following).toBe(false)
 
@@ -49,7 +40,7 @@ describe('useJobLogStore', () => {
 
   it('starts over for another job, and stops the socket of the one before', () => {
     store.follow('job_2')
-    const first = FakeSocket.last().open().send(line(1))
+    const first = FakeSocket.last().open().send(lineOf(1))
 
     store.follow('job_3')
 

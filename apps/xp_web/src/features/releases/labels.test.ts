@@ -177,10 +177,8 @@ describe('release labels', () => {
       'Approval requested: Merge the release PR of 1.2.0 (8)',
       'Store texts changed',
     ])
-    expect(titles).toContain('Approval requested: Merge the release PR of 1.2.0 (8)')
     expect(titles.filter((title) => title.startsWith('Approval requested: Release'))).toHaveLength(2)
     expect(titles).toContain('Release 1.2.0 (8) to the stores: approved')
-    expect(titles).toContain('Release 1.2.0 (8) to the stores: expired')
     expect(titles).toContain('App Store: ready for sale')
     expect(titles).toContain('Google Play: later_state')
     expect(titles).toContain('unknown store')

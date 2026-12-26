@@ -83,7 +83,6 @@ export const useDispatchStore = defineStore('dispatch', () => {
   const chosenFlavors = computed(() => flavors.value ?? preview.value?.flavors ?? [])
   const chosenPlatforms = computed(() => platforms.value ?? preview.value?.platforms ?? [])
 
-  /** The app the run is for. */
   const chosenApp = computed(
     () => project.value?.profile.apps.find((each) => each.path === app.value) ?? null,
   )
@@ -131,7 +130,6 @@ export const useDispatchStore = defineStore('dispatch', () => {
     return given
   })
 
-  /** The body of the dispatch. */
   const request = computed<DispatchRequest>(() => {
     const typed = version.value.trim()
     const release = releaseInput.value
@@ -149,7 +147,6 @@ export const useDispatchStore = defineStore('dispatch', () => {
     return body
   })
 
-  /** Whether the form can dispatch now. */
   const canDispatch = computed(
     () =>
       !loading.value &&
@@ -392,7 +389,6 @@ export const useDispatchStore = defineStore('dispatch', () => {
     chosenFlavors,
     chosenPlatforms,
     bumps,
-    releaseInput,
     noReleases,
     jobCount,
     gates,

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { expect, type Page, type Response, test } from '@playwright/test'
 
-import { fixtureRepository, signInCode } from './engine'
+import { call, fixtureRepository, signInCode } from './engine'
 
 // The engine's first admin: every new database has `Owner`, and no other
 // spec makes an admin, so Owner is the last admin here.
@@ -24,25 +24,6 @@ function recordResponses(page: Page): Promise<string>[] {
     bodies.push(response.body().then((body) => body.toString('utf8')).catch(() => ''))
   })
   return bodies
-}
-
-/**
- * Calls the API as the browser's session does: with the cookie, the Origin
- * and the CSRF header. The body is `null` for an answer without one.
- */
-async function call(page: Page, method: string, path: string, body?: unknown) {
-  return page.evaluate(
-    async ([method, path, body]) => {
-      const response = await fetch(`/api/v1${path}`, {
-        method,
-        headers: { 'content-type': 'application/json', 'x-xpath-csrf': '1' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      })
-      const text = await response.text()
-      return { status: response.status, body: text === '' ? null : JSON.parse(text) }
-    },
-    [method, path, body] as const,
-  )
 }
 
 test('an admin manages people, credentials and runners, and a demoted person loses the button', async ({

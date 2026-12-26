@@ -14,6 +14,7 @@ import {
   moveJob,
   moveStage,
   moveStep,
+  orNull,
   removeInput,
   removeJob,
   removeStage,
@@ -59,10 +60,6 @@ const stepGroups = computed(() => {
   }
   return [...groups.entries()]
 })
-
-function orNull(text: string): string | null {
-  return text.trim() === '' ? null : text
-}
 
 function onJob(edit: (job: WorkflowJob) => WorkflowJob, selection?: WorkflowSelection) {
   const { stage: s, job: j } = props.selection
@@ -116,7 +113,6 @@ function onAddStep(event: Event) {
 
 <template>
   <section class="panel inspector" aria-label="Inspector">
-    <!-- A job of a stage. -->
     <div v-if="job && stage !== null" class="form" data-testid="job-fields">
       <header class="head">
         <span class="xp-type-label muted">Stage {{ stage + 1 }} · Job</span>
@@ -186,7 +182,7 @@ function onAddStep(event: Event) {
           <code v-if="modeOf(axisOf(name)) === 'dispatch'" class="muted">{{ axisOf(name)!.reference }}</code>
           <BoundField
             v-else-if="modeOf(axisOf(name)) === 'list'"
-            class="axis-values"
+            class="axis-values label-hidden"
             :label="`${name} values`"
             :value="axisOf(name)!.values!.join(', ')"
             placeholder="prod, dev"
@@ -247,7 +243,6 @@ function onAddStep(event: Event) {
       />
     </div>
 
-    <!-- A stage. -->
     <div v-else-if="stage !== null" class="form" data-testid="stage-fields">
       <header class="head">
         <span class="xp-type-label muted">Stage {{ stage + 1 }}</span>
@@ -280,7 +275,6 @@ function onAddStep(event: Event) {
       <p class="muted">Select a job in the pipeline to edit its matrix and steps.</p>
     </div>
 
-    <!-- The workflow itself. -->
     <div v-else class="form" data-testid="workflow-fields">
       <BoundField
         label="Name"
@@ -370,14 +364,6 @@ function onAddStep(event: Event) {
 .axis-values {
   flex: 1;
   min-width: 140px;
-}
-
-.axis-values :deep(.xp-type-label) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 
 .checks {

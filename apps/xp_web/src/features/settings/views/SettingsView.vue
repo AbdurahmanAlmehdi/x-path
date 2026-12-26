@@ -176,10 +176,3 @@ async function removeGitHub() {
     </Dialog>
   </section>
 </template>
-
-<style scoped>
-.consequences {
-  margin: 0;
-  padding-left: var(--xp-space-16);
-}
-</style>

@@ -6,6 +6,8 @@ import { Annotation, Compartment, EditorState } from '@codemirror/state'
 import { EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 
+import type { WorkflowIssue } from '@/api/client'
+
 // CodeMirror 6, loaded only when a page shows the YAML editor: the router
 // loads the workflows page lazily, and that page imports this module with a
 // dynamic `import()`, so none of it is in the entry chunk (e2e/workflows.spec.ts).
@@ -18,20 +20,13 @@ import { tags } from '@lezer/highlight'
 // whose custom properties reach into the shadow root. Nothing here needs
 // `unsafe-eval` or a change to the CSP.
 
-/** An issue to mark: 1-based line and column, as the engine and the model give them. */
-export interface EditorIssue {
-  line: number
-  column: number
-  message: string
-}
-
 /** What the page drives the editor with. */
 export interface YamlEditorHandle {
   /** Replaces the text, changing only what differs, as an edit [onChange] does not hear. */
   setText(text: string): void
   setReadOnly(readOnly: boolean): void
   /** Marks [issues] in the gutter and under their text. */
-  setIssues(issues: EditorIssue[]): void
+  setIssues(issues: WorkflowIssue[]): void
   /** Puts the cursor at [line] and [column], scrolls it into view and focuses the editor. */
   reveal(line: number, column: number): void
   destroy(): void

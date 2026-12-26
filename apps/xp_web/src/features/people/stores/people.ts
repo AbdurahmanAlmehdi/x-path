@@ -28,7 +28,6 @@ export const usePeopleStore = defineStore('people', () => {
   /** The people removed, kept for the names on approvals and runs. */
   const removed = computed(() => people.value.filter((person) => person.removedAt))
 
-  /** Asks the engine for the people. */
   const { loaded, error, load } = useLoad(async () => {
     people.value = (await dataOf(api.GET('/people'))).people
   })

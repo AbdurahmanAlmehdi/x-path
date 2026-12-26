@@ -11,23 +11,13 @@ import {
   releaseOf,
   runOf,
   workflowOf,
+  workflowSchema,
   workflowSummaryOf,
 } from '@/testing/fixtures'
 import { stubSockets } from '@/testing/sockets'
 import { eventually } from '@/testing/wait'
 
 import { typingPause, useDispatchStore } from '../stores/dispatch'
-
-const schema = {
-  schema: 1,
-  steps: [],
-  gates: ['prod_release'],
-  gateLabels: { prod_release: 'production release' },
-  capabilities: [],
-  matrixAxes: [],
-  platforms: ['android', 'ios'],
-  variables: [],
-}
 
 const inputs: WorkflowInput[] = [
   { name: 'publish', type: 'boolean', required: false },
@@ -56,7 +46,7 @@ describe('DispatchView', () => {
         status: 200,
         body: { workflows: [workflowSummaryOf(), workflowSummaryOf({ id: 'wf_2', name: 'custom', title: undefined, builtin: false })] },
       },
-      'GET /workflows/schema': { status: 200, body: schema },
+      'GET /workflows/schema': { status: 200, body: workflowSchema },
       'GET /runs': { status: 200, body: { runs: [] } },
       'GET /projects/prj_1/workflows/wf_1': { status: 200, body: workflowOf() },
       'GET /projects/prj_1/workflows/wf_2': {

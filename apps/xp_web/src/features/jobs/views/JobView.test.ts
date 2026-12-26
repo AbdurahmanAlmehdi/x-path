@@ -6,7 +6,7 @@ import type { Job } from '@/api/client'
 import { openApp } from '@/testing/app'
 import { type Answer, errorBody, meOf, stubEngine } from '@/testing/fetch'
 import { artifactOf, jobOf } from '@/testing/fixtures'
-import { FakeSocket, openEventFeed, stubSockets } from '@/testing/sockets'
+import { FakeSocket, stubSockets } from '@/testing/sockets'
 
 const line = (seq: number, stream = 'stdout') => ({
   type: 'line',
@@ -67,7 +67,6 @@ describe('JobView', () => {
   it('says when the log ended, and follows it again when the job is resumed', async () => {
     engine({ state: 'interrupted', steps: [{ ordinal: 0, kind: 'command', state: 'interrupted', sideEffect: false, attempts: 1 }] })
     ;({ app } = await openApp('/jobs/job_2'))
-    const feed = openEventFeed()
     logSocket().open().send(line(1)).send({ type: 'end', state: 'interrupted' })
     await flushPromises()
 
@@ -79,8 +78,6 @@ describe('JobView', () => {
     await flushPromises()
 
     expect(logSocket().path).toBe('/api/v1/jobs/job_2/logs?after=1')
-    feed.send('job.state_changed', { jobId: 'job_2' })
-    await flushPromises()
   })
 
   it('says why a job waits for a resume, failed or waits to start', async () => {

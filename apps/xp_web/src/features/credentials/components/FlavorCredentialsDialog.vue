@@ -21,7 +21,6 @@ const everyFlavor = ref(false)
 const replace = ref(false)
 
 const mine = computed(() => store.of(props.target))
-/** The named credentials of the kind picked. */
 const candidates = computed(() => named.credentials.filter((credential) => credential.kind === kind.value))
 
 function pickKind(next: CredentialKind) {

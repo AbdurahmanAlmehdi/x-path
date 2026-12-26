@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Router } from 'vue-router'
 
-import { openApp } from '@/testing/app'
+import { buttonOf, openApp } from '@/testing/app'
 import { type Answer, errorBody, meOf, stubEngine } from '@/testing/fetch'
 import { runnerOf } from '@/testing/fixtures'
 import { stubSockets } from '@/testing/sockets'
@@ -42,11 +42,7 @@ describe('RunnersView', () => {
     })
   }
 
-  function button(label: string) {
-    const found = app!.findAll('button').find((each) => each.text() === label)
-    if (!found) throw new Error(`No button "${label}".`)
-    return found
-  }
+  const button = (label: string) => buttonOf(app!, label)
 
   it('lists the runners with their status, capabilities and slots, and the revoked apart', async () => {
     engine()

@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Permission } from '@/api/client'
-import { openApp } from '@/testing/app'
+import { buttonOf, openApp } from '@/testing/app'
 import { type Answer, meOf, stubEngine } from '@/testing/fetch'
 import { approvalOf, projectOf, releaseOf, runOf } from '@/testing/fixtures'
 import { stubSockets } from '@/testing/sockets'
@@ -70,11 +70,7 @@ describe('ReleasesView', () => {
     })
   }
 
-  function button(label: string) {
-    const found = app!.findAll('button').find((each) => each.text() === label)
-    if (!found) throw new Error(`No button "${label}".`)
-    return found
-  }
+  const button = (label: string) => buttonOf(app!, label)
 
   function labels() {
     return app!.findAll('button').map((each) => each.text())

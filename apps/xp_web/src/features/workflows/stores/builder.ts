@@ -71,7 +71,6 @@ export const useWorkflowBuilderStore = defineStore('workflowBuilder', () => {
   const workflow = ref<Workflow | null>(null)
   /** The name a draft is offered when it is saved (a template's). */
   const draftName = ref<string | null>(null)
-  /** The YAML being edited. */
   const yaml = ref('')
   /** The YAML as last saved (empty for a draft). */
   const savedYaml = ref('')
@@ -288,14 +287,7 @@ export const useWorkflowBuilderStore = defineStore('workflowBuilder', () => {
   function save(): Promise<boolean> {
     const current = workflow.value
     if (current === null || current.builtin) return Promise.resolve(false)
-    return saving(() =>
-      dataOf(
-        api.PUT('/projects/{id}/workflows/{workflowId}', {
-          params: { path: { id: projectId.value!, workflowId: current.id } },
-          body: { yaml: yaml.value },
-        }),
-      ),
-    )
+    return saving(() => putVersion(current.id, yaml.value))
   }
 
   /**
@@ -359,6 +351,15 @@ export const useWorkflowBuilderStore = defineStore('workflowBuilder', () => {
     ).workflows
   }
 
+  function putVersion(workflowId: string, text: string): Promise<Workflow> {
+    return dataOf(
+      api.PUT('/projects/{id}/workflows/{workflowId}', {
+        params: { path: { id: projectId.value!, workflowId } },
+        body: { yaml: text },
+      }),
+    )
+  }
+
   function readVersion(workflowId: string, version: number): Promise<Workflow> {
     return dataOf(
       api.GET('/projects/{id}/workflows/{workflowId}', {
@@ -410,12 +411,7 @@ export const useWorkflowBuilderStore = defineStore('workflowBuilder', () => {
     if (current === null) return Promise.resolve(false)
     return command(async () => {
       const old = await readVersion(current.id, version)
-      const saved = await dataOf(
-        api.PUT('/projects/{id}/workflows/{workflowId}', {
-          params: { path: { id: projectId.value!, workflowId: current.id } },
-          body: { yaml: old.yaml },
-        }),
-      )
+      const saved = await putVersion(current.id, old.yaml)
       workflow.value = saved
       savedYaml.value = saved.yaml
       readYaml(saved.yaml)

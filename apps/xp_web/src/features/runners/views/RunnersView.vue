@@ -128,12 +128,7 @@ async function revoke(runner: Runner) {
 </template>
 
 <style scoped>
-.block {
-  display: block;
-}
-
-.revoked,
-.consequences {
+.revoked {
   margin: 0;
   padding-left: var(--xp-space-16);
 }
