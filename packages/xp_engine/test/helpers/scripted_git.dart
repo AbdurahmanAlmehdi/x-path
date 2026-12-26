@@ -29,9 +29,6 @@ class ScriptedGit implements GitService {
   /// If set, [createWorktree] gives this path instead of its usual one.
   String? worktreePath;
 
-  /// A hook that runs when a worktree is made.
-  void Function(String name, String sha)? onWorktree;
-
   /// Where the worktree [name] of [mirror] is.
   static String pathOf(GitMirror mirror, String name) =>
       '/data/worktrees/${mirror.key}/$name';
@@ -89,7 +86,6 @@ class ScriptedGit implements GitService {
     required String sha,
   }) async {
     calls.add('createWorktree $name $sha');
-    onWorktree?.call(name, sha);
     return GitWorktree(
       mirror: mirror,
       path: worktreePath ?? pathOf(mirror, name),

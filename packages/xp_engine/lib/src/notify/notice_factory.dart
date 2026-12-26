@@ -70,8 +70,6 @@ class NoticeFactory {
     key: 'secrets_locked',
   );
 
-  // ------------------------------------------------------------------ jobs
-
   Future<Notice?> _job(String jobId, JobState state) async {
     final job = await _jobs.get(jobId);
     if (job == null || !await _isProduction(job)) return null;
@@ -101,8 +99,6 @@ class NoticeFactory {
     if (runId == null) return false;
     return (await _runs.get(runId))?.locksProject ?? false;
   }
-
-  // ------------------------------------------------------------- approvals
 
   Future<Notice> _approvalRequested(ApprovalRequested event) async {
     final project = await _projectName(event.projectId);
@@ -155,8 +151,6 @@ class NoticeFactory {
       approvalId: event.approvalId,
     );
   }
-
-  // -------------------------------------------------------------- releases
 
   Future<Notice?> _release(ReleaseStateChanged event) async {
     final release = await _releases.get(event.releaseId);
@@ -238,8 +232,6 @@ class NoticeFactory {
     );
   }
 
-  // ----------------------------------------------------------- credentials
-
   Future<Notice> _credentialExpired(CredentialExpired event) async {
     final projectId = event.projectId;
     final where = projectId == null
@@ -262,8 +254,6 @@ class NoticeFactory {
       projectId: projectId,
     );
   }
-
-  // --------------------------------------------------------------- helpers
 
   Future<String> _projectName(String projectId) async =>
       (await _projects.get(projectId))?.fullName ?? projectId;

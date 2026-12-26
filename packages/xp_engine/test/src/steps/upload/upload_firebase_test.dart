@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 
+import '../../../helpers/credential_harness.dart';
 import '../../../helpers/job_harness.dart';
 import '../../../helpers/local_artifact_store.dart';
 import '../../../helpers/step_context.dart';
@@ -11,10 +12,6 @@ import '../../../helpers/step_context.dart';
 const _apkName = 'dev-1.2.3+45.apk';
 const _appId = '1:684690133351:android:b434734f585770367c1fc2';
 const _app = 'projects/684690133351/apps/$_appId';
-const _account = PlayServiceAccount(
-  clientEmail: 'xpath@project.iam.gserviceaccount.com',
-  privateKey: '-----BEGIN PRIVATE KEY-----\nMIIE\n-----END PRIVATE KEY-----\n',
-);
 
 UploadFirebaseInput _input({Map<String, dynamic> overrides = const {}}) =>
     UploadFirebaseInput.fromJson({
@@ -38,11 +35,6 @@ FirebaseRelease _release({
   firebaseConsoleUri: 'https://console.firebase.google.com/r',
   testingUri: 'https://appdistribution.firebase.google.com/t',
 );
-
-class _StoppingContext extends NoProcessContext {
-  @override
-  bool get isStopping => true;
-}
 
 void main() {
   late InMemoryArtifactRepository repository;
@@ -105,7 +97,8 @@ void main() {
   setUp(() async {
     repository = InMemoryArtifactRepository();
     store = LocalInMemoryArtifactStore();
-    secrets = MemorySecretStore()..values['firebase.dev'] = _account.toSecret();
+    secrets = MemorySecretStore()
+      ..values['firebase.dev'] = testServiceAccount.toSecret();
     firebase = FakeFirebaseAppDistribution()
       ..uploadOperations.add(done(release: _release()));
     connectedWith = null;
@@ -134,7 +127,7 @@ void main() {
     test('streams the binary and returns the release', () async {
       final outcome = await run();
 
-      expect(connectedWith, _account);
+      expect(connectedWith, testServiceAccount);
       expect(firebase.calls, ['uploadRelease $_app 9 $_apkName']);
       expect(utf8.decode(firebase.uploads.single), 'apk bytes');
       expect(
@@ -271,7 +264,7 @@ void main() {
         ..clear()
         ..add(const FirebaseOperation(name: '$_app/releases/-/operations/op1'));
 
-      final outcome = await run(_input(), _StoppingContext());
+      final outcome = await run(_input(), StoppingContext());
 
       expect(message(outcome), contains('cancelled'));
       expect(slept, isEmpty);
@@ -439,7 +432,7 @@ void main() {
         ),
       );
       expect(firebase.calls, ['releases $_app 3']);
-      expect(connectedWith, _account);
+      expect(connectedWith, testServiceAccount);
     });
 
     test('is not done without such a release', () async {

@@ -4,22 +4,6 @@ import 'package:xp_engine/xp_engine.dart';
 
 import '../../helpers/dispatch_harness.dart';
 
-Matcher _dispatchError(Object message) => throwsA(
-  isA<DispatchException>().having((e) => e.message, 'message', message),
-);
-
-/// A workflow of one job with [steps] (YAML lines indented to ten spaces).
-String _workflow(String steps) =>
-    '''
-schema: 1
-stages:
-  - name: only
-    jobs:
-      job:
-        steps:
-$steps
-''';
-
 void main() {
   late FakeReleaseOpener releases;
   late DispatchHarness harness;
@@ -116,7 +100,7 @@ void main() {
 
     test('a workflow without a flavor in its matrix makes none', () async {
       final run = await harness.dispatchCustom(
-        _workflow('''
+        oneJobWorkflow('''
           - kind: version.bump
           - kind: git.releaseBranch
 '''),
@@ -162,7 +146,7 @@ void main() {
 
     test('shows the workflow the release as `release`', () async {
       final run = await harness.dispatchCustom(
-        _workflow('''
+        oneJobWorkflow('''
           - kind: version.bump
           - kind: guard
             if: release == 'rel_1'
@@ -191,7 +175,7 @@ void main() {
           'prod-release',
           const DispatchRequest(release: 'rel_1', version: '1.2.3'),
         ),
-        _dispatchError('Only a rejected release gets a new build.'),
+        dispatchError('Only a rejected release gets a new build.'),
       );
       expect(
         await harness.jobs.jobs.list(states: {JobState.queued}),
@@ -240,13 +224,7 @@ void main() {
           'release-merge',
           const DispatchRequest(flavors: ['prod']),
         ),
-        throwsA(
-          isA<DispatchException>().having(
-            (e) => e.message,
-            'message',
-            contains('There is no release to merge'),
-          ),
-        ),
+        dispatchError(contains('There is no release to merge')),
       );
     });
   });
@@ -318,13 +296,7 @@ void main() {
             inputs: {'store': 'apple', 'action': 'pause'},
           ),
         ),
-        throwsA(
-          isA<DispatchException>().having(
-            (e) => e.message,
-            'message',
-            contains('There is no release to roll out'),
-          ),
-        ),
+        dispatchError(contains('There is no release to roll out')),
       );
     });
   });
@@ -373,13 +345,7 @@ void main() {
             'release-promote',
             const DispatchRequest(flavors: ['prod']),
           ),
-          throwsA(
-            isA<DispatchException>().having(
-              (e) => e.message,
-              'message',
-              contains('There is no release to promote'),
-            ),
-          ),
+          dispatchError(contains('There is no release to promote')),
         );
       },
     );
@@ -444,7 +410,7 @@ void main() {
     test('needs the Shorebird app of the flavor', () async {
       await expectLater(
         harness.dispatchCustom(
-          _workflow('''
+          oneJobWorkflow('''
           - kind: shorebird.track
             gate: prod_patch
             with:
@@ -453,13 +419,7 @@ void main() {
 '''),
           const DispatchRequest(releaseVersion: '1.2.0+30', release: 'rel_1'),
         ),
-        throwsA(
-          isA<DispatchException>().having(
-            (e) => e.message,
-            'message',
-            contains('no Shorebird app id'),
-          ),
-        ),
+        dispatchError(contains('no Shorebird app id')),
       );
     });
 
@@ -485,13 +445,7 @@ void main() {
       ]) {
         await expectLater(
           harness.dispatchBuiltin('shorebird-track', request),
-          throwsA(
-            isA<DispatchException>().having(
-              (e) => e.message,
-              'message',
-              contains(message),
-            ),
-          ),
+          dispatchError(contains(message)),
         );
       }
     });
@@ -506,7 +460,7 @@ void main() {
           'prod-release',
           const DispatchRequest(release: 'rel_1', version: '1.2.3'),
         ),
-        _dispatchError('This engine does not track releases.'),
+        dispatchError('This engine does not track releases.'),
       );
     });
 
@@ -516,7 +470,7 @@ void main() {
           'test',
           const DispatchRequest(release: 'rel_1'),
         ),
-        _dispatchError(
+        dispatchError(
           'A run of a release has to build it again (a "version.bump" step), '
           'merge its pull request (a "github.mergePr" step), change its '
           'rollout (a "store.rollout" or "play.promote" step) or move a '
@@ -529,20 +483,16 @@ void main() {
   group('github.createPr', () {
     test('needs a version', () async {
       await expectLater(
-        harness.dispatchCustom(_workflow('          - kind: github.createPr')),
-        throwsA(
-          isA<DispatchException>().having(
-            (e) => e.message,
-            'message',
-            contains('There is no release version'),
-          ),
+        harness.dispatchCustom(
+          oneJobWorkflow('          - kind: github.createPr'),
         ),
+        dispatchError(contains('There is no release version')),
       );
     });
 
     test('takes the title and the body of the workflow', () async {
       final run = await harness.dispatchCustom(
-        _workflow('''
+        oneJobWorkflow('''
           - kind: version.bump
           - kind: github.createPr
             with:
@@ -563,7 +513,7 @@ void main() {
       'titles the pull request without a flavor when there is none',
       () async {
         final run = await harness.dispatchCustom(
-          _workflow('''
+          oneJobWorkflow('''
           - kind: version.bump
           - kind: github.createPr
 '''),

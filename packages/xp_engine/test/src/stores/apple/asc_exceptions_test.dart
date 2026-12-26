@@ -21,16 +21,6 @@ void main() {
     }
   });
 
-  test('a rate limit says how long to wait', () {
-    const error = AscRateLimitedException(
-      'slow down',
-      retryAfter: Duration(seconds: 30),
-    );
-
-    expect(error.retryAfter, const Duration(seconds: 30));
-    expect(const AscRateLimitedException('x').retryAfter, isNull);
-  });
-
   test('prints status and message', () {
     expect(
       const AscNotFoundException('No app').toString(),

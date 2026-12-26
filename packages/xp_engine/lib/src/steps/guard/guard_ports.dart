@@ -18,9 +18,6 @@ class AppStoreTrainStatus extends Equatable {
 }
 
 /// The state of the App Store trains of an app (D-22, ITMS-90186).
-///
-/// The iTunes lookup (live version) and App Store Connect (approved versions)
-/// implement it in Phase 10a.
 abstract interface class AppStoreTrains {
   /// The status of the app with [bundleId] in the storefront [country], or
   /// `null` if it cannot be read.
@@ -31,8 +28,6 @@ abstract interface class AppStoreTrains {
 }
 
 /// The Google Play target API level that new releases must reach (D-22).
-///
-/// Phase 10b implements it.
 abstract interface class PlayRequirements {
   /// The lowest `targetSdk` Play accepts for an update now, or `null` if it
   /// is not known.

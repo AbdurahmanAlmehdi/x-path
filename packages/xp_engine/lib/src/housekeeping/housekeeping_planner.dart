@@ -135,8 +135,6 @@ class HousekeepingPlanner {
     );
   }
 
-  // ------------------------------------------------------------- artifacts
-
   Future<List<FlavorPlan>> _flavorPlans(
     List<JobRecord> jobs,
     Map<String, List<ArtifactRecord>> artifactsByJob,
@@ -215,8 +213,6 @@ class HousekeepingPlanner {
     return ('.', '');
   }
 
-  // ------------------------------------------------------------------ jobs
-
   Future<Set<String>> _baselineJobs() async => {
     for (final project in await _projects.list())
       for (final run in await _testRuns.baselines(project.id)) run.jobId,
@@ -234,8 +230,6 @@ class HousekeepingPlanner {
       _ => false,
     };
   }
-
-  // --------------------------------------------------------------- flutter
 
   Future<Set<String>> _pinnedFlutter(List<JobRecord> jobs) async => {
     for (final project in await _projects.list())

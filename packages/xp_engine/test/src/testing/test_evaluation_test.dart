@@ -2,25 +2,15 @@ import 'package:test/test.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 
+import '../../helpers/test_run_records.dart';
+
 TestRunResults _run(Map<String, TestStatus> tests) => TestRunResults.of([
   for (final MapEntry(:key, :value) in tests.entries)
-    TestCase(suite: 'a', name: key, status: value),
+    TestCase(suite: 'test/a_test.dart', name: key, status: value),
 ]);
 
-TestRunRecord _baseline(Map<String, TestStatus> tests) {
-  final results = _run(tests);
-  return TestRunRecord(
-    id: 'tst_base',
-    jobId: 'job_base',
-    projectId: 'prj_1',
-    branch: 'main',
-    appPath: '.',
-    baseline: true,
-    createdAt: DateTime.utc(2026),
-    results: results,
-    diff: diffTestRuns(results, null),
-  );
-}
+TestRunRecord _baseline(Map<String, TestStatus> tests) =>
+    testRunRecord(jobId: 'job_base', tests: tests);
 
 TestEvaluation _evaluate(
   Map<String, TestStatus> tests, {

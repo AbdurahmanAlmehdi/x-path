@@ -135,8 +135,6 @@ class RunnerHub
     implements RemoteLeases, RemoteJobs, RunnerPresence, PairedRunners {
   /// Creates the hub.
   ///
-  /// [probeTimeout] is how long a runner has to answer the probe;
-  /// [rejectCooldown] how long a runner that refused a job gets no more.
   /// [random] is for tests; it must be cryptographically secure otherwise.
   new({
     required this._runners,
@@ -152,8 +150,6 @@ class RunnerHub
     required this._grants,
     required this._engineVersion,
     this.leaseLength = const Duration(seconds: runnerLeaseSeconds),
-    this.probeTimeout = const Duration(seconds: 60),
-    this.rejectCooldown = const Duration(seconds: 15),
     this.onError,
     this.onRefused,
     this._probe = const RunnerProbe(),
@@ -171,10 +167,10 @@ class RunnerHub
       Duration(seconds: max(1, leaseLength.inSeconds ~/ 3));
 
   /// How long a runner has to answer the probe.
-  final Duration probeTimeout;
+  static const probeTimeout = Duration(seconds: 60);
 
   /// How long a runner that refused a job gets no more.
-  final Duration rejectCooldown;
+  static const rejectCooldown = Duration(seconds: 15);
 
   /// Hears about failures of the engine's own bookkeeping.
   final void Function(Object error, StackTrace stackTrace)? onError;
@@ -205,8 +201,6 @@ class RunnerHub
   // The jobs the runners ended, so that a `job_done` that arrives twice is
   // answered twice. Bounded: the newest 512 stay.
   final _ended = <String, JobState>{};
-
-  // ------------------------------------------------------------ connections
 
   /// Accepts the connection [link] of [runner] and sends the welcome.
   ///
@@ -309,8 +303,6 @@ class RunnerHub
       if (job.runnerId == runner.id) await _lose(job.id, 'revoked');
     }
   }
-
-  // ----------------------------------------------------------------- leases
 
   @override
   Future<void> offer(String runnerId, String jobId) async {
@@ -647,8 +639,6 @@ class RunnerHub
     }
   }
 
-  // ----------------------------------------------------------------- frames
-
   Future<void> _onText(_Session session, String text) async {
     final Object? decoded;
     try {
@@ -862,21 +852,7 @@ class RunnerHub
     }
     // The lease is renewed by heartbeats; the accept only proves the runner
     // took the job. One that comes after the lease ran out finds it lost.
-    final until = await _locked(frame.jobId, () async {
-      final lease = _leases[frame.jobId];
-      if (lease == null || lease.id != frame.leaseId) return null;
-      return await _renew(lease, _clock.now());
-    });
-    if (until == null) {
-      _send(
-        session,
-        CancelFrame(
-          jobId: frame.jobId,
-          leaseId: frame.leaseId,
-          reason: 'The lease ran out.',
-        ),
-      );
-    }
+    await _renewOrCancel(session, frame.jobId, frame.leaseId);
   }
 
   Future<void> _rejected(_Session session, LeaseRejectFrame frame) async {
@@ -927,22 +903,13 @@ class RunnerHub
         _cancelUnknown(session, ref.jobId, ref.leaseId);
         continue;
       }
-      final until = await _locked(ref.jobId, () async {
-        final lease = _leases[ref.jobId];
-        if (lease == null || lease.id != ref.leaseId) return null;
-        return await _renew(lease, now);
-      });
-      if (until == null) {
-        _send(
-          session,
-          CancelFrame(
-            jobId: ref.jobId,
-            leaseId: ref.leaseId,
-            reason: 'The lease ran out.',
-          ),
-        );
-        continue;
-      }
+      final until = await _renewOrCancel(
+        session,
+        ref.jobId,
+        ref.leaseId,
+        at: now,
+      );
+      if (until == null) continue;
       granted.add(
         LeaseGrant(jobId: ref.jobId, leaseId: ref.leaseId, until: until),
       );
@@ -950,6 +917,33 @@ class RunnerHub
     if (answer || granted.isNotEmpty) {
       _send(session, HeartbeatAckFrame(leases: granted));
     }
+  }
+
+  /// Renews the lease [leaseId] of [jobId] from [at] (the time once the job is
+  /// locked if `null`) and returns when it holds until. If it is lost, tells
+  /// the runner to cancel the job and returns `null`.
+  Future<DateTime?> _renewOrCancel(
+    _Session session,
+    String jobId,
+    String leaseId, {
+    DateTime? at,
+  }) async {
+    final until = await _locked(jobId, () async {
+      final lease = _leases[jobId];
+      if (lease == null || lease.id != leaseId) return null;
+      return await _renew(lease, at ?? _clock.now());
+    });
+    if (until == null) {
+      _send(
+        session,
+        CancelFrame(
+          jobId: jobId,
+          leaseId: leaseId,
+          reason: 'The lease ran out.',
+        ),
+      );
+    }
+    return until;
   }
 
   /// Extends [lease] to 90 seconds from [now]. A lease that ran out already
@@ -1248,8 +1242,6 @@ class RunnerHub
     session.draining = frame.draining;
     if (wasDraining && !frame.draining) await _scheduler.pump();
   }
-
-  // ---------------------------------------------------------------- helpers
 
   /// Saves what [change] makes of the runner as it is stored now, so that a
   /// revoke that happened meanwhile is not written over.

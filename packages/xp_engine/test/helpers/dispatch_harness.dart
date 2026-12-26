@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:test/test.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 
@@ -7,6 +8,26 @@ import 'all_steps.dart';
 import 'job_harness.dart';
 import 'scripted_git.dart';
 import 'workflow_fixtures.dart';
+
+/// Matches a call that throws a [DispatchException] with [message].
+Matcher dispatchError(Object message) => throwsA(
+  isA<DispatchException>().having((e) => e.message, 'message', message),
+);
+
+/// A workflow with one job, matrix [matrix] and [steps] (YAML lines, indented
+/// by the caller to ten spaces).
+String oneJobWorkflow(String steps, {String matrix = '', String inputs = ''}) =>
+    '''
+schema: 1
+$inputs
+stages:
+  - name: only
+    jobs:
+      job:
+$matrix
+        steps:
+$steps
+''';
 
 /// A [ReleaseOpener] that remembers what a dispatch told it.
 class FakeReleaseOpener implements ReleaseOpener {

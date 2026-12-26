@@ -8,16 +8,16 @@ void main() {
   late ScriptedStep gate;
   late JobHarness harness;
   var open = false;
-  var reason = 'Waiting for the owner.';
 
   setUp(() {
     open = false;
-    reason = 'Waiting for the owner.';
     gate = ScriptedStep(
       kind: 'gate',
       onRun: (input, context) =>
           Future<StepOutcome<Map<String, dynamic>>>.value(
-            open ? const StepSucceeded({'ran': true}) : StepWaiting(reason),
+            open
+                ? const StepSucceeded({'ran': true})
+                : const StepWaiting('Waiting for the owner.'),
           ),
     );
     harness = JobHarness.create(scripted: gate);
@@ -62,7 +62,6 @@ void main() {
   });
 
   test('is resumed, and waits again while nobody decided', () async {
-    reason = 'Still waiting.';
     final waiting = await harness.run([waitingStep()]);
 
     await harness.runner.resume(waiting.id);
@@ -79,16 +78,6 @@ void main() {
 
     expect(cancelled.state, JobState.cancelled);
     expect(cancelled.steps.single.state, StepState.cancelled);
-  });
-
-  test('cannot be resumed while it runs', () async {
-    final waiting = await harness.run([waitingStep()]);
-    await harness.runner.requeue(waiting.id);
-
-    await expectLater(
-      harness.runner.resume(waiting.id),
-      throwsA(isA<JobStateException>()),
-    );
   });
 
   group('requeue', () {

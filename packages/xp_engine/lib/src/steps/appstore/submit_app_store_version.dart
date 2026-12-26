@@ -140,7 +140,6 @@ class SubmitAppStoreVersionStep
           ),
         );
       }
-      final versionId = version.id;
       final open = (await AppStoreSession.asking(
         'list the review submissions',
         () => client.reviewSubmissions(input.appleAppId),
@@ -149,7 +148,7 @@ class SubmitAppStoreVersionStep
           open.firstOrNull ??
           await AppStoreSession.asking<AscReviewSubmission>(
             'make a review submission',
-            () => client.createReviewSubmission(input.appleAppId, versionId),
+            () => client.createReviewSubmission(input.appleAppId, version.id),
           );
       final sent = await AppStoreSession.asking(
         'submit version ${input.versionString} for review',

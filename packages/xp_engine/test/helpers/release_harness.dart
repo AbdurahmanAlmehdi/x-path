@@ -35,18 +35,15 @@ class RecordingControl implements JobControl {
 }
 
 /// The upload steps of a flavor that goes to both stores.
-List<StepPlan> uploadPlans({
-  String version = '1.2.0+5',
-  String track = 'internal',
-}) => [
+List<StepPlan> uploadPlans() => const [
   StepPlan(
     kind: 'upload.appStore',
     sideEffect: true,
     input: {
-      'artifactName': 'prod-$version.ipa',
+      'artifactName': 'prod-1.2.0+5.ipa',
       'bundleId': 'ly.demo',
       'appleAppId': '1234567890',
-      'version': version,
+      'version': '1.2.0+5',
       'auth': {'type': 'apiKey', 'keySecret': 'credential.prod.asc_key'},
     },
   ),
@@ -54,11 +51,11 @@ List<StepPlan> uploadPlans({
     kind: 'upload.play',
     sideEffect: true,
     input: {
-      'artifactName': 'prod-$version.aab',
+      'artifactName': 'prod-1.2.0+5.aab',
       'packageName': 'ly.demo',
-      'version': version,
+      'version': '1.2.0+5',
       'serviceAccountSecret': 'credential.prod.play_sa',
-      'track': track,
+      'track': 'internal',
     },
   ),
 ];
@@ -87,10 +84,7 @@ class ReleaseHarness {
     required this.workflows,
   });
 
-  static Future<ReleaseHarness> create({
-    bool withPlay = true,
-    ReleaseRepository? repository,
-  }) async {
+  static Future<ReleaseHarness> create({ReleaseRepository? repository}) async {
     final clock = ManualClock(DateTime.utc(2026, 10, 14, 9));
     final releases = repository ?? InMemoryReleaseRepository();
     final jobs = InMemoryJobRepository();
@@ -117,10 +111,7 @@ class ReleaseHarness {
       runRecords: runs,
       runs: RunService(runs: runs, jobs: jobs, control: control),
       workflows: workflows,
-      poller: ReleaseStatusPoller(
-        sources: [apple, if (withPlay) play],
-        clock: clock,
-      ),
+      poller: ReleaseStatusPoller(sources: [apple, play], clock: clock),
       events: events,
       clock: clock,
       dispatch: (project, workflow, request, {origin}) async {
@@ -146,18 +137,7 @@ class ReleaseHarness {
           runId: runId,
           build: kind == ReleaseRunKind.build ? 6 : null,
         );
-        await runs.create(
-          RunRecord(
-            id: runId,
-            projectId: project,
-            workflowId: workflow,
-            workflowVersionId: 'wfv_x',
-            sha: 'a' * 40,
-            locksProject: false,
-            createdAt: clock.now(),
-          ),
-        );
-        return RunRecord(
+        final run = RunRecord(
           id: runId,
           projectId: project,
           workflowId: workflow,
@@ -165,7 +145,9 @@ class ReleaseHarness {
           sha: 'a' * 40,
           locksProject: false,
           createdAt: clock.now(),
-        ).toRun(const []);
+        );
+        await runs.create(run);
+        return run.toRun(const []);
       },
       random: Random(3),
     );
@@ -207,7 +189,6 @@ class ReleaseHarness {
     String version = '1.2.0',
     int build = 5,
     String runId = 'run_1',
-    String flavor = 'prod',
   }) async {
     await runs.create(
       RunRecord(
@@ -234,10 +215,22 @@ class ReleaseHarness {
         build: build,
         baseBranch: 'main',
         storeCountry: 'us',
-        flavors: [FlavorSteps(flavor: flavor, steps: steps ?? uploadPlans())],
+        flavors: [FlavorSteps(flavor: 'prod', steps: steps ?? uploadPlans())],
       ),
     );
-    return ids[flavor]!;
+    return ids['prod']!;
+  }
+
+  /// Opens a release and has the owner mark it live in both stores. Returns its
+  /// id.
+  Future<String> live() async {
+    final id = await open();
+    await finishBuild(id);
+    await service.sync(id);
+    for (final store in ReleaseStore.values) {
+      await service.setStoreStatus(id, store, StoreState.live, by: owner());
+    }
+    return id;
   }
 
   /// Adds a job of [releaseId] to the run [runId] with steps in the given
@@ -296,26 +289,20 @@ class ReleaseHarness {
 
   /// Marks both uploads of a build done, as the jobs of the prepare, build and
   /// finalize stages would leave them.
-  Future<void> finishBuild(String releaseId, {String runId = 'run_1'}) async {
-    await addJob(
-      releaseId,
-      [
-        (
-          'git.releaseBranch',
-          StepState.succeeded,
-          {'name': 'release/1.2.0', 'outcome': 'created'},
-        ),
-      ],
-      runId: runId,
-      state: JobState.succeeded,
-    );
+  Future<void> finishBuild(String releaseId) async {
+    await addJob(releaseId, [
+      (
+        'git.releaseBranch',
+        StepState.succeeded,
+        {'name': 'release/1.2.0', 'outcome': 'created'},
+      ),
+    ], state: JobState.succeeded);
     await addJob(
       releaseId,
       [
         ('build.ios', StepState.succeeded, null),
         ('upload.appStore', StepState.succeeded, {}),
       ],
-      runId: runId,
       state: JobState.succeeded,
       stage: 1,
     );
@@ -325,7 +312,6 @@ class ReleaseHarness {
         ('build.android', StepState.succeeded, null),
         ('upload.play', StepState.succeeded, {}),
       ],
-      runId: runId,
       state: JobState.succeeded,
       stage: 1,
     );
@@ -349,7 +335,6 @@ class ReleaseHarness {
           },
         ),
       ],
-      runId: runId,
       state: JobState.succeeded,
       stage: 2,
     );
@@ -359,15 +344,7 @@ class ReleaseHarness {
   Future<ReleaseRecord> record(String id) async => (await releases.get(id))!;
 
   /// The events logged so far.
-  Future<List<EngineEvent>> logged() async {
-    final seen = <EngineEvent>[];
-    final subscription = events
-        .subscribe(after: 0)
-        .listen((entry) => seen.add(entry.event));
-    await Future<void>.delayed(Duration.zero);
-    await subscription.cancel();
-    return seen;
-  }
+  Future<List<EngineEvent>> logged() => loggedEvents(events);
 
   /// The release events logged so far.
   Future<List<EngineEvent>> releaseEvents() async => [

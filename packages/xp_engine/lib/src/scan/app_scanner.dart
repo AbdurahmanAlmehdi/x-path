@@ -30,8 +30,6 @@ class _Version {
 
 final _versionPattern = RegExp(r'^(\d+\.\d+\.\d+[^+\s]*)(?:\+(\d+))?$');
 
-YamlMap? _map(Object? value) => value is YamlMap ? value : null;
-
 /// Scans one Flutter app, the directory [dir] of the repository (`''` for the
 /// root). Returns `null` if the directory is not a Flutter app.
 Future<AppProfile?> scanApp(
@@ -46,10 +44,10 @@ Future<AppProfile?> scanApp(
   final hasAndroid = await context.source.exists(
     joinScanPath(dir, 'android/app'),
   );
-  final flutterDependency = _map(
-    _map(pubspec?['dependencies'])?['flutter'],
+  final flutterDependency = yamlMap(
+    yamlMap(pubspec?['dependencies'])?['flutter'],
   )?['sdk'];
-  final isPlugin = _map(pubspec?['flutter'])?['plugin'] != null;
+  final isPlugin = yamlMap(pubspec?['flutter'])?['plugin'] != null;
   if (name is! String ||
       flutterDependency != 'flutter' ||
       isPlugin ||
@@ -246,8 +244,6 @@ class _AppScan {
       shorebird: shorebird,
     );
   }
-
-  // ------------------------------------------------------- iOS on Linux
 
   /// The Flutter version Linux iOS builds need at least (omarchy-apple-dev
   /// builds with `flutter assemble` of 3.47).
@@ -617,8 +613,6 @@ class _AppScan {
     }
   }
 
-  // ------------------------------------------------------- build systems
-
   Future<GradleInfo> _readGradle() async {
     final directory = _at('android/app');
     final files = [
@@ -638,19 +632,18 @@ class _AppScan {
       final text = await _source.read(joinScanPath(directory, file));
       if (text != null) info = info.merge(parseGradle(text));
     }
-    final gradle = info;
-    if (gradle.dimensions.length > 1) {
+    if (info.dimensions.length > 1) {
       _add(
         FindingSeverity.warning,
         'gradle_multiple_dimensions',
         'Gradle has several flavor dimensions '
-            '(${(gradle.dimensions.toList()..sort()).join(', ')}); XPath '
+            '(${(info.dimensions.toList()..sort()).join(', ')}); XPath '
             'reads flavors one dimension deep.',
         'Edit the flavors of the profile by hand.',
         path: directory,
       );
     }
-    if (gradle.mentionsProductFlavors && gradle.flavors.isEmpty) {
+    if (info.mentionsProductFlavors && info.flavors.isEmpty) {
       _add(
         FindingSeverity.warning,
         'gradle_flavors_unreadable',
@@ -661,7 +654,7 @@ class _AppScan {
         path: directory,
       );
     }
-    return gradle;
+    return info;
   }
 
   Future<Map<String, _Declared>> _readFlavorizr() async {
@@ -676,15 +669,15 @@ class _AppScan {
         path: path,
       ),
     );
-    final flavors = _map(yaml?['flavors']);
+    final flavors = yamlMap(yaml?['flavors']);
     return {
       if (flavors != null)
         for (final entry in flavors.entries)
           '${entry.key}': _Declared(
             android: _string(
-              _map(_map(entry.value)?['android'])?['applicationId'],
+              yamlMap(yamlMap(entry.value)?['android'])?['applicationId'],
             ),
-            ios: _string(_map(_map(entry.value)?['ios'])?['bundleId']),
+            ios: _string(yamlMap(yamlMap(entry.value)?['ios'])?['bundleId']),
           ),
     };
   }
@@ -765,8 +758,6 @@ class _AppScan {
     }
     return fromBuildSystems.toList();
   }
-
-  // -------------------------------------------------------------- flavor
 
   Future<FlavorProfile> _flavor(
     String flavor, {
@@ -1005,8 +996,6 @@ class _AppScan {
     return path;
   }
 
-  // ---------------------------------------------------------- the rest
-
   void _checkVersions(_Version? version, Object? versionText) {
     if (version == null) return;
     for (final plist in _plists.values.where((plist) => plist.literal)) {
@@ -1051,7 +1040,7 @@ class _AppScan {
       },
     );
     final appId = _string(yaml?['app_id']);
-    final flavors = _map(yaml?['flavors']);
+    final flavors = yamlMap(yaml?['flavors']);
     if (appId == null && (flavors == null || flavors.isEmpty)) {
       if (!reported) {
         _add(

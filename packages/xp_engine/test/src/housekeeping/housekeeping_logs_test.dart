@@ -233,15 +233,7 @@ void main() {
         const RetentionSettings(keepPerFlavor: 2),
         by: h.owner,
       );
-      final failing = HousekeepingService(
-        planner: h.planner,
-        settings: h.settings,
-        artifacts: h.artifacts,
-        store: _NeverDeletes(h.store),
-        jobs: h.jobs,
-        files: h.files,
-        clock: h.clock,
-      );
+      final failing = h.serviceOver(FailingStore(h.store, 'built/app.aab'));
 
       final result = await failing.free(
         const FreeSpaceRequest(dryRun: false),
@@ -308,25 +300,6 @@ void main() {
       expect(result.failures.single, contains('record of job doomed'));
     });
   });
-}
-
-class _NeverDeletes implements ArtifactStore {
-  new(this._inner);
-
-  final InMemoryArtifactStore _inner;
-
-  @override
-  Future<void> delete(String path) async => throw StateError('no');
-
-  @override
-  Future<bool> exists(String path) => _inner.exists(path);
-
-  @override
-  Stream<List<int>> read(String path) => _inner.read(path);
-
-  @override
-  Future<void> write(String path, Stream<List<int>> content) =>
-      _inner.write(path, content);
 }
 
 class _UndeletableJobs extends InMemoryJobRepository {

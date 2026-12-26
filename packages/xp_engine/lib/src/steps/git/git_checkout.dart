@@ -93,7 +93,7 @@ class GitCheckoutStep extends Step<GitCheckoutInput, GitCheckoutResult> {
     if (source == null) {
       sha = target.sha;
     } else {
-      final commit = await _versionCommitOf(source);
+      final commit = await versionCommitOf(_jobs, source);
       if (commit == null) {
         return StepFailed(
           'Job $source made no version commit, so this job has nothing to '
@@ -116,9 +116,6 @@ class GitCheckoutStep extends Step<GitCheckoutInput, GitCheckoutResult> {
     }
     return StepSucceeded(GitCheckoutResult(path: worktree.path, sha: sha));
   }
-
-  Future<String?> _versionCommitOf(String jobId) =>
-      versionCommitOf(_jobs, jobId);
 }
 
 /// The commit the `version.bump` step of the job [jobId] made or found, or

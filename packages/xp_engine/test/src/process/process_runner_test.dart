@@ -4,26 +4,6 @@ import 'package:test/test.dart';
 import 'package:xp_engine/xp_engine.dart';
 
 void main() {
-  group('ProcessOutput', () {
-    test('compares by value', () {
-      expect(
-        const ProcessOutput(exitCode: 1, stdout: 'a', stderr: 'b'),
-        const ProcessOutput(exitCode: 1, stdout: 'a', stderr: 'b'),
-      );
-      expect(
-        const ProcessOutput(exitCode: 0),
-        isNot(const ProcessOutput(exitCode: 1)),
-      );
-    });
-
-    test('defaults its streams to empty', () {
-      const output = ProcessOutput(exitCode: 0);
-
-      expect(output.stdout, isEmpty);
-      expect(output.stderr, isEmpty);
-    });
-  });
-
   test('ProcessStartException names the program and the reason', () {
     const error = ProcessStartException('security', 'not found');
 

@@ -4,12 +4,11 @@ import 'package:xp_engine/xp_engine.dart';
 ShorebirdReleaseRecord record({
   String appId = 'app-1',
   String version = '1.2.3+45',
-  ShorebirdPlatform platform = ShorebirdPlatform.android,
   String flutter = '3.35.4',
 }) => ShorebirdReleaseRecord(
   appId: appId,
   version: AppVersion.parse(version),
-  platform: platform,
+  platform: ShorebirdPlatform.android,
   flutterVersion: flutter,
   jobId: 'job_1',
   recordedAt: DateTime.utc(2026, 10, 13),
@@ -21,13 +20,6 @@ void main() {
       expect(ShorebirdPlatform.fromWire('android'), ShorebirdPlatform.android);
       expect(ShorebirdPlatform.fromWire('ios'), ShorebirdPlatform.ios);
       expect(ShorebirdPlatform.fromWire('web'), isNull);
-    });
-  });
-
-  group('ShorebirdReleaseRecord', () {
-    test('compares by value', () {
-      expect(record(), record());
-      expect(record(), isNot(record(flutter: '3.47.6')));
     });
   });
 

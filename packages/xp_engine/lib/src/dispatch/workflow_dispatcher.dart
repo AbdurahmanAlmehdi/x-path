@@ -154,17 +154,13 @@ class WorkflowDispatcher {
     );
     final runId = context.runId;
     final sha = context.sha;
-    final ref = context.ref;
     final name = context.version?.name;
-    final build = context.build;
-    final flavors = context.flavors;
-    final platforms = context.platforms;
     final jobs = await _planJobs(definition, context);
     if (jobs.isEmpty) {
       throw DispatchException(
         'Nothing to run: no job is left for the flavors '
-        '(${flavors.map((flavor) => flavor.name).join(', ')}) and the '
-        'platforms (${platforms.join(', ')}) of this dispatch.',
+        '(${context.flavors.map((flavor) => flavor.name).join(', ')}) and the '
+        'platforms (${context.platforms.join(', ')}) of this dispatch.',
       );
     }
     for (final job in jobs) {
@@ -184,10 +180,10 @@ class WorkflowDispatcher {
       workflowId: workflowId,
       workflowVersionId: stored.version.id,
       sha: sha,
-      ref: ref,
+      ref: context.ref,
       locksProject: definition.locksProject,
       version: name == null ? null : '$name',
-      build: build,
+      build: context.build,
       request: request.toJson(),
       createdAt: _clock.now(),
       origin: origin,
@@ -448,8 +444,6 @@ class WorkflowDispatcher {
     }
   }
 
-  // -------------------------------------------------------------- releases
-
   /// Refuses a workflow with a step that needs GitHub on a [project] that is
   /// not on GitHub (Q3 of the runner plan, ADR 0015): `github.*` steps call
   /// the GitHub API, and `git.push` pushes with the GitHub token only.
@@ -589,8 +583,6 @@ class WorkflowDispatcher {
     );
     return {for (final job in jobs) job.id: ?ids[job.cell['flavor']]};
   }
-
-  // ----------------------------------------------------------- the request
 
   AppProfile _app(ProjectRecord project, String? path) {
     final apps = project.profile.apps;
@@ -741,8 +733,6 @@ class WorkflowDispatcher {
     }
   }
 
-  // --------------------------------------------------------------- version
-
   /// The version the pubspec of [app] has at [sha], read in a worktree that
   /// lives as long as the read.
   Future<AppVersion> _currentVersion(
@@ -809,8 +799,6 @@ class WorkflowDispatcher {
     }
     return last + 1;
   }
-
-  // -------------------------------------------------------------- planning
 
   /// The jobs of [definition] in [run]: every cell of every matrix whose
   /// `if` holds. With [skipped] (a dry run) the cells left out are added to

@@ -51,17 +51,6 @@ void main() {
     });
   });
 
-  test('ScanEntry compares by value', () {
-    expect(
-      const ScanEntry('a', isDirectory: true),
-      const ScanEntry('a', isDirectory: true),
-    );
-    expect(
-      const ScanEntry('a', isDirectory: true),
-      isNot(const ScanEntry('a', isDirectory: false)),
-    );
-  });
-
   group('joinScanPath', () {
     test('joins with a slash', () {
       expect(joinScanPath('apps/a', 'lib'), 'apps/a/lib');

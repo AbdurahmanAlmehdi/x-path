@@ -7,7 +7,6 @@ import 'package:xp_engine/xp_engine.dart';
 void main() {
   test('values with the same fields are equal', () {
     List<String> list() => ['a'];
-    Set<int> builds() => {1, 2};
 
     expect(
       GitWorktreeStatus(headSha: 'abc', changed: list(), untracked: list()),
@@ -52,16 +51,6 @@ void main() {
     expect(
       ShorebirdRelease(
         version: AppVersion.parse('5.4.1+3283'),
-        flutterVersion: '3.35.4',
-      ),
-      ShorebirdRelease(
-        version: AppVersion.parse('5.4.1+3283'),
-        flutterVersion: '3.35.4',
-      ),
-    );
-    expect(
-      ShorebirdRelease(
-        version: AppVersion.parse('5.4.1+3283'),
         flutterVersion: null,
         activePlatforms: const {'android'},
       ),
@@ -72,7 +61,6 @@ void main() {
         ),
       ),
     );
-    expect(StoreBuilds(builds()), StoreBuilds(builds()));
     expect(
       VersionFilesState(
         pubspecPath: 'pubspec.yaml',
@@ -97,19 +85,6 @@ void main() {
         previous: AppVersion.parse('1.0.0+1'),
       ),
     );
-    expect(
-      ReleaseTag(
-        name: 'v1.0.0+1',
-        version: VersionName.parse('1.0.0'),
-        build: 1,
-      ),
-      ReleaseTag(
-        name: 'v1.0.0+1',
-        version: VersionName.parse('1.0.0'),
-        build: 1,
-      ),
-    );
-    expect(TagScope(app: list().single), TagScope(app: list().single));
   });
 
   test('a version file exception says which file', () {

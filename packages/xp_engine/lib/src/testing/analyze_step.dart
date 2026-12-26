@@ -5,6 +5,7 @@ import 'package:xp_engine/src/steps/step_context.dart';
 import 'package:xp_engine/src/testing/analyze_input.dart';
 import 'package:xp_engine/src/testing/analyze_output.dart';
 import 'package:xp_engine/src/testing/analyze_result.dart';
+import 'package:xp_engine/src/testing/test_step.dart';
 import 'package:xp_engine/src/toolchain/flutter_resolver.dart';
 
 /// How many issues the failure message of the step names.
@@ -29,14 +30,6 @@ class AnalyzeStep extends Step<AnalyzeInput, AnalyzeResult> {
 
   /// Resolves Flutter and records the tool versions.
   final BuildToolchain toolchain;
-
-  /// The variables of the engine's environment that Flutter reads on top of
-  /// the allowed ones.
-  static const environmentNames = [
-    'PUB_CACHE',
-    'PUB_HOSTED_URL',
-    'FLUTTER_STORAGE_BASE_URL',
-  ];
 
   @override
   String get kind => 'analyze';
@@ -69,9 +62,9 @@ class AnalyzeStep extends Step<AnalyzeInput, AnalyzeResult> {
     ProcessCommand flutterCommand(List<String> arguments) => ProcessCommand(
       flutter.flutterExecutable,
       arguments: arguments,
-      workingDirectory: input.appDirectory,
+      workingDirectory: input.worktree.appDirectory,
       environment: const {'CI': 'true'},
-      passThroughEnvironment: environmentNames,
+      passThroughEnvironment: TestStep.environmentNames,
     );
 
     final pub = await context.run(flutterCommand(const ['pub', 'get']));

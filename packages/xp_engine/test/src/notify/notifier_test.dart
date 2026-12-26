@@ -5,6 +5,7 @@ import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 
 import '../../helpers/notify_harness.dart';
+import '../../helpers/workflow_fixtures.dart';
 
 void main() {
   late NotifyHarness h;
@@ -68,7 +69,7 @@ void main() {
     test('a credential of another kind is not a webhook', () async {
       await h.credentials.put(
         AssignedCredential(
-          flavor: demoFlavorOf('prod'),
+          flavor: demoFlavor('prod'),
           credential: const CredentialRecord(
             id: 'crd_gh',
             name: 'Shorebird',
@@ -291,10 +292,8 @@ void main() {
     );
 
     test('a failure in reading the repositories is reported', () async {
-      await h.jobs.create(jobRecord(id: 'job_x', runId: 'run_1'), const []);
       await notifier.stop();
-      final broken = Notifier(
-        events: h.events,
+      final broken = h.notifier(
         factory: NoticeFactory(
           projects: h.projects,
           releases: h.releases,
@@ -302,11 +301,6 @@ void main() {
           runs: h.runs,
           masker: const NoMasking(),
         ),
-        credentials: h.credentials,
-        secrets: h.secrets,
-        slack: SlackSender(webhook: h.webhook),
-        clock: h.clock,
-        onError: (error, _) => h.errors.add(error),
       )..start();
 
       h.events
@@ -323,14 +317,7 @@ void main() {
       final order = <String>[];
       final slow = _SlowWebhook(order);
       await notifier.stop();
-      final ordered = Notifier(
-        events: h.events,
-        factory: h.factory,
-        credentials: h.credentials,
-        secrets: h.secrets,
-        slack: SlackSender(webhook: slow),
-        clock: h.clock,
-      )..start();
+      final ordered = h.notifier(slack: SlackSender(webhook: slow))..start();
       await h.jobs.create(jobRecord(id: 'job_2', runId: 'run_1'), const []);
 
       h.events
@@ -378,11 +365,7 @@ void main() {
       final waiting = Completer<void>();
       final release = Completer<void>();
       await notifier.stop();
-      final stopping = Notifier(
-        events: h.events,
-        factory: h.factory,
-        credentials: h.credentials,
-        secrets: h.secrets,
+      final stopping = h.notifier(
         slack: SlackSender(
           webhook: h.webhook,
           sleep: (wait) async {
@@ -390,8 +373,6 @@ void main() {
             await release.future;
           },
         ),
-        clock: h.clock,
-        onError: (error, _) => h.errors.add(error),
       )..start();
 
       h.events.append(failed);
@@ -416,13 +397,6 @@ void main() {
     });
   });
 }
-
-CredentialFlavor demoFlavorOf(String name) => CredentialFlavor(
-  id: 'flv_$name',
-  projectId: 'prj_1',
-  appPath: '.',
-  name: name,
-);
 
 class _ThrowingJobs extends InMemoryJobRepository {
   @override

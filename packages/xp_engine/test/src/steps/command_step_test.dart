@@ -1,41 +1,7 @@
-import 'dart:async';
-
 import 'package:test/test.dart';
 import 'package:xp_engine/xp_engine.dart';
 
-/// A context whose commands end the way the test says.
-class _Context implements StepContext {
-  new(this.exit);
-
-  ProcessExit exit;
-  final commands = <ProcessCommand>[];
-
-  @override
-  String get jobId => 'job_1';
-
-  @override
-  int get ordinal => 0;
-
-  @override
-  bool get isStopping => false;
-
-  @override
-  Future<String> readDartDefines(String secretKey) =>
-      throw StateError('This step reads no define file.');
-
-  @override
-  Future<String> writeSecretFile(String name, String contents) =>
-      throw StateError('This step writes no secret file.');
-
-  @override
-  Future<ProcessExit> run(
-    ProcessCommand command, {
-    void Function(OutputLine line)? onLine,
-  }) async {
-    commands.add(command);
-    return exit;
-  }
-}
+import '../../helpers/streaming_context.dart';
 
 void main() {
   const step = CommandStep();
@@ -125,7 +91,7 @@ void main() {
     });
 
     test('has no idempotency check', () async {
-      final context = _Context(const ProcessExit(exitCode: 0));
+      final context = StreamingContext.single(const []);
 
       expect(
         await step.alreadyDone(
@@ -137,33 +103,35 @@ void main() {
     });
 
     test('succeeds when the command exits with 0', () async {
-      final context = _Context(const ProcessExit(exitCode: 0));
+      final context = StreamingContext.single(const []);
 
       final outcome = await step.run(
         const CommandInput(ProcessCommand('ls', arguments: ['-l'])),
         context,
       );
 
-      expect(outcome, isA<StepSucceeded<CommandResult>>());
       expect((outcome as StepSucceeded<CommandResult>).result.exitCode, 0);
       expect(context.commands.single.arguments, ['-l']);
     });
 
     test('fails with the exit code when the command fails', () async {
-      final context = _Context(const ProcessExit(exitCode: 2));
+      final context = StreamingContext.single(
+        const [],
+        exit: const ProcessExit(exitCode: 2),
+      );
 
       final outcome = await step.run(
         const CommandInput(ProcessCommand('make')),
         context,
       );
 
-      expect(outcome, isA<StepFailed>());
       expect((outcome as StepFailed).message, 'make exited with code 2.');
     });
 
     test('fails when the command was cancelled', () async {
-      final context = _Context(
-        const ProcessExit(exitCode: -15, cancelled: true),
+      final context = StreamingContext.single(
+        const [],
+        exit: const ProcessExit(exitCode: -15, cancelled: true),
       );
 
       final outcome = await step.run(

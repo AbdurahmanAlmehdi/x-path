@@ -4,29 +4,12 @@ import 'package:test/test.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 
+import '../../helpers/fakes.dart';
 import '../../helpers/release_harness.dart';
-
-/// A timer that does not tick by itself.
-class _ManualTimer implements Timer {
-  new(this.callback);
-
-  final void Function(Timer timer) callback;
-
-  @override
-  bool isActive = true;
-
-  @override
-  int get tick => 0;
-
-  @override
-  void cancel() => isActive = false;
-
-  void fire() => callback(this);
-}
 
 void main() {
   late ReleaseHarness h;
-  late List<_ManualTimer> timers;
+  late List<ManualTimer> timers;
   late List<Duration> periods;
   late List<Object> errors;
 
@@ -36,7 +19,7 @@ void main() {
     onError: (error, _) => errors.add(error),
     timers: (period, callback) {
       periods.add(period);
-      final timer = _ManualTimer(callback);
+      final timer = ManualTimer(callback);
       timers.add(timer);
       return timer;
     },
@@ -135,16 +118,7 @@ void main() {
   });
 
   test('reports a failing poll and goes on', () async {
-    final failing = ReleaseWatcher(
-      events: h.events,
-      service: _Failing(h),
-      onError: (error, _) => errors.add(error),
-      timers: (period, callback) {
-        final timer = _ManualTimer(callback);
-        timers.add(timer);
-        return timer;
-      },
-    );
+    final failing = watcher(service: _Failing(h));
 
     await failing.start();
     timers.single.fire();
@@ -155,12 +129,7 @@ void main() {
   });
 
   test('reports a failing sync and goes on', () async {
-    final failing = ReleaseWatcher(
-      events: h.events,
-      service: _Failing(h),
-      onError: (error, _) => errors.add(error),
-      timers: (period, callback) => _ManualTimer(callback),
-    );
+    final failing = watcher(service: _Failing(h));
     await failing.start();
     errors.clear();
 
@@ -179,12 +148,7 @@ void main() {
 
   test('does not poll twice at once', () async {
     final slow = _Slow(h);
-    final started = ReleaseWatcher(
-      events: h.events,
-      service: slow,
-      onError: (error, _) => errors.add(error),
-      timers: (period, callback) => _ManualTimer(callback),
-    );
+    final started = watcher(service: slow);
 
     final first = started.pollNow();
     await started.pollNow();
@@ -216,19 +180,8 @@ class _Failing extends ReleaseService {
   Future<void> syncJob(String jobId) async => throw StateError('sync');
 }
 
-class _Slow extends ReleaseService {
-  new(ReleaseHarness h)
-    : super(
-        releases: h.releases,
-        jobs: h.jobs,
-        runRecords: h.runs,
-        runs: RunService(runs: h.runs, jobs: h.jobs, control: h.control),
-        workflows: h.workflows,
-        poller: ReleaseStatusPoller(sources: const [], clock: h.clock),
-        events: h.events,
-        clock: h.clock,
-        dispatch: (_, _, _, {origin}) => throw UnimplementedError(),
-      );
+class _Slow extends _Failing {
+  new(super.h);
 
   final Completer<void> release = Completer<void>();
   int polls = 0;

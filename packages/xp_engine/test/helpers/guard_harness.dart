@@ -19,7 +19,7 @@ GitTagInfo tag(String name, [String? commit]) =>
 
 /// The files of the Orbit customer app at version [version], with the plists
 /// that carry literal versions.
-Map<String, String> customerApp(String version, {String plistVersion = ''}) {
+Map<String, String> customerApp(String version) {
   final parsed = AppVersion.parse(version);
   final name = '${parsed.name}';
   final build = '${parsed.build}';
@@ -46,7 +46,6 @@ guardRequest({
   TagScope scope = const TagScope(),
   String? releaseVersion,
   String? iosBundleId = 'com.orbit.app',
-  String? androidAppId = 'com.orbit.app',
   String? shorebirdAppId,
   List<GuardCheckName> checks = const [],
   String? flavorId,
@@ -68,7 +67,7 @@ guardRequest({
       ),
       releaseVersion: releaseVersion,
       iosBundleId: iosBundleId,
-      androidAppId: androidAppId,
+      androidAppId: 'com.orbit.app',
       shorebirdAppId: shorebirdAppId,
       flavorId: flavorId,
       credentialKinds: credentialKinds,

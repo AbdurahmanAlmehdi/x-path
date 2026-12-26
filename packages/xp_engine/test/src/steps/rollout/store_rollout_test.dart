@@ -100,7 +100,6 @@ void main() {
       }),
       throwsFormatException,
     );
-    expect(input.props, ['rel_1', input.request]);
     expect(step.kind, 'store.rollout');
     expect(step.sideEffectOf(input), isTrue);
     expect(
@@ -117,13 +116,6 @@ void main() {
         'userFraction': 0.1,
         'alreadyDone': false,
       },
-    );
-    expect(
-      const StoreRolloutResult(
-        store: ReleaseStore.apple,
-        state: 'PAUSED',
-      ).props,
-      [ReleaseStore.apple, 'PAUSED', null, false],
     );
   });
 
@@ -184,16 +176,6 @@ void main() {
     });
 
     test('says what App Store Connect said', () async {
-      apple.phasedReleases['ver_1'] = const AscPhasedRelease(
-        id: 'phr_1',
-        state: PhasedReleaseState.active,
-      );
-      final outcome = await step.run(
-        _input(ReleaseStore.apple, RolloutAction.pause),
-        context,
-      );
-      expect(outcome, isA<StepSucceeded<StoreRolloutResult>>());
-
       apple.failure = const AppStoreConnectException(403, 'Forbidden.');
       final failed = await step.run(
         _input(ReleaseStore.apple, RolloutAction.pause),

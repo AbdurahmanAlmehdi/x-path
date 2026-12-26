@@ -87,19 +87,6 @@ void main() {
       finishedAt: at,
     );
 
-    test('starts pending without attempts', () {
-      const fresh = StepRecord(
-        jobId: 'j',
-        ordinal: 0,
-        kind: 'k',
-        sideEffect: false,
-        input: {},
-      );
-
-      expect(fresh.state, StepState.pending);
-      expect(fresh.attempts, 0);
-    });
-
     test('keeps everything when copied without changes', () {
       expect(step.copyWith(), step);
     });

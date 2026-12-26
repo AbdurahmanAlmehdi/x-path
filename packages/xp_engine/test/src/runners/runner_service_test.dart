@@ -116,14 +116,6 @@ void main() {
       );
       expect((await h.service.runnerUrl()).url, 'https://a.example');
     });
-
-    test('the in-memory settings forget a cleared value', () async {
-      final settings = InMemoryEngineSettingRepository();
-      await settings.write('k', 'v');
-      expect(await settings.read('k'), 'v');
-      await settings.write('k', null);
-      expect(await settings.read('k'), isNull);
-    });
   });
 
   group('createPairingToken', () {

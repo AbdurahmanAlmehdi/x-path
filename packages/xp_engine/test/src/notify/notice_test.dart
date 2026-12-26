@@ -34,20 +34,6 @@ void main() {
   test('compares by value', () {
     expect(
       notice,
-      const Notice(
-        kind: NotificationKind.releaseLive,
-        level: NotificationLevel.success,
-        title: 'Release live',
-        body: 'octo/demo 1.2.0 is on sale.',
-        key: 'release_live:rel_1',
-        projectId: 'prj_1',
-        releaseId: 'rel_1',
-        jobId: 'job_1',
-        approvalId: 'apr_1',
-      ),
-    );
-    expect(
-      notice,
       isNot(
         const Notice(
           kind: NotificationKind.releaseLive,

@@ -27,15 +27,11 @@ class ReleaseNotesService {
     required this._projects,
     required this._models,
     required this._git,
-    this.builder = const ReleaseNotesBuilder(),
     this.firstReleaseLimit = 100,
   });
 
   /// How many commits a release with no release before it lists.
   final int firstReleaseLimit;
-
-  /// Writes the notes.
-  final ReleaseNotesBuilder builder;
 
   final ReleaseRepository _releases;
   final ProjectRepository _projects;
@@ -80,7 +76,7 @@ class ReleaseNotesService {
       limit: from == null ? firstReleaseLimit : 500,
     );
     final flavor = release.flavor.isEmpty ? '' : ' ${release.flavor}';
-    return builder.build(
+    return const ReleaseNotesBuilder().build(
       releaseId: release.id,
       title: '${project.fullName}$flavor ${release.version} (${release.build})',
       version: release.version,

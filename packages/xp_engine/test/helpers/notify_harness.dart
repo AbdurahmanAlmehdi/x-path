@@ -4,6 +4,7 @@ import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 
 import 'credential_harness.dart';
+import 'job_harness.dart';
 import 'workflow_fixtures.dart';
 
 /// A secret store whose status the test switches.
@@ -22,7 +23,6 @@ ReleaseRecord releaseRecord({
   String id = 'rel_1',
   String projectId = 'prj_1',
   String flavor = 'prod',
-  String version = '1.2.0',
   int build = 5,
   ReleaseState state = ReleaseState.live,
   Map<ReleaseStore, StoreEntry> stores = const {},
@@ -30,13 +30,12 @@ ReleaseRecord releaseRecord({
   String? tag,
   String? headSha,
   String? mergeRunId,
-  String? message,
 }) => ReleaseRecord(
   id: id,
   projectId: projectId,
   appPath: '.',
   flavor: flavor,
-  version: version,
+  version: '1.2.0',
   build: build,
   state: state,
   stores: stores,
@@ -47,7 +46,6 @@ ReleaseRecord releaseRecord({
   tag: tag,
   headSha: headSha,
   mergeRunId: mergeRunId,
-  message: message,
 );
 
 /// A job of the demo project for tests.
@@ -133,7 +131,7 @@ class NotifyHarness {
   final errors = <Object>[];
 
   /// The masker the factory uses.
-  final masker = _ListMasker();
+  final masker = ReplacingMasker();
 
   late final factory = NoticeFactory(
     projects: projects,
@@ -143,43 +141,43 @@ class NotifyHarness {
     masker: masker,
   );
 
-  /// Saves a Slack credential for [flavor] whose webhook is [url].
+  /// Saves a Slack credential for the prod flavor.
   Future<AssignedCredential> addSlack({
-    String flavor = 'prod',
-    String url = 'https://hooks.slack.com/services/T0/B0/XYZ',
     CredentialStatus status = CredentialStatus.verified,
   }) async {
     final record = AssignedCredential(
-      flavor: demoFlavor(flavor),
+      flavor: demoFlavor('prod'),
       credential: CredentialRecord(
-        id: 'crd_${flavor}_slack',
-        name: 'Slack $flavor',
+        id: 'crd_prod_slack',
+        name: 'Slack prod',
         kind: CredentialKind.slack,
-        secretKey: 'credential.$flavor.slack',
+        secretKey: 'credential.prod.slack',
         check: CredentialCheck(status: status),
       ),
       check: CredentialCheck(status: status),
     );
     await credentials.put(record);
-    await secrets.write(record.secretKey, url);
+    await secrets.write(
+      record.secretKey,
+      'https://hooks.slack.com/services/T0/B0/XYZ',
+    );
     return record;
   }
 
   /// A notifier over the harness.
   Notifier notifier({
-    Duration dedupeWindow = const Duration(minutes: 15),
     int slackPerMinute = 20,
+    NoticeFactory? factory,
+    SlackSender? slack,
   }) => Notifier(
     events: events,
-    factory: factory,
+    factory: factory ?? this.factory,
     credentials: credentials,
     secrets: secrets,
-    slack: SlackSender(
-      webhook: webhook,
-      sleep: (wait) async => sleeps.add(wait),
-    ),
+    slack:
+        slack ??
+        SlackSender(webhook: webhook, sleep: (wait) async => sleeps.add(wait)),
     clock: clock,
-    dedupeWindow: dedupeWindow,
     slackPerMinute: slackPerMinute,
     onError: (error, _) => errors.add(error),
   );
@@ -201,33 +199,4 @@ class NotifyHarness {
       await Future<void>.delayed(Duration.zero);
     }
   }
-}
-
-/// A masker that hides the secrets it was given.
-class _ListMasker implements OutputMasker {
-  final _secrets = <String>[];
-
-  @override
-  void add(String secret) => _secrets.add(secret);
-
-  @override
-  StreamMasker newStream() => _ListStream(_secrets);
-}
-
-class _ListStream implements StreamMasker {
-  new(this._secrets);
-
-  final List<String> _secrets;
-
-  @override
-  String add(String piece) {
-    var masked = piece;
-    for (final secret in _secrets) {
-      masked = masked.replaceAll(secret, '***');
-    }
-    return masked;
-  }
-
-  @override
-  String flush() => '';
 }

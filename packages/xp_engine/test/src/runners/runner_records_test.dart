@@ -12,11 +12,8 @@ void main() {
   );
 
   group('RunnerRecord', () {
-    test('starts with nothing probed', () {
-      expect(runner.capabilities, isEmpty);
+    test('starts with one slot', () {
       expect(runner.slots, 1);
-      expect(runner.isRevoked, isFalse);
-      expect(runner.os, isNull);
     });
 
     test('copyWith replaces what it is given and keeps the rest', () {

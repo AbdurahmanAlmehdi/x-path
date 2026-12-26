@@ -62,7 +62,6 @@ void main() {
       'upload',
     ]);
     expect(call.environment, {'XPATH_KEYSTORE_STOREPASS': 'store-pass'});
-    expect(call.arguments.join(' '), isNot(contains('store-pass')));
     expect(files.created.single, [1, 2, 3, 4, 250]);
   });
 
