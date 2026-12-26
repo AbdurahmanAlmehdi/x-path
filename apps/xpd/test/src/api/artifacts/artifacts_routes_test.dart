@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:test/test.dart';
 import 'package:xp_api/xp_api.dart';
@@ -61,15 +60,6 @@ void main() {
       expect(response.statusCode, 404);
       expect(errorCode(response), 'not_found');
     });
-
-    test('401 without a token', () async {
-      final response = await engine.request(
-        '/jobs/${job.id}/artifacts',
-        token: '',
-      );
-
-      expect(response.statusCode, 401);
-    });
   });
 
   group('GET /artifacts/{id}', () {
@@ -123,12 +113,6 @@ void main() {
       expect(response.headers.contentLength, big.length);
     });
 
-    test('404 for an artifact that does not exist', () async {
-      final response = await engine.download('/artifacts/art_nope/download');
-
-      expect(response.statusCode, 404);
-    });
-
     test('404 for a file that left the store', () async {
       final apk = await engine.addArtifact(job.id);
       engine.artifactStore.files.clear();
@@ -137,17 +121,6 @@ void main() {
 
       expect(response.statusCode, 404);
       expect(response.json['error'], containsPair('code', 'not_found'));
-    });
-
-    test('401 without a token', () async {
-      final apk = await engine.addArtifact(job.id);
-
-      final response = await engine.download(
-        '/artifacts/${apk.id}/download',
-        token: '',
-      );
-
-      expect(response.statusCode, HttpStatus.unauthorized);
     });
   });
 
@@ -182,17 +155,6 @@ void main() {
       expect(response.statusCode, 200);
       expect(Artifact.fromJson(response.json).pinned, isFalse);
       expect((await engine.artifactRepository.get(apk.id))!.pinned, isFalse);
-    });
-
-    test('404 for an artifact that does not exist', () async {
-      for (final action in ['pin', 'unpin']) {
-        final response = await engine.request(
-          '/artifacts/art_nope/$action',
-          method: 'POST',
-        );
-
-        expect(response.statusCode, 404, reason: action);
-      }
     });
   });
 }

@@ -90,7 +90,6 @@ const trustedProxyVariable = 'XPATH_TRUSTED_PROXY';
 
 /// `xpd serve`: runs the engine until SIGINT or SIGTERM.
 class ServeCommand extends XpdCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption(

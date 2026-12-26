@@ -3,16 +3,12 @@ import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 
 import '../../../helpers/runner_helpers.dart';
-import '../../../helpers/test_engine.dart';
 
 void main() {
   late RunnerClient client;
 
   setUp(() async => client = await RunnerClient.start());
   tearDown(() => client.close());
-
-  String errorCode(RawResponse response) =>
-      (response.json['error']! as Map<String, dynamic>)['code']! as String;
 
   group('before the upgrade', () {
     test('answers 401 without a token or with a wrong one', () async {
@@ -33,7 +29,7 @@ void main() {
       );
 
       expect(response.statusCode, 426);
-      expect(errorCode(response), 'upgrade_required');
+      expect(response.error['code'], 'upgrade_required');
     });
 
     test('answers 403 for a token that is not a runner credential', () async {
@@ -44,21 +40,15 @@ void main() {
         );
 
         expect(response.statusCode, 403, reason: kind.name);
-        expect(errorCode(response), 'forbidden');
+        expect(response.error['code'], 'forbidden');
       }
     });
 
     test('refuses a browser origin', () async {
-      final response = await client.engine.request(
+      final response = await client.engine.handshake(
         '/runners/connect',
         token: client.credential,
-        headers: {
-          'connection': 'Upgrade',
-          'upgrade': 'websocket',
-          'sec-websocket-version': '13',
-          'sec-websocket-key': 'AQEBAQEBAQEBAQEBAQEBAQ==',
-          'origin': 'http://evil.example',
-        },
+        headers: {'origin': 'http://evil.example'},
       );
 
       expect(response.statusCode, 403);

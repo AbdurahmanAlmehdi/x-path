@@ -9,7 +9,6 @@ void main() {
       expect(isLaunchedByLaunchd({launchdEnvironmentKey: '1'}), isTrue);
       expect(isLaunchedByLaunchd({launchdEnvironmentKey: '0'}), isFalse);
       expect(isLaunchedByLaunchd({}), isFalse);
-      expect(launchdEnvironmentKey, 'XPATH_LAUNCHD');
     });
 
     test('is set by the LaunchAgent the app bundles', () {

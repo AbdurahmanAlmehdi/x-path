@@ -17,7 +17,6 @@ class RunsRoutes {
   final ProjectService _projects;
   final WorkflowDispatcher _dispatcher;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/runs', _list)

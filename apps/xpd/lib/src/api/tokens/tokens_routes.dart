@@ -12,12 +12,10 @@ import 'package:xpd/src/api/responses.dart';
 /// of a new token is in the answer of `POST /tokens` only, which no browser
 /// or proxy keeps (`no-store`); no other response, log or error carries it.
 class TokensRoutes {
-  /// Creates the routes over [_tokens].
   const new(this._tokens);
 
   final TokenService _tokens;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/tokens', _list)

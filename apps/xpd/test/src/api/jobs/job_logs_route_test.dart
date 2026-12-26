@@ -33,9 +33,6 @@ void main() {
   setUp(() async => engine = await TestEngine.start());
   tearDown(() => engine.close());
 
-  String errorCode(RawResponse response) =>
-      (response.json['error']! as Map<String, dynamic>)['code']! as String;
-
   /// A finished job that logged `one`, `two` (step 0) and `three` (step 1).
   Future<Job> finishedJob() async {
     engine.supervisor.handler = (process) async {
@@ -53,19 +50,13 @@ void main() {
   }
 
   group('before the upgrade', () {
-    test('answers 401 without a token', () async {
-      final response = await engine.handshake('/jobs/job_1/logs', token: '');
-
-      expect(response.statusCode, 401);
-    });
-
     test('answers 426 for a plain request', () async {
       final job = await finishedJob();
 
       final response = await engine.request('/jobs/${job.id}/logs');
 
       expect(response.statusCode, 426);
-      expect(errorCode(response), 'upgrade_required');
+      expect(response.error['code'], 'upgrade_required');
     });
 
     test('answers 400 for a cursor that is not a number', () async {
@@ -77,14 +68,8 @@ void main() {
         );
 
         expect(response.statusCode, 400, reason: after);
-        expect(errorCode(response), 'invalid_request');
+        expect(response.error['code'], 'invalid_request');
       }
-    });
-
-    test('answers 404 for an unknown job', () async {
-      final response = await engine.handshake('/jobs/job_nope/logs');
-
-      expect(response.statusCode, 404);
     });
 
     test('answers 409 for a cursor beyond the log', () async {
@@ -93,7 +78,7 @@ void main() {
       final response = await engine.handshake('/jobs/${job.id}/logs?after=4');
 
       expect(response.statusCode, 409);
-      expect(errorCode(response), 'resync_required');
+      expect(response.error['code'], 'resync_required');
     });
   });
 

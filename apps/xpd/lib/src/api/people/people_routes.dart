@@ -11,12 +11,10 @@ import 'package:xpd/src/api/responses.dart';
 /// table (`route_permissions.dart`) holds who may change them, and
 /// [PersonService] checks it again.
 class PeopleRoutes {
-  /// Creates the routes over [_people].
   const new(this._people);
 
   final PersonService _people;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/people', _list)

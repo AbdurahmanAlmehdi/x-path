@@ -1,8 +1,6 @@
 @Tags(['contract'])
 library;
 
-import 'dart:convert';
-
 import 'package:test/test.dart';
 import 'package:xp_api/testing.dart';
 import 'package:xp_api/xp_api.dart';
@@ -21,29 +19,6 @@ void main() {
 
   const path = '/settings/public-url';
 
-  Future<RawResponse> expectContract(
-    String method,
-    int status, {
-    String? token,
-    Object? body,
-  }) async {
-    final response = await engine.request(
-      path,
-      method: method,
-      token: token,
-      body: body == null ? null : jsonEncode(body),
-    );
-    expect(response.statusCode, status, reason: response.body);
-    contract.expectResponse(
-      method: method,
-      path: path,
-      statusCode: response.statusCode,
-      contentType: response.contentType,
-      body: response.body,
-    );
-    return response;
-  }
-
   test('request bodies match their schemas', () {
     expect(
       contract.validateSchema('SetPublicUrlRequest', {'url': null}),
@@ -58,20 +33,44 @@ void main() {
   test('GET and PUT 200, 400, 401 and 403', () async {
     final viewer = await engine.tokenFor(PersonRole.viewer);
 
-    await expectContract('GET', 200, token: viewer);
-    await expectContract('GET', 401, token: '');
-    final set = await expectContract(
+    await contract.expectRequest(engine, 'GET', path, 200, token: viewer);
+    await contract.expectRequest(engine, 'GET', path, 401, token: '');
+    final set = await contract.expectRequest(
+      engine,
       'PUT',
+      path,
       200,
       body: {'url': 'https://xpath.example.com/'},
     );
     expect(set.json, {'url': 'https://xpath.example.com'});
-    expect((await expectContract('GET', 200)).json, set.json);
-    await expectContract('PUT', 400, body: {'url': 'http://a.example'});
-    await expectContract('PUT', 400, body: const {});
-    await expectContract('PUT', 403, token: viewer, body: {'url': null});
     expect(
-      (await expectContract('PUT', 200, body: {'url': null})).json,
+      (await contract.expectRequest(engine, 'GET', path, 200)).json,
+      set.json,
+    );
+    await contract.expectRequest(
+      engine,
+      'PUT',
+      path,
+      400,
+      body: {'url': 'http://a.example'},
+    );
+    await contract.expectRequest(engine, 'PUT', path, 400, body: const {});
+    await contract.expectRequest(
+      engine,
+      'PUT',
+      path,
+      403,
+      token: viewer,
+      body: {'url': null},
+    );
+    expect(
+      (await contract.expectRequest(
+        engine,
+        'PUT',
+        path,
+        200,
+        body: {'url': null},
+      )).json,
       isEmpty,
     );
   });

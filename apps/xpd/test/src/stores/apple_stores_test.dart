@@ -22,17 +22,7 @@ void main() {
       [id, 'app_1', id, 'lib/main.dart', bundleId],
     );
     if (credentialKind != null) {
-      database.connection
-        ..execute(
-          'INSERT INTO credential (id, name, kind, secret_key) '
-          'VALUES (?, ?, ?, ?)',
-          ['cred_$id', 'cred_$id', credentialKind, 'asc.$id'],
-        )
-        ..execute(
-          'INSERT INTO credential_assignment (flavor_id, kind, credential_id) '
-          'VALUES (?, ?, ?)',
-          [id, credentialKind, 'cred_$id'],
-        );
+      assignCredential(database, id, credentialKind, 'asc.$id');
     }
   }
 
@@ -40,16 +30,7 @@ void main() {
     clock = ManualClock(DateTime.utc(2026, 10, 13, 12));
     database = SqliteDatabase.openInMemory();
     addTearDown(database.close);
-    database.connection
-      ..execute(
-        'INSERT INTO project (id, host, source_key, github_repo_id, remote, '
-        "default_base_branch) VALUES ('prj_1', 'github.com', '1', 1, "
-        "'https://github.com/a/b.git', 'main')",
-      )
-      ..execute(
-        'INSERT INTO app (id, project_id, path, framework, store_country) '
-        "VALUES ('app_1', 'prj_1', '.', 'flutter', 'sa')",
-      );
+    seedApp(database);
     secrets = MemorySecretStore();
     server = await FakeAscServer.start(now: clock.now);
     addTearDown(server.close);

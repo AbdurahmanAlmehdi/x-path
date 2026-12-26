@@ -7,7 +7,6 @@ import 'package:xpd/src/service/xpd_service.dart';
 /// picks the system unit on Linux, and a failure of the service manager is
 /// an error message and exit code 1.
 abstract class ServiceCommand extends XpdCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addFlag(
       'system',
@@ -55,7 +54,6 @@ abstract class ServiceCommand extends XpdCommand {
 /// app (a Mac mini with the CLI only, a Linux server). It refuses to take a
 /// label over that another registration owns, unless told with `--force`.
 class InstallServiceCommand extends ServiceCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption(
@@ -226,7 +224,6 @@ class InstallServiceCommand extends ServiceCommand {
 
 /// `xpd uninstall-service`: stops the service and removes it.
 class UninstallServiceCommand extends ServiceCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -250,7 +247,6 @@ class UninstallServiceCommand extends ServiceCommand {
 
 /// `xpd service-status`: where the service is.
 class ServiceStatusCommand extends ServiceCommand {
-  /// Creates the command.
   new(super.context);
 
   @override

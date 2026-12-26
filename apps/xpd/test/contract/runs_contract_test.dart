@@ -24,24 +24,6 @@ void main() {
   });
   tearDown(() => engine.close());
 
-  Future<RawResponse> expectContract(
-    String method,
-    String path,
-    int status, {
-    required String token,
-  }) async {
-    final response = await engine.request(path, method: method, token: token);
-    expect(response.statusCode, status, reason: response.body);
-    contract.expectResponse(
-      method: method,
-      path: path,
-      statusCode: response.statusCode,
-      contentType: response.contentType,
-      body: response.body,
-    );
-    return response;
-  }
-
   String dispatch() => '${client.base}/$workflowId/dispatch';
 
   test(
@@ -53,10 +35,17 @@ void main() {
       ]) {
         final token = await engine.tokenFor(PersonRole.developer, kind: kind);
         final run = Run.fromJson(
-          (await expectContract('POST', dispatch(), 202, token: token)).json,
+          (await contract.expectRequest(
+            engine,
+            'POST',
+            dispatch(),
+            202,
+            token: token,
+          )).json,
         );
 
-        final read = await expectContract(
+        final read = await contract.expectRequest(
+          engine,
           'GET',
           '/runs/${run.id}',
           200,
@@ -72,13 +61,26 @@ void main() {
     final viewer = await engine.tokenFor(PersonRole.viewer);
     final run = Run.fromJson((await client.dispatch(workflowId)).json);
 
-    await expectContract('POST', dispatch(), 403, token: viewer);
-    await expectContract(
+    await contract.expectRequest(
+      engine,
+      'POST',
+      dispatch(),
+      403,
+      token: viewer,
+    );
+    await contract.expectRequest(
+      engine,
       'POST',
       '/runs/${run.id}/run-again',
       403,
       token: viewer,
     );
-    await expectContract('POST', '/runs/${run.id}/cancel', 403, token: viewer);
+    await contract.expectRequest(
+      engine,
+      'POST',
+      '/runs/${run.id}/cancel',
+      403,
+      token: viewer,
+    );
   });
 }

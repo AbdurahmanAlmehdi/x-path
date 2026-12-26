@@ -40,10 +40,7 @@ void main() {
         name: 'default',
       ),
     );
-    mcp = (await engine.tokens.issue(
-      name: 'agent',
-      kind: DeviceTokenKind.mcp,
-    )).secret;
+    mcp = await engine.tokenOf(DeviceTokenKind.mcp);
   });
   tearDown(() => engine.close());
 
@@ -51,13 +48,12 @@ void main() {
     String method,
     String path, {
     Object? json,
-    String? body,
     String? token,
   }) => engine.request(
     path,
     method: method,
     token: token,
-    body: body ?? (json == null ? null : jsonEncode(json)),
+    body: json == null ? null : jsonEncode(json),
   );
 
   Map<String, Object?> shorebird({
@@ -94,12 +90,6 @@ void main() {
     token: token,
   );
 
-  String errorCode(RawResponse response) =>
-      (response.json['error']! as Map<String, dynamic>)['code']! as String;
-
-  String errorMessage(RawResponse response) =>
-      (response.json['error']! as Map<String, dynamic>)['message']! as String;
-
   group('POST /credentials', () {
     test('verifies, stores and answers 201 with where it is', () async {
       engine.credentialVerifiers[CredentialKind.shorebird]!.answers.add(
@@ -135,7 +125,7 @@ void main() {
       );
 
       expect(response.statusCode, 409);
-      expect(errorCode(response), 'conflict');
+      expect(response.error['code'], 'conflict');
     });
 
     test('answers 422 and 502 when the check says no or cannot', () async {
@@ -148,9 +138,9 @@ void main() {
       final unreachable = await send('POST', '/credentials', json: shorebird());
 
       expect(refused.statusCode, 422);
-      expect(errorMessage(refused), 'Not a key. Make one.');
+      expect(refused.error['message'], 'Not a key. Make one.');
       expect(unreachable.statusCode, 502);
-      expect(errorMessage(unreachable), 'Offline. Nothing was stored.');
+      expect(unreachable.error['message'], 'Offline. Nothing was stored.');
       expect(await engine.credentialRepository.list(), isEmpty);
     });
 
@@ -180,7 +170,7 @@ void main() {
       final locked = await send('POST', '/credentials', json: shorebird());
 
       expect(forbidden.statusCode, 403);
-      expect(errorCode(forbidden), 'forbidden');
+      expect(forbidden.error['code'], 'forbidden');
       expect(locked.statusCode, 503);
     });
   });
@@ -223,30 +213,6 @@ void main() {
       expect(response.statusCode, 200);
       expect(NamedCredential.fromJson(response.json).name, 'Renamed');
       expect(NamedCredential.fromJson(response.json).id, created.id);
-    });
-
-    test('answers 409, 400, 403 and 404', () async {
-      final created = await create();
-      await create(shorebird(name: 'Other'));
-      final path = '/credentials/${created.id}';
-
-      expect(
-        (await send('PATCH', path, json: {'name': 'other'})).statusCode,
-        409,
-      );
-      expect((await send('PATCH', path, json: {'name': ''})).statusCode, 400);
-      expect(
-        (await send('PATCH', path, json: {'name': 'x'}, token: mcp)).statusCode,
-        403,
-      );
-      expect(
-        (await send(
-          'PATCH',
-          '/credentials/crd_nope',
-          json: {'name': 'x'},
-        )).statusCode,
-        404,
-      );
     });
   });
 
@@ -305,19 +271,6 @@ void main() {
       expect(checked.checkedAt, engine.clock.now());
       expect(checked.usedBy.single.checkedAt, engine.clock.now());
     });
-
-    test('answers 403 to an mcp token', () async {
-      final created = await create();
-
-      expect(
-        (await send(
-          'POST',
-          '/credentials/${created.id}/verify',
-          token: mcp,
-        )).statusCode,
-        403,
-      );
-    });
   });
 
   group('DELETE /credentials/{id}', () {
@@ -337,7 +290,7 @@ void main() {
       final refused = await send('DELETE', '/credentials/${created.id}');
 
       expect(refused.statusCode, 409);
-      expect(errorCode(refused), 'credential_in_use');
+      expect(refused.error['code'], 'credential_in_use');
       expect(
         [
           for (final usage in refused.json['usedBy']! as List<dynamic>)

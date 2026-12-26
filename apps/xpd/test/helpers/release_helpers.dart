@@ -59,18 +59,7 @@ class ReleaseClient {
       files: {...projectFiles, 'shorebird.yaml': 'app_id: sb-demo\n'},
     );
     final workflowId = await workflows.create('ship', releaseWorkflow);
-    final secrets = <DeviceTokenKind, String>{
-      DeviceTokenKind.app: engine.secret,
-      for (final kind in [
-        DeviceTokenKind.cli,
-        DeviceTokenKind.mcp,
-        DeviceTokenKind.runner,
-      ])
-        kind: (await engine.tokens.issue(
-          name: '${kind.name} token',
-          kind: kind,
-        )).secret,
-    };
+    final secrets = await engine.tokenOfEveryKind();
     return ReleaseClient._(engine, workflows.projectId, workflowId, secrets);
   }
 
@@ -103,7 +92,6 @@ class ReleaseClient {
     String version = '1.2.0',
     int build = 5,
     String runId = 'run_1',
-    List<StepPlan>? steps,
   }) async {
     await engine.runRepository.create(
       RunRecord(
@@ -126,9 +114,7 @@ class ReleaseClient {
         build: build,
         baseBranch: 'main',
         storeCountry: 'us',
-        flavors: [
-          FlavorSteps(flavor: 'default', steps: steps ?? uploadPlans()),
-        ],
+        flavors: [FlavorSteps(flavor: 'default', steps: uploadPlans())],
       ),
     );
     return ids['default']!;
@@ -193,20 +179,20 @@ class ReleaseClient {
     return id;
   }
 
+  /// Records that both stores show the release [id] as live.
+  Future<void> markLive(String id) async {
+    for (final store in ['apple', 'play']) {
+      await send(
+        'POST',
+        '/releases/$id/stores/$store/status',
+        body: {'state': 'live'},
+      );
+    }
+  }
+
   /// The release [id] as the API shows it.
   Future<Release> read(String id) async =>
       Release.fromJson((await send('GET', '/releases/$id')).json);
-
-  /// The events logged so far.
-  Future<List<EngineEvent>> logged() async {
-    final seen = <EngineEvent>[];
-    final subscription = engine.events
-        .subscribe(after: 0)
-        .listen((entry) => seen.add(entry.event));
-    await Future<void>.delayed(Duration.zero);
-    await subscription.cancel();
-    return seen;
-  }
 
   Future<void> close() => engine.close();
 }

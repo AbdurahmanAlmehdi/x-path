@@ -15,15 +15,6 @@ import '../../helpers/test_engine.dart';
 
 const _bundleId = 'com.orbit.app';
 
-final DeviceToken _owner = DeviceToken(
-  id: 'tok_app',
-  name: 'Mac',
-  kind: DeviceTokenKind.app,
-  hash: 'h',
-  createdAt: DateTime.utc(2026),
-  personId: testOwner.id,
-).withPerson(testOwner);
-
 /// The whole of the credential checks against the fake stores: the real
 /// clients, the real SQLite repository and the real verifiers, with the
 /// programs (`altool`, `keytool`, `shorebird`) behind a fake process runner.
@@ -52,7 +43,7 @@ void main() {
           kind: CredentialKind.fromWire(material['kind']! as String)!,
           material: {...material}..remove('kind'),
         ),
-        by: _owner,
+        by: testOwnerToken,
       )).credential;
 
   Map<String, Object?> ascKey({String keyId = fakeAscKeyId}) => {
@@ -515,7 +506,7 @@ void main() {
           kind: CredentialKind.ascKey,
           material: {...ascKey()}..remove('kind'),
         ),
-        by: _owner,
+        by: testOwnerToken,
       );
 
       final assigned = await checks.service.assign(
@@ -527,7 +518,7 @@ void main() {
           credentialId: key.id,
           allFlavors: true,
         ),
-        by: _owner,
+        by: testOwnerToken,
       );
 
       expect(
