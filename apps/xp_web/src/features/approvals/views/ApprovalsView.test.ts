@@ -2,7 +2,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { openApp } from '@/testing/app'
+import { buttonOf, openApp } from '@/testing/app'
 import { type Answer, errorBody, meOf, stubEngine } from '@/testing/fetch'
 import { approvalOf, jobOf, projectOf, releaseOf } from '@/testing/fixtures'
 import { openEventFeed, stubSockets } from '@/testing/sockets'
@@ -62,11 +62,7 @@ describe('ApprovalsView', () => {
     })
   }
 
-  function button(label: string) {
-    const found = app!.findAll('button').find((each) => each.text() === label)
-    if (!found) throw new Error(`No button "${label}".`)
-    return found
-  }
+  const button = (label: string) => buttonOf(app!, label)
 
   /** Opens the review of apr_1 and waits until Approve is armed. */
   async function review() {

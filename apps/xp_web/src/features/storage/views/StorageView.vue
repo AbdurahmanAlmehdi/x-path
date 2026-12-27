@@ -187,10 +187,6 @@ async function saveRetention() {
 </template>
 
 <style scoped>
-.block {
-  display: block;
-}
-
 .retention {
   display: flex;
   flex-wrap: wrap;

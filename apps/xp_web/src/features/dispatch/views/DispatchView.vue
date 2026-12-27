@@ -300,20 +300,10 @@ async function dispatch() {
   max-width: 720px;
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xp-space-12);
-}
-
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xp-space-4);
   margin: 0;
   padding: 0;
   border: 0;
-  min-width: 0;
 }
 
 .field > .xp-type-label,
@@ -374,9 +364,5 @@ legend {
   display: flex;
   justify-content: flex-end;
   gap: var(--xp-space-8);
-}
-
-.buttons .button {
-  color: var(--xp-color-text-primary);
 }
 </style>

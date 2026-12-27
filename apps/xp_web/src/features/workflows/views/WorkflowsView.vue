@@ -60,8 +60,6 @@ const subtitle = computed(() => {
 const status = computed(() => validationLabel(store.validation, store.issues.length))
 const taken = computed(() => store.workflows.map((each) => each.name))
 
-// ------------------------------------------------------- leaving unsaved
-
 /** Answers the "Discard unsaved changes?" dialog while it is open. */
 const discarding = ref<((discard: boolean) => void) | null>(null)
 
@@ -110,8 +108,6 @@ onBeforeUnmount(() => {
   discarding.value?.(false)
   store.stop()
 })
-
-// --------------------------------------------------------------- commands
 
 function pick(event: Event) {
   const id = (event.target as HTMLSelectElement).value
@@ -177,8 +173,6 @@ async function submitName() {
   else await store.saveAs(newName.value)
 }
 
-// ------------------------------------------------- the open workflow's own
-
 /** Whether the open workflow is one of the project's own that the person may change. */
 const canChange = computed(() => canEdit.value && store.workflow !== null && !store.builtin)
 
@@ -209,8 +203,6 @@ async function remove() {
   deleting.value = false
   await store.remove()
 }
-
-// ------------------------------------------------------- import and export
 
 const importer = ref<HTMLInputElement | null>(null)
 

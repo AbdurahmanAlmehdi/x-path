@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Router } from 'vue-router'
 
-import { openApp } from '@/testing/app'
+import { buttonOf, openApp } from '@/testing/app'
 import { type Answer, errorBody, meOf, type SeenRequest, stubEngine } from '@/testing/fetch'
 import { workflowOf, workflowSummaryOf } from '@/testing/fixtures'
 import { stubSockets } from '@/testing/sockets'
@@ -122,11 +122,7 @@ describe('WorkflowsView', () => {
 
   const store = () => useWorkflowBuilderStore()
 
-  function button(label: string, within: DOMWrapper<Element> | VueWrapper = app!) {
-    const found = within.findAll('button').find((each) => each.text() === label)
-    if (!found) throw new Error(`No button "${label}".`)
-    return found
-  }
+  const button = (label: string, within: DOMWrapper<Element> | VueWrapper = app!) => buttonOf(within, label)
 
   function editorText(): string {
     const host = app!.find('.yaml-editor > div').element

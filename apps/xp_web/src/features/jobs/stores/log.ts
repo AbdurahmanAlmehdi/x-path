@@ -18,10 +18,8 @@ export const useJobLogStore = defineStore('jobLog', () => {
   const following = ref(false)
   let stopFollowing: (() => void) | null = null
 
-  /** The `seq` of the last line held. */
   const lastSeq = computed(() => lines.value.at(-1)?.seq ?? 0)
 
-  /** Stops following the log. */
   function stop() {
     stopFollowing?.()
     stopFollowing = null

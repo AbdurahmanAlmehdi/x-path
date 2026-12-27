@@ -103,7 +103,6 @@ export const useSetupStore = defineStore('setup', () => {
     waitReasons.value = builds.reasons
   }
 
-  /** Reads where the setup stands. */
   const load = coalesced(async () => {
     const [connected, projects] = await Promise.all([
       readGitHub(),

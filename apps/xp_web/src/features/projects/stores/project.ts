@@ -53,7 +53,6 @@ export const useProjectStore = defineStore('project', () => {
   const refreshProject = coalesced(() => (id.value ? loadProject(id.value) : Promise.resolve()))
   const refreshRuns = coalesced(() => (id.value ? loadRuns(id.value) : Promise.resolve()))
 
-  /** Shows the project [projectId]. */
   async function open(projectId: string): Promise<void> {
     if (id.value !== projectId) {
       id.value = projectId

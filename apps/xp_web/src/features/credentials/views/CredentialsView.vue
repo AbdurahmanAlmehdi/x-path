@@ -263,10 +263,6 @@ function flavorStatus(target: FlavorTarget) {
 </template>
 
 <style scoped>
-.block {
-  display: block;
-}
-
 .flavors-header {
   display: flex;
   flex-wrap: wrap;
@@ -277,10 +273,5 @@ function flavorStatus(target: FlavorTarget) {
 
 .flavors-header h2 {
   margin: 0;
-}
-
-.consequences {
-  margin: 0;
-  padding-left: var(--xp-space-16);
 }
 </style>

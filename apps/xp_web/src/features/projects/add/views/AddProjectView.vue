@@ -21,7 +21,6 @@ const location = ref('')
 const removing = ref(false)
 
 const busy = computed(() => store.status === 'adding' || store.status === 'scanning')
-const reviewing = computed(() => store.project !== null && store.status !== 'discarded')
 
 const severities: Record<Finding['severity'], StatusLabel> = {
   error: { label: 'Error', tone: 'negative' },
@@ -56,27 +55,25 @@ function done() {
       <h1 class="xp-type-headline">Add project</h1>
     </header>
 
-    <template v-if="reviewing && store.project">
-      <div class="panel" data-testid="scan-review">
-        <h2 class="xp-type-title">Review the scan of {{ store.project.fullName }}</h2>
-        <p class="muted">This is what XPath found. Fix errors in the repository and scan again; warnings and notes can wait.</p>
-        <p v-if="store.project.findings.length === 0" class="muted">The scan found nothing to fix.</p>
-        <ul v-else class="findings">
-          <li v-for="finding in store.project.findings" :key="`${finding.code} ${finding.path ?? ''} ${finding.flavor ?? ''}`">
-            <Badge :status="severities[finding.severity]" />
-            <span>{{ finding.message }} <span class="muted">{{ finding.fix }}</span></span>
-          </li>
-        </ul>
-        <p v-if="store.error" class="alert" role="alert">{{ store.error }}</p>
-        <div class="actions">
-          <button type="button" class="primary" @click="done">Done</button>
-          <button v-if="session.can('develop')" type="button" :disabled="busy" @click="store.rescan()">
-            {{ store.status === 'scanning' ? 'Scanning…' : 'Scan again' }}
-          </button>
-          <button v-if="session.can('administer')" type="button" @click="removing = true">Remove project</button>
-        </div>
+    <div v-if="store.project" class="panel" data-testid="scan-review">
+      <h2 class="xp-type-title">Review the scan of {{ store.project.fullName }}</h2>
+      <p class="muted">This is what XPath found. Fix errors in the repository and scan again; warnings and notes can wait.</p>
+      <p v-if="store.project.findings.length === 0" class="muted">The scan found nothing to fix.</p>
+      <ul v-else class="findings">
+        <li v-for="finding in store.project.findings" :key="`${finding.code} ${finding.path ?? ''} ${finding.flavor ?? ''}`">
+          <Badge :status="severities[finding.severity]" />
+          <span>{{ finding.message }} <span class="muted">{{ finding.fix }}</span></span>
+        </li>
+      </ul>
+      <p v-if="store.error" class="alert" role="alert">{{ store.error }}</p>
+      <div class="actions">
+        <button type="button" class="primary" @click="done">Done</button>
+        <button v-if="session.can('develop')" type="button" :disabled="busy" @click="store.rescan()">
+          {{ store.status === 'scanning' ? 'Scanning…' : 'Scan again' }}
+        </button>
+        <button v-if="session.can('administer')" type="button" @click="removing = true">Remove project</button>
       </div>
-    </template>
+    </div>
 
     <div v-else-if="!session.can('develop')" class="panel" data-testid="cannot-add">
       <p>Your role cannot add projects: it takes the developer role or higher.</p>

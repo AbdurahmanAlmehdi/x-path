@@ -15,9 +15,6 @@ import {
 /** What the app knows about the browser's session. */
 export type SessionStatus = 'unknown' | 'signedIn' | 'signedOut'
 
-/** The outcome of a sign-in: `null` when it worked, else why not. */
-export type SignInFailure = string | null
-
 /**
  * The signed-in person and what they may do (D16). The app hides what
  * `permissions` leaves out; the engine decides.
@@ -72,8 +69,8 @@ export const useSessionStore = defineStore('session', () => {
     }
   }
 
-  /** Exchanges a one-time sign-in code for the session cookie (D10). */
-  async function signIn(code: string): Promise<SignInFailure> {
+  /** Exchanges a one-time sign-in code for the session cookie (D10): `null` when it worked, else why not. */
+  async function signIn(code: string): Promise<string | null> {
     const { data, error, response } = await api.POST('/session', {
       body: { code },
     })

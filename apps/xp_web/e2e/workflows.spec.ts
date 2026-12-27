@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { createPerson, fixtureRepository, signInCode } from './engine'
+import { call, createPerson, fixtureRepository, signIn } from './engine'
 
 // The specs of this file build on each other: one project, a copy of a
 // built-in that the builder then edits.
@@ -9,26 +9,6 @@ test.describe.configure({ mode: 'serial' })
 let developer: string
 let viewer: string
 let projectId: string
-
-async function signIn(page: Page, name: string) {
-  await page.goto(`/sign-in#code=${signInCode(name)}`)
-  await expect(page.getByTestId('person-name')).toHaveText(name)
-}
-
-/** Calls the API as the browser's session does: with the cookie, the Origin and the CSRF header. */
-async function call(page: Page, method: string, path: string, body?: unknown) {
-  return page.evaluate(
-    async ([method, path, body]) => {
-      const response = await fetch(`/api/v1${path}`, {
-        method,
-        headers: { 'content-type': 'application/json', 'x-xpath-csrf': '1' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      })
-      return { status: response.status, body: await response.json() }
-    },
-    [method, path, body] as const,
-  )
-}
 
 /**
  * Records every Content-Security-Policy violation of [page] in

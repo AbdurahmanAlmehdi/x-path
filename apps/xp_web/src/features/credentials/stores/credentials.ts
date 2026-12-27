@@ -36,7 +36,6 @@ export const useCredentialsStore = defineStore('credentials', () => {
   /** What the last command did, when it went through. */
   const notice = ref<string | null>(null)
 
-  /** Asks the engine for the credentials. */
   const { loaded, error, load } = useLoad(async () => {
     credentials.value = (await dataOf(api.GET('/credentials'))).credentials
   })

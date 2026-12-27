@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { openApp } from '@/testing/app'
 import { errorBody, meOf, stubEngine } from '@/testing/fetch'
-import { projectOf, runOf, workflowSummaryOf } from '@/testing/fixtures'
+import { projectOf } from '@/testing/fixtures'
 import { openEventFeed, stubSockets } from '@/testing/sockets'
 
 describe('ProjectsView', () => {
@@ -20,9 +20,6 @@ describe('ProjectsView', () => {
     return stubEngine({
       'GET /me': { status: 200, body: meOf(role, role === 'viewer' ? [] : ['develop']) },
       'GET /projects': { status: 200, body: { projects: [projectOf()] } },
-      'GET /projects/prj_1': { status: 200, body: projectOf() },
-      'GET /projects/prj_1/runs': { status: 200, body: { runs: [runOf()] } },
-      'GET /projects/prj_1/workflows': { status: 200, body: { workflows: [workflowSummaryOf()] } },
       ...routes,
     })
   }

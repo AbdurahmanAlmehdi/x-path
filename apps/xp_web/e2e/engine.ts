@@ -3,6 +3,8 @@ import { cpSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { expect, type Page } from '@playwright/test'
+
 /**
  * The engine tool/e2e/web_e2e.sh started: `xpd person` on its data
  * directory, as an admin on the engine machine runs it.
@@ -25,6 +27,30 @@ export function createPerson(name: string, role: 'viewer' | 'developer' | 'relea
 /** A new one-time sign-in code of [name]. */
 export function signInCode(name: string): string {
   return xpd('code', name)
+}
+
+export async function signIn(page: Page, name: string) {
+  await page.goto(`/sign-in#code=${signInCode(name)}`)
+  await expect(page.getByTestId('person-name')).toHaveText(name)
+}
+
+/**
+ * Calls the API as the browser's session does: with the cookie, the Origin
+ * and the CSRF header. The body is `null` for an answer without one.
+ */
+export async function call(page: Page, method: string, path: string, body?: unknown) {
+  return page.evaluate(
+    async ([method, path, body]) => {
+      const response = await fetch(`/api/v1${path}`, {
+        method,
+        headers: { 'content-type': 'application/json', 'x-xpath-csrf': '1' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+      const text = await response.text()
+      return { status: response.status, body: text === '' ? null : JSON.parse(text) }
+    },
+    [method, path, body] as const,
+  )
 }
 
 /**

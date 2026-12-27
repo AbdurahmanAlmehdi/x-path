@@ -17,12 +17,10 @@ export const useEngineHealthStore = defineStore('engineHealth', () => {
   const checking = ref(false)
   const error = ref<string | null>(null)
 
-  /** The checks that found something missing. */
   const missing = computed(() => checks.value.filter((check) => check.state === 'missing'))
   /** Whether nothing is missing and the secrets are reachable. */
   const healthy = computed(() => loaded.value && !secretsLocked.value && missing.value.length === 0)
 
-  /** Asks the engine to check itself. */
   async function check(): Promise<void> {
     if (checking.value) return
     checking.value = true

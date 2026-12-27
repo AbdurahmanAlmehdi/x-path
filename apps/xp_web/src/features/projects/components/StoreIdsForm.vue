@@ -8,9 +8,7 @@ import { appStoreReleases, type StoreIds, storeIdProblem, storeIdsOf } from '../
 const props = defineProps<{
   app: AppProfile
   flavor: FlavorProfile
-  /** Whether the person may change it. */
   editable: boolean
-  /** Whether a change is on its way to the engine. */
   busy: boolean
 }>()
 

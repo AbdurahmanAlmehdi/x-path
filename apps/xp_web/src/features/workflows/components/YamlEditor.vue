@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 
-import type { EditorIssue, YamlEditorHandle } from './yamlEditor'
+import type { WorkflowIssue } from '@/api/client'
+
+import type { YamlEditorHandle } from './yamlEditor'
 
 /**
  * The YAML of the workflow in CodeMirror 6, which this component loads with
@@ -11,7 +13,7 @@ import type { EditorIssue, YamlEditorHandle } from './yamlEditor'
 const props = defineProps<{
   text: string
   readOnly: boolean
-  issues: EditorIssue[]
+  issues: WorkflowIssue[]
   reveal: { line: number; column: number; seq: number } | null
 }>()
 

@@ -105,7 +105,6 @@ export const useFlavorCredentialsStore = defineStore('flavorCredentials', () => 
     })
   }
 
-  /** The credentials [target] uses. */
   function of(target: FlavorTarget): Credential[] {
     return credentials.value.filter(
       (credential) => credential.app === target.app && credential.flavor === target.flavor,

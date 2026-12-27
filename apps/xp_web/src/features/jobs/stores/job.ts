@@ -43,7 +43,6 @@ export const useJobStore = defineStore('job', () => {
 
   const refresh = coalesced(() => (id.value ? load(id.value) : Promise.resolve()))
 
-  /** Shows the job [jobId]. */
   async function open(jobId: string): Promise<void> {
     if (id.value !== jobId) {
       id.value = jobId

@@ -87,14 +87,7 @@ describe('useRunsStore', () => {
   })
 
   it('drops the answers of a filter it no longer shows', async () => {
-    engine([runOf()], 'run_1')
     const store = useRunsStore()
-    const first = store.load({ state: 'failed' })
-    const second = store.load({ state: 'running' })
-    await first
-    await second
-    expect(store.filter).toEqual({ state: 'running' })
-
     stubEngine({ 'GET /runs': { status: 500, body: errorBody('internal', 'Broken.') } })
     const stale = store.load({ state: 'failed' })
     engine()

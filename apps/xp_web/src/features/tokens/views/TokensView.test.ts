@@ -2,7 +2,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { openApp } from '@/testing/app'
+import { buttonOf, openApp } from '@/testing/app'
 import { type Answer, errorBody, meOf, stubEngine } from '@/testing/fetch'
 import { personOf, tokenOf } from '@/testing/fixtures'
 import { stubSockets } from '@/testing/sockets'
@@ -38,11 +38,7 @@ describe('TokensView', () => {
     })
   }
 
-  function button(label: string) {
-    const found = app!.findAll('button').find((each) => each.text() === label)
-    if (!found) throw new Error(`No button "${label}".`)
-    return found
-  }
+  const button = (label: string) => buttonOf(app!, label)
 
   it('lists the tokens with their kind and, for an admin, their person', async () => {
     engine()

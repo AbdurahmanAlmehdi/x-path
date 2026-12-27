@@ -24,7 +24,6 @@ export const useAddProjectStore = defineStore('addProject', () => {
   /** The SSH URL the engine offers instead of an HTTPS origin. */
   const sshUrl = ref<string | null>(null)
 
-  /** Starts over. */
   function reset() {
     status.value = 'idle'
     project.value = null
@@ -71,7 +70,6 @@ export const useAddProjectStore = defineStore('addProject', () => {
     }
   }
 
-  /** Removes the project just added. */
   async function discard(): Promise<boolean> {
     const added = project.value
     if (!added) return false

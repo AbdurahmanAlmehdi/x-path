@@ -37,7 +37,6 @@ const filter = computed<RunsFilter>(() => {
   }
 })
 
-const project = computed(() => projects.projects.find((each) => each.id === filter.value.project))
 const projectWorkflows = computed(() =>
   filter.value.project ? (workflows.byProject[filter.value.project] ?? []) : [],
 )
@@ -73,7 +72,7 @@ function selected(event: Event): string {
         <h1 class="xp-type-headline">Runs</h1>
         <p v-if="fixedProject" class="muted">
           <RouterLink :to="{ name: 'project', params: { id: fixedProject } }">
-            {{ project?.fullName ?? fixedProject }}
+            {{ projects.nameOf(fixedProject) }}
           </RouterLink>
         </p>
       </div>

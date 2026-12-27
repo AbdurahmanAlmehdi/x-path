@@ -4,7 +4,6 @@ import { errorBody, meOf, stubEngine, stubUnreachableEngine } from '@/testing/fe
 
 import {
   api,
-  apiBase,
   ApiFailure,
   dataOf,
   doneOf,
@@ -30,7 +29,6 @@ describe('api', () => {
 
     const { data } = await api.GET('/me')
 
-    expect(apiBase).toBe('/api/v1')
     expect(data?.person.name).toBe('Sam')
   })
 

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { fixtureRepository, signInCode } from './engine'
+import { call, fixtureRepository, signInCode } from './engine'
 
 // The engine's first admin, as admin.spec.ts says.
 const owner = 'Owner'
@@ -20,22 +20,6 @@ stages:
               executable: sh
               arguments: [-c, 'echo hello']
 `
-
-/** Calls the API as the browser's session does: with the cookie, the Origin and the CSRF header. */
-async function call(page: Page, method: string, path: string, body?: unknown) {
-  return page.evaluate(
-    async ([method, path, body]) => {
-      const response = await fetch(`/api/v1${path}`, {
-        method,
-        headers: { 'content-type': 'application/json', 'x-xpath-csrf': '1' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      })
-      const text = await response.text()
-      return { status: response.status, body: text === '' ? null : JSON.parse(text) }
-    },
-    [method, path, body] as const,
-  )
-}
 
 /**
  * Why the built-in dev build of [projectId] would leave out the Firebase upload of `dev` for

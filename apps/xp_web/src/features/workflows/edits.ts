@@ -166,6 +166,11 @@ export function withValue(values: Record<string, unknown>, key: string, value: u
   return next
 }
 
+/** [text] as an optional value of the document: `null` when it is blank. */
+export function orNull(text: string): string | null {
+  return text.trim() === '' ? null : text
+}
+
 function replaced<T>(list: T[], index: number, value: T): T[] {
   return list.map((item, i) => (i === index ? value : item))
 }

@@ -115,7 +115,7 @@ function onText(typed: string) {
       <BoundField
         v-else
         :label="name"
-        class="text"
+        class="text label-hidden"
         :value="text"
         :placeholder="keySchema?.description ?? 'YAML value'"
         :disabled="disabled"
@@ -156,14 +156,6 @@ function onText(typed: string) {
 
 .text :deep(input) {
   width: 100%;
-}
-
-.text :deep(.xp-type-label) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 
 .options {

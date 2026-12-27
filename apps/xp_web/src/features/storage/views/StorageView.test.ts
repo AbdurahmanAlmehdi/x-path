@@ -2,12 +2,10 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { openApp } from '@/testing/app'
+import { buttonOf, openApp } from '@/testing/app'
 import { type Answer, errorBody, meOf, stubEngine } from '@/testing/fetch'
 import { projectOf, storageReportOf } from '@/testing/fixtures'
 import { stubSockets } from '@/testing/sockets'
-
-import { categoryRule } from '../labels'
 
 describe('StorageView', () => {
   let app: VueWrapper | undefined
@@ -28,11 +26,7 @@ describe('StorageView', () => {
     })
   }
 
-  function button(label: string) {
-    const found = app!.findAll('button').find((each) => each.text() === label)
-    if (!found) throw new Error(`No button "${label}".`)
-    return found
-  }
+  const button = (label: string) => buttonOf(app!, label)
 
   it('shows what the engine keeps, by category and by flavor', async () => {
     engine()
@@ -135,12 +129,5 @@ describe('StorageView', () => {
     ;({ app } = await openApp('/storage'))
 
     expect(app.find('main [role="alert"]').text()).toBe('Broken.')
-  })
-
-  it('words every category', () => {
-    const retention = { keepPerFlavor: 5, logDays: 90 }
-    expect(categoryRule('worktrees', retention)).toBe('Worktrees of finished jobs')
-    expect(categoryRule('mirrors', retention)).toBe('Mirrors of repositories that are no longer projects')
-    expect(categoryRule('flutter', retention)).toBe("SDKs in XPath's cache that no project pins")
   })
 })

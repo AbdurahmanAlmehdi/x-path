@@ -25,7 +25,6 @@ describe('useJobStore', () => {
       'GET /jobs/job_5': { status: 500, body: errorBody('internal', 'Broken.') },
       'POST /jobs/job_2/cancel': { status: 200, body: jobOf({ state: 'cancelled' }) },
       'POST /jobs/job_3/resume': { status: 202, body: jobOf({ id: 'job_3', state: 'queued' }) },
-      'POST /jobs/job_5/cancel': { status: 409, body: errorBody('conflict', 'It ended.') },
     })
   }
 
