@@ -8,24 +8,8 @@ import '../../../helpers/test_engine.dart';
 
 void main() {
   late TestEngine engine;
-  late Map<DeviceTokenKind, String> secrets;
 
-  setUp(() async {
-    engine = await TestEngine.start();
-    secrets = {
-      DeviceTokenKind.app: engine.secret,
-      for (final kind in [
-        DeviceTokenKind.cli,
-        DeviceTokenKind.mcp,
-        DeviceTokenKind.runner,
-      ])
-        kind: (await engine.tokens.issue(
-          name: '${kind.name} token',
-          kind: kind,
-        )).secret,
-    };
-  });
-
+  setUp(() async => engine = await TestEngine.start());
   tearDown(() => engine.close());
 
   FakeCredentialVerifier github() =>
@@ -38,12 +22,11 @@ void main() {
     String path, {
     DeviceTokenKind kind = DeviceTokenKind.app,
     Object? body,
-    String? rawBody,
-  }) => engine.request(
+  }) async => await engine.request(
     path,
     method: method,
-    token: secrets[kind],
-    body: rawBody ?? (body == null ? null : jsonEncode(body)),
+    token: kind == .app ? engine.secret : await engine.tokenOf(kind),
+    body: body == null ? null : jsonEncode(body),
   );
 
   ErrorResponse errorOf(RawResponse response) =>

@@ -9,7 +9,6 @@ import 'package:xpd/src/test_endpoints.dart';
 
 /// `xpd secrets`: manage the secrets of the engine.
 class SecretsCommand extends Command<int> {
-  /// Creates the command.
   new(this._context) {
     addSubcommand(SecretsImportGhCommand(_context));
   }
@@ -29,7 +28,6 @@ class SecretsCommand extends Command<int> {
 /// `xpd secrets import-gh`: copies the token of the GitHub CLI into the
 /// secret store `xpd serve` uses.
 class SecretsImportGhCommand extends XpdCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addOption(
       'gh',

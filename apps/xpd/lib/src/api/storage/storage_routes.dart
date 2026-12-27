@@ -17,12 +17,10 @@ import 'package:xpd/src/api/responses.dart';
 /// retention is for them too. An `mcp` or `runner` token that tries gets `403
 /// forbidden`; the rules are the [HousekeepingService]'s.
 class StorageRoutes {
-  /// Creates the routes over [_housekeeping].
   const new(this._housekeeping);
 
   final HousekeepingService _housekeeping;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/storage', _report)

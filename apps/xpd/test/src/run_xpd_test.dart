@@ -42,6 +42,71 @@ void main() {
     }
   }
 
+  Future<Map<DeviceTokenKind, String>> issueTokenOfEachKind(
+    SqliteDatabase database,
+  ) async {
+    final service = TokenService(
+      tokens: SqliteDeviceTokenRepository(database),
+      people: SqlitePersonRepository(database),
+      clock: const SystemClock(),
+    );
+    return {
+      for (final kind in DeviceTokenKind.values)
+        kind: (await service.issue(name: kind.name, kind: kind)).secret,
+    };
+  }
+
+  Future<String> issueAppToken() => withDatabase(
+    (database) async => (await TokenService(
+      tokens: SqliteDeviceTokenRepository(database),
+      people: SqlitePersonRepository(database),
+      clock: const SystemClock(),
+    ).issue(name: 'late', kind: DeviceTokenKind.app)).secret,
+  );
+
+  Future<void> addRealProject(SqliteDatabase database) =>
+      SqliteProjectRepository(database).add(
+        ProjectRecord(
+          id: 'prj_real',
+          host: 'github.com',
+          sourceKey: '7',
+          githubRepoId: 7,
+          fullName: 'octo/real',
+          remote: 'x',
+          githubDefaultBranch: 'main',
+          scan: const ProjectProfile(),
+          findings: const [],
+          scannedAt: DateTime.utc(2026),
+        ),
+      );
+
+  Future<(int, Map<String, dynamic>)> callEngine(
+    Uri uri,
+    String? token,
+    String method,
+    String path, [
+    Object? body,
+  ]) async {
+    final client = HttpClient();
+    try {
+      final request = await client.openUrl(method, uri.resolve(path));
+      if (token != null) {
+        request.headers.set('authorization', 'Bearer $token');
+      }
+      if (body != null) request.write(jsonEncode(body));
+      final response = await request.close();
+      final text = await utf8.decodeStream(response);
+      return (
+        response.statusCode,
+        text.isEmpty
+            ? <String, dynamic>{}
+            : jsonDecode(text) as Map<String, dynamic>,
+      );
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   setUp(() {
     root = Directory.systemTemp.createTempSync('xpd_cli_');
     dataDir = '${root.path}/data';
@@ -504,13 +569,7 @@ void main() {
         final exit = run(['serve', '--port', '0', '--data-dir', dataDir]);
         final uri = await startServing(exit);
         // Another connection, as `xpd token create` would be.
-        final secret = await withDatabase(
-          (database) async => (await TokenService(
-            tokens: SqliteDeviceTokenRepository(database),
-            people: SqlitePersonRepository(database),
-            clock: const SystemClock(),
-          ).issue(name: 'late', kind: DeviceTokenKind.app)).secret,
-        );
+        final secret = await issueAppToken();
 
         final socket = await WebSocket.connect(
           'ws://127.0.0.1:${uri.port}/events',
@@ -529,39 +588,28 @@ void main() {
     test('serves the projects API over the real database', () async {
       final exit = run(['serve', '--port', '0', '--data-dir', dataDir]);
       final uri = await startServing(exit);
-      final secret = await withDatabase(
-        (database) async => (await TokenService(
-          tokens: SqliteDeviceTokenRepository(database),
-          people: SqlitePersonRepository(database),
-          clock: const SystemClock(),
-        ).issue(name: 'late', kind: DeviceTokenKind.app)).secret,
+      final secret = await issueAppToken();
+
+      final (listed, projects) = await callEngine(
+        uri,
+        secret,
+        'GET',
+        '/projects',
       );
-      final client = HttpClient();
-      addTearDown(() => client.close(force: true));
-
-      Future<(int, Map<String, dynamic>)> call(
-        String method,
-        String path, [
-        String? body,
-      ]) async {
-        final request = await client.openUrl(method, uri.resolve(path))
-          ..headers.set('authorization', 'Bearer $secret');
-        if (body != null) request.write(body);
-        final response = await request.close();
-        return (
-          response.statusCode,
-          jsonDecode(await utf8.decodeStream(response)) as Map<String, dynamic>,
-        );
-      }
-
-      final (listed, projects) = await call('GET', '/projects');
       // An HTTPS remote on another host is offered its SSH URL (ADR 0015).
-      final (refused, offer) = await call(
+      final (refused, offer) = await callEngine(
+        uri,
+        secret,
         'POST',
         '/projects',
-        '{"remote": "https://example.com/not/github"}',
+        {'remote': 'https://example.com/not/github'},
       );
-      final (missing, _) = await call('GET', '/projects/prj_nope');
+      final (missing, _) = await callEngine(
+        uri,
+        secret,
+        'GET',
+        '/projects/prj_nope',
+      );
 
       expect(listed, 200);
       expect(projects['projects'], isEmpty);
@@ -575,34 +623,16 @@ void main() {
     test('logs runners that connect, leave and are refused', () async {
       final exit = run(['serve', '--port', '0', '--data-dir', dataDir]);
       final uri = await startServing(exit);
-      final secret = await withDatabase(
-        (database) async => (await TokenService(
-          tokens: SqliteDeviceTokenRepository(database),
-          people: SqlitePersonRepository(database),
-          clock: const SystemClock(),
-        ).issue(name: 'owner', kind: DeviceTokenKind.app)).secret,
-      );
-      final client = HttpClient();
-      addTearDown(() => client.close(force: true));
-      Future<Map<String, dynamic>> post(
-        String path,
-        Object body, {
-        String? token,
-      }) async {
-        final request = await client.postUrl(uri.resolve(path));
-        if (token != null) {
-          request.headers.set('authorization', 'Bearer $token');
-        }
-        request.write(jsonEncode(body));
-        final response = await request.close();
-        return jsonDecode(await utf8.decodeStream(response))
-            as Map<String, dynamic>;
-      }
+      final secret = await issueAppToken();
 
-      final pairing = await post('/runners/pairing-tokens', {
-        'name': 'aws',
-      }, token: secret);
-      final paired = await post('/runners/pair', {
+      final (_, pairing) = await callEngine(
+        uri,
+        secret,
+        'POST',
+        '/runners/pairing-tokens',
+        {'name': 'aws'},
+      );
+      final (_, paired) = await callEngine(uri, null, 'POST', '/runners/pair', {
         'pairingToken': pairing['token'],
       });
       final connect = 'ws://127.0.0.1:${uri.port}/runners/connect';
@@ -681,13 +711,7 @@ void main() {
 
     test('keeps the event log across a restart', () async {
       Directory(dataDir).createSync();
-      final secret = await withDatabase(
-        (database) async => (await TokenService(
-          tokens: SqliteDeviceTokenRepository(database),
-          people: SqlitePersonRepository(database),
-          clock: const SystemClock(),
-        ).issue(name: 'late', kind: DeviceTokenKind.app)).secret,
-      );
+      final secret = await issueAppToken();
 
       Future<List<Map<String, dynamic>>> frames(
         Uri uri,
@@ -914,20 +938,7 @@ void main() {
             expiresAt: createdAt.add(approvalLifetime),
           );
       final tokens = await withDatabase((database) async {
-        await SqliteProjectRepository(database).add(
-          ProjectRecord(
-            id: 'prj_real',
-            host: 'github.com',
-            sourceKey: '7',
-            githubRepoId: 7,
-            fullName: 'octo/real',
-            remote: 'x',
-            githubDefaultBranch: 'main',
-            scan: const ProjectProfile(),
-            findings: const [],
-            scannedAt: DateTime.utc(2026),
-          ),
-        );
+        await addRealProject(database);
         final approvals = SqliteApprovalRepository(database);
         // One that ran out while the engine was off, one that has time left.
         await approvals.findOrCreate(
@@ -938,74 +949,72 @@ void main() {
           ),
         );
         await approvals.findOrCreate(approval('apr_new', 'b' * 40, now));
-        final service = TokenService(
-          tokens: SqliteDeviceTokenRepository(database),
-          people: SqlitePersonRepository(database),
-          clock: const SystemClock(),
-        );
-        return {
-          for (final kind in DeviceTokenKind.values)
-            kind: (await service.issue(name: kind.name, kind: kind)).secret,
-        };
+        return await issueTokenOfEachKind(database);
       });
       final exit = run(['serve', '--port', '0', '--data-dir', dataDir]);
       final uri = await startServing(exit);
-      final client = HttpClient();
-      addTearDown(() => client.close(force: true));
-
-      Future<(int, Map<String, dynamic>)> call(
-        DeviceTokenKind kind,
-        String method,
-        String path, [
-        Object? body,
-      ]) async {
-        final request = await client.openUrl(method, uri.resolve(path))
-          ..headers.set('authorization', 'Bearer ${tokens[kind]}');
-        if (body != null) request.write(jsonEncode(body));
-        final response = await request.close();
-        return (
-          response.statusCode,
-          jsonDecode(await utf8.decodeStream(response)) as Map<String, dynamic>,
-        );
-      }
 
       const app = DeviceTokenKind.app;
       const mcp = DeviceTokenKind.mcp;
       // The sweep on start expires the one that ran out.
       for (var i = 0; i < 200; i++) {
-        final (_, listed) = await call(app, 'GET', '/approvals/apr_old');
+        final (_, listed) = await callEngine(
+          uri,
+          tokens[app],
+          'GET',
+          '/approvals/apr_old',
+        );
         if (listed['state'] == 'expired') break;
         await Future<void>.delayed(const Duration(milliseconds: 25));
       }
-      final (_, old) = await call(app, 'GET', '/approvals/apr_old');
-      final (agent, _) = await call(mcp, 'POST', '/approvals/apr_new/approve');
-      final (agentGates, _) = await call(
-        mcp,
-        'PUT',
-        '/projects/prj_real/gates',
-        {
-          'gates': {'push': false},
-        },
+      final (_, old) = await callEngine(
+        uri,
+        tokens[app],
+        'GET',
+        '/approvals/apr_old',
       );
-      final (won, winner) = await call(
-        app,
+      final (agent, _) = await callEngine(
+        uri,
+        tokens[mcp],
         'POST',
         '/approvals/apr_new/approve',
       );
-      final (lost, loser) = await call(
-        DeviceTokenKind.cli,
-        'POST',
-        '/approvals/apr_new/deny',
-      );
-      final (loosened, gates) = await call(
-        app,
+      final (agentGates, _) = await callEngine(
+        uri,
+        tokens[mcp],
         'PUT',
         '/projects/prj_real/gates',
         {
           'gates': {'push': false},
         },
       );
-      final (read, again) = await call(mcp, 'GET', '/projects/prj_real/gates');
+      final (won, winner) = await callEngine(
+        uri,
+        tokens[app],
+        'POST',
+        '/approvals/apr_new/approve',
+      );
+      final (lost, loser) = await callEngine(
+        uri,
+        tokens[DeviceTokenKind.cli],
+        'POST',
+        '/approvals/apr_new/deny',
+      );
+      final (loosened, gates) = await callEngine(
+        uri,
+        tokens[app],
+        'PUT',
+        '/projects/prj_real/gates',
+        {
+          'gates': {'push': false},
+        },
+      );
+      final (read, again) = await callEngine(
+        uri,
+        tokens[mcp],
+        'GET',
+        '/projects/prj_real/gates',
+      );
 
       expect(old['state'], 'expired');
       expect(agent, 403);
@@ -1082,30 +1091,21 @@ void main() {
       });
       final exit = run(['serve', '--port', '0', '--data-dir', dataDir]);
       final uri = await startServing(exit);
-      final client = HttpClient();
-      addTearDown(() => client.close(force: true));
 
-      Future<(int, Map<String, dynamic>)> call(
-        String token,
-        String method,
-        String path,
-      ) async {
-        final request = await client.openUrl(method, uri.resolve(path))
-          ..headers.set('authorization', 'Bearer $token');
-        final response = await request.close();
-        return (
-          response.statusCode,
-          jsonDecode(await utf8.decodeStream(response)) as Map<String, dynamic>,
-        );
-      }
-
-      final (listed, releases) = await call(mcpToken, 'GET', '/releases');
-      final (refused, _) = await call(
+      final (listed, releases) = await callEngine(
+        uri,
+        mcpToken,
+        'GET',
+        '/releases',
+      );
+      final (refused, _) = await callEngine(
+        uri,
         mcpToken,
         'POST',
         '/releases/rel_real/abandon',
       );
-      final (abandoned, release) = await call(
+      final (abandoned, release) = await callEngine(
+        uri,
         appToken,
         'POST',
         '/releases/rel_real/abandon',
@@ -1134,20 +1134,7 @@ void main() {
         ..parent.createSync(recursive: true)
         ..writeAsBytesSync(List.filled(4, 1));
       final tokens = await withDatabase((database) async {
-        await SqliteProjectRepository(database).add(
-          ProjectRecord(
-            id: 'prj_real',
-            host: 'github.com',
-            sourceKey: '7',
-            githubRepoId: 7,
-            fullName: 'octo/real',
-            remote: 'x',
-            githubDefaultBranch: 'main',
-            scan: const ProjectProfile(),
-            findings: const [],
-            scannedAt: DateTime.utc(2026),
-          ),
-        );
+        await addRealProject(database);
         // An approval that ran out while the engine was off.
         final created = now.subtract(
           approvalLifetime + const Duration(hours: 1),
@@ -1163,36 +1150,10 @@ void main() {
             expiresAt: created.add(approvalLifetime),
           ),
         );
-        final service = TokenService(
-          tokens: SqliteDeviceTokenRepository(database),
-          people: SqlitePersonRepository(database),
-          clock: const SystemClock(),
-        );
-        return {
-          for (final kind in DeviceTokenKind.values)
-            kind: (await service.issue(name: kind.name, kind: kind)).secret,
-        };
+        return await issueTokenOfEachKind(database);
       });
       final exit = run(['serve', '--port', '0', '--data-dir', dataDir]);
       final uri = await startServing(exit);
-      final client = HttpClient();
-      addTearDown(() => client.close(force: true));
-
-      Future<(int, Map<String, dynamic>)> call(
-        DeviceTokenKind kind,
-        String method,
-        String path, [
-        Object? body,
-      ]) async {
-        final request = await client.openUrl(method, uri.resolve(path))
-          ..headers.set('authorization', 'Bearer ${tokens[kind]}');
-        if (body != null) request.write(jsonEncode(body));
-        final response = await request.close();
-        return (
-          response.statusCode,
-          jsonDecode(await utf8.decodeStream(response)) as Map<String, dynamic>,
-        );
-      }
 
       // The sweep on start expired the approval; the app is told.
       final socket = await WebSocket.connect(
@@ -1210,19 +1171,22 @@ void main() {
         const Duration(seconds: 10),
       );
 
-      final (reported, report) = await call(
-        DeviceTokenKind.app,
+      final (reported, report) = await callEngine(
+        uri,
+        tokens[DeviceTokenKind.app],
         'GET',
         '/storage',
       );
-      final (refused, _) = await call(
-        DeviceTokenKind.mcp,
+      final (refused, _) = await callEngine(
+        uri,
+        tokens[DeviceTokenKind.mcp],
         'POST',
         '/storage/free',
         {'dryRun': false},
       );
-      final (freed, result) = await call(
-        DeviceTokenKind.cli,
+      final (freed, result) = await callEngine(
+        uri,
+        tokens[DeviceTokenKind.cli],
         'POST',
         '/storage/free',
         {'dryRun': false},
@@ -1305,35 +1269,11 @@ void main() {
         environment: {TestEndpoints.fileSecretsVariable: '1'},
       );
       final uri = await startServing(exit);
-      final secret = await withDatabase(
-        (database) async => (await TokenService(
-          tokens: SqliteDeviceTokenRepository(database),
-          people: SqlitePersonRepository(database),
-          clock: const SystemClock(),
-        ).issue(name: 'late', kind: DeviceTokenKind.app)).secret,
-      );
-      final client = HttpClient();
-      addTearDown(() => client.close(force: true));
+      final secret = await issueAppToken();
 
-      Future<(int, Map<String, dynamic>)> call(
-        String method,
-        String path, [
-        Object? body,
-      ]) async {
-        final request = await client.openUrl(method, uri.resolve(path))
-          ..headers.set('authorization', 'Bearer $secret');
-        if (body != null) request.write(jsonEncode(body));
-        final response = await request.close();
-        final text = await utf8.decodeStream(response);
-        return (
-          response.statusCode,
-          text.isEmpty
-              ? <String, dynamic>{}
-              : jsonDecode(text) as Map<String, dynamic>,
-        );
-      }
-
-      final (listed, workflows) = await call(
+      final (listed, workflows) = await callEngine(
+        uri,
+        secret,
         'GET',
         '/projects/$projectId/workflows',
       );
@@ -1341,7 +1281,9 @@ void main() {
         for (final workflow in workflows['workflows']! as List)
           (workflow as Map)['name'],
       ];
-      final (created, mine) = await call(
+      final (created, mine) = await callEngine(
+        uri,
+        secret,
         'POST',
         '/projects/$projectId/workflows',
         {
@@ -1351,12 +1293,19 @@ void main() {
               '        steps:\n          - kind: git.checkout\n',
         },
       );
-      final (dispatched, run_) = await call(
+      final (dispatched, run_) = await callEngine(
+        uri,
+        secret,
         'POST',
         '/projects/$projectId/workflows/${mine['id']}/dispatch',
         {'ref': 'main'},
       );
-      final (missing, _) = await call('GET', '/runs/run_nope');
+      final (missing, _) = await callEngine(
+        uri,
+        secret,
+        'GET',
+        '/runs/run_nope',
+      );
 
       expect(listed, 200);
       expect(names, [
@@ -1544,13 +1493,7 @@ void main() {
           dataDir,
         ], environment: environment);
         final uri = await startServing(exit);
-        final secret = await withDatabase(
-          (database) async => (await TokenService(
-            tokens: SqliteDeviceTokenRepository(database),
-            people: SqlitePersonRepository(database),
-            clock: const SystemClock(),
-          ).issue(name: 'late', kind: DeviceTokenKind.app)).secret,
-        );
+        final secret = await issueAppToken();
 
         Future<Job> fetch(String id) async {
           final client = HttpClient();

@@ -63,7 +63,7 @@ void main() {
       'testerEmails': ['tester@example.com'],
     });
 
-    final outcome = await step.run(input, _Context());
+    final outcome = await step.run(input, IdleStepContext());
 
     expect(step.kind, 'upload.firebase');
     final result = (outcome as StepSucceeded<UploadFirebaseResult>).result;
@@ -77,33 +77,8 @@ void main() {
     expect(server.requests.where((r) => r.tokenProblem != null), isEmpty);
 
     // A second run of the job finds the release and does not upload again.
-    final again = await step.alreadyDone(input, _Context());
+    final again = await step.alreadyDone(input, IdleStepContext());
     expect(again?.alreadyUploaded, isTrue);
     expect(again?.releaseName, release.name);
   });
-}
-
-class _Context implements StepContext {
-  @override
-  String get jobId => 'job_1';
-
-  @override
-  int get ordinal => 0;
-
-  @override
-  bool get isStopping => false;
-
-  @override
-  Future<String> readDartDefines(String secretKey) =>
-      throw StateError('This step reads no define file.');
-
-  @override
-  Future<String> writeSecretFile(String name, String contents) =>
-      throw StateError('This step writes no secret file.');
-
-  @override
-  Future<ProcessExit> run(
-    ProcessCommand command, {
-    void Function(OutputLine line)? onLine,
-  }) => throw StateError('no process');
 }

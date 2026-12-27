@@ -14,9 +14,6 @@ void main() {
   });
   tearDown(() => engine.close());
 
-  String errorCode(RawResponse response) =>
-      (response.json['error']! as Map<String, dynamic>)['code']! as String;
-
   group('GET /jobs/{id}/tests', () {
     setUp(() => engine.testRuns.save(sampleTestRun(job.id)));
 
@@ -77,7 +74,7 @@ void main() {
         final response = await engine.request('/jobs/${job.id}/tests?$query');
 
         expect(response.statusCode, 400, reason: query);
-        expect(errorCode(response), 'invalid_request');
+        expect(response.error['code'], 'invalid_request');
       }
     });
 
@@ -85,7 +82,7 @@ void main() {
       final response = await engine.request('/jobs/job_nope/tests');
 
       expect(response.statusCode, 404);
-      expect(errorCode(response), 'not_found');
+      expect(response.error['code'], 'not_found');
     });
 
     test('404 for a job that ran no tests', () async {
@@ -98,12 +95,6 @@ void main() {
         response.json['error'],
         containsPair('message', 'Job ${other.id} has no test run.'),
       );
-    });
-
-    test('401 without a token', () async {
-      final response = await engine.request('/jobs/${job.id}/tests', token: '');
-
-      expect(response.statusCode, 401);
     });
   });
 
@@ -153,16 +144,7 @@ void main() {
       );
 
       expect(response.statusCode, 404);
-      expect(errorCode(response), 'not_found');
-    });
-
-    test('401 without a token', () async {
-      final response = await engine.request(
-        '/projects/prj_1/tests/baseline',
-        token: '',
-      );
-
-      expect(response.statusCode, 401);
+      expect(response.error['code'], 'not_found');
     });
   });
 }

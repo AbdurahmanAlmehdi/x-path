@@ -18,7 +18,7 @@ void main() {
   late FakeProcessRunner processes;
   // What `launchctl print` / `systemctl show` answer.
   String? launchctlPrint;
-  var systemctlShow =
+  const systemctlShow =
       'LoadState=loaded\nActiveState=active\nSubState=running\n'
       'MainPID=77\nUnitFileState=enabled\n';
 
@@ -73,9 +73,6 @@ void main() {
     out = WatchedSink();
     err = WatchedSink();
     launchctlPrint = null;
-    systemctlShow =
-        'LoadState=loaded\nActiveState=active\nSubState=running\n'
-        'MainPID=77\nUnitFileState=enabled\n';
     processes = FakeProcessRunner((call) {
       if (call.executable == 'id') {
         return const ProcessOutput(exitCode: 0, stdout: '501\n');
@@ -86,7 +83,7 @@ void main() {
             : ProcessOutput(exitCode: 0, stdout: launchctlPrint!);
       }
       if (call.executable == 'systemctl' && call.arguments.contains('show')) {
-        return ProcessOutput(exitCode: 0, stdout: systemctlShow);
+        return const ProcessOutput(exitCode: 0, stdout: systemctlShow);
       }
       if (call.executable == 'loginctl') {
         return const ProcessOutput(exitCode: 0, stdout: 'Linger=yes\n');

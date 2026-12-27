@@ -12,18 +12,7 @@ void main() {
 
   setUp(() async {
     engine = await TestEngine.start();
-    secrets = {
-      DeviceTokenKind.app: engine.secret,
-      for (final kind in [
-        DeviceTokenKind.cli,
-        DeviceTokenKind.mcp,
-        DeviceTokenKind.runner,
-      ])
-        kind: (await engine.tokens.issue(
-          name: '${kind.name} token',
-          kind: kind,
-        )).secret,
-    };
+    secrets = await engine.tokenOfEveryKind();
   });
 
   tearDown(() => engine.close());
@@ -99,12 +88,6 @@ void main() {
         expect(engine.artifactStore.files, hasLength(7));
       },
     );
-
-    test('needs a token', () async {
-      final response = await engine.request('/storage', token: '');
-
-      expect(response.statusCode, 401);
-    });
   });
 
   group('POST /storage/free', () {

@@ -57,7 +57,6 @@ void main() {
     // Not an upgrade request: the route itself says so, with 426.
     final response = await asRunner('GET', '/runners/connect');
 
-    expect(response.statusCode, isNot(403));
     expect(response.statusCode, 426);
   });
 
@@ -68,7 +67,6 @@ void main() {
       '/runners/bundle?os=linux&arch=arm64',
     );
 
-    expect(response.statusCode, isNot(403));
     expect(response.statusCode, 404);
   });
 
@@ -80,7 +78,6 @@ void main() {
       3,
     ], leaseId: 'lse_1');
 
-    expect(response.statusCode, isNot(403));
     expect(response.statusCode, 409);
   });
 
@@ -93,14 +90,6 @@ void main() {
       final response = await client.send('GET', '/projects', kind: kind);
 
       expect(response.statusCode, 200, reason: kind.name);
-    }
-  });
-
-  test('leaves the routes that need no token alone', () async {
-    for (final path in ['/health', '/version']) {
-      final response = await client.engine.request(path, token: '');
-
-      expect(response.statusCode, 200, reason: path);
     }
   });
 

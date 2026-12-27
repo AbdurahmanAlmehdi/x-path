@@ -24,16 +24,8 @@ void main() {
     clock = ManualClock(DateTime.utc(2026, 10, 13, 12));
     database = SqliteDatabase.openInMemory();
     addTearDown(database.close);
+    seedApp(database);
     database.connection
-      ..execute(
-        'INSERT INTO project (id, host, source_key, github_repo_id, remote, '
-        "default_base_branch) VALUES ('prj_1', 'github.com', '1', 1, "
-        "'https://github.com/a/b.git', 'main')",
-      )
-      ..execute(
-        'INSERT INTO app (id, project_id, path, framework, store_country) '
-        "VALUES ('app_1', 'prj_1', '.', 'flutter', 'sa')",
-      )
       ..execute(
         'INSERT INTO flavor (id, app_id, name, entrypoint, ios_bundle_id, '
         "android_app_id) VALUES ('prod', 'app_1', 'prod', 'lib/main.dart', ?, ?)",
@@ -86,11 +78,9 @@ void main() {
   });
 
   group('buildNumberReuse', () {
-    late BuildNumberReuseCheck reuse;
     late CombinedStoreBuildNumbers numbers;
 
     setUp(() {
-      reuse = checks.last as BuildNumberReuseCheck;
       numbers = CombinedStoreBuildNumbers(
         apple: apple.buildNumbers,
         play: play.buildNumbers,
@@ -107,7 +97,6 @@ void main() {
         androidAppId: _package,
       );
 
-      expect(reuse.name, GuardCheckName.buildNumberReuse);
       expect(builds, const StoreBuilds({3282, 3283}));
     });
 

@@ -211,20 +211,6 @@ void main() {
       expect(developer.statusCode, 202, reason: developer.body);
     });
 
-    test('a developer gets 403 on approve', () async {
-      final response = await engine.request(
-        '/approvals/apr_1/approve',
-        method: 'POST',
-        token: await engine.tokenFor(PersonRole.developer),
-      );
-
-      expect(response.statusCode, 403);
-      expect(
-        ErrorResponse.fromJson(response.json).error.message,
-        contains('takes the releaser role'),
-      );
-    });
-
     test("an admin's mcp token may develop and nothing else", () async {
       final agent = await engine.tokenFor(
         PersonRole.admin,

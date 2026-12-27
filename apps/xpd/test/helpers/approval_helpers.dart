@@ -56,14 +56,13 @@ class ApprovalClient {
   /// A job reaches a gate: the request of the approval it creates.
   Future<String> ask({
     GateAction action = GateAction.prodRelease,
-    String sha = approvalSha,
     String? version = '1.2.3+45',
   }) async {
     final decision = await engine.approvals.check(
       GateRequest(
         action: action,
         projectId: projectId,
-        sha: sha,
+        sha: approvalSha,
         version: version,
         jobId: 'job_x',
       ),
@@ -74,17 +73,6 @@ class ApprovalClient {
   /// The approval [id] as the API shows it.
   Future<Approval> read(String id) async =>
       Approval.fromJson((await send('GET', '/approvals/$id')).json);
-
-  /// The events logged so far.
-  Future<List<EngineEvent>> logged() async {
-    final seen = <EngineEvent>[];
-    final subscription = engine.events
-        .subscribe(after: 0)
-        .listen((entry) => seen.add(entry.event));
-    await Future<void>.delayed(Duration.zero);
-    await subscription.cancel();
-    return seen;
-  }
 
   Future<void> close() => engine.close();
 }

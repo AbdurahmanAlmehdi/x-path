@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:async/async.dart';
 import 'package:test/test.dart';
 import 'package:xp_adapters/xp_adapters.dart';
+import 'package:xp_api/testing.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 import 'package:xpd/xpd.dart';
@@ -147,7 +148,6 @@ class TestEngine {
     required this.people,
     required this.tokens,
     required this.signIn,
-    required this.signInCodes,
     required this.publicUrl,
     required this.secret,
     required this.errors,
@@ -173,15 +173,11 @@ class TestEngine {
     required this.workflowRepository,
     required this.gate,
     required this.approvals,
-    required this.approvalRepository,
     required this.releaseService,
     required this.releaseRepository,
     required this.appleStatus,
     required this.playStatus,
-    required this.shorebirdRecords,
     required this.dataFiles,
-    required this.housekeepingSettings,
-    required this.runnerRepository,
     required this.runnerHub,
     required this.runnerService,
     required this.runnerBundles,
@@ -535,7 +531,6 @@ class TestEngine {
       people: people,
       tokens: tokens,
       signIn: signIn,
-      signInCodes: signInCodes,
       publicUrl: publicUrl,
       secret: issued.secret,
       errors: errors,
@@ -561,15 +556,11 @@ class TestEngine {
       workflowRepository: workflowRepository,
       gate: gate,
       approvals: approvals,
-      approvalRepository: approvalRepository,
       releaseService: releaseService,
       releaseRepository: releaseRepository,
       appleStatus: appleStatus,
       playStatus: playStatus,
-      shorebirdRecords: shorebirdRecords,
       dataFiles: dataFiles,
-      housekeepingSettings: housekeepingSettings,
-      runnerRepository: runnerRepository,
       runnerHub: runnerHub,
       runnerService: runnerService,
       runnerBundles: runnerBundles,
@@ -623,9 +614,6 @@ class TestEngine {
   /// The approvals and gates of the engine.
   final ApprovalService approvals;
 
-  /// Where the approvals are kept.
-  final InMemoryApprovalRepository approvalRepository;
-
   /// The releases of the engine.
   final ReleaseService releaseService;
 
@@ -639,17 +627,8 @@ class TestEngine {
   /// What Google Play says about a release.
   final FakeStoreStatusSource playStatus;
 
-  /// The Shorebird releases the engine knows.
-  final InMemoryShorebirdReleaseRepository shorebirdRecords;
-
   /// The folders of the data directory that housekeeping looks after.
   final InMemoryDataFiles dataFiles;
-
-  /// Where housekeeping keeps its settings.
-  final InMemoryHousekeepingRepository housekeepingSettings;
-
-  /// The runners of the engine.
-  final InMemoryRunnerRepository runnerRepository;
 
   /// The connections and leases of the runners.
   final RunnerHub runnerHub;
@@ -677,9 +656,6 @@ class TestEngine {
 
   /// Issues sign-in codes and signs browsers in.
   final SignInCodeService signIn;
-
-  /// The sign-in codes issued.
-  final InMemorySignInCodeRepository signInCodes;
 
   /// The public URL of the engine.
   final PublicUrlService publicUrl;
@@ -936,6 +912,18 @@ class TestEngine {
   Future<String> tokenOf(DeviceTokenKind kind) async =>
       (await tokens.issue(name: kind.name, kind: kind)).secret;
 
+  /// The bearer secret of a token of each kind, called `<kind> token`; the
+  /// `app` one is [secret].
+  Future<Map<DeviceTokenKind, String>> tokenOfEveryKind() async => {
+    DeviceTokenKind.app: secret,
+    for (final kind in [
+      DeviceTokenKind.cli,
+      DeviceTokenKind.mcp,
+      DeviceTokenKind.runner,
+    ])
+      kind: (await tokens.issue(name: '${kind.name} token', kind: kind)).secret,
+  };
+
   /// Pairs a runner called [name] and returns its credential.
   Future<({Runner runner, String token})> pairRunner([
     String name = 'mac-mini',
@@ -992,6 +980,54 @@ class TestEngine {
     'origin': loopbackOrigin,
     'x-xpath-csrf': '1',
   };
+}
+
+/// Checks responses of a [TestEngine] against `openapi.yaml`.
+extension ContractExpectations on OpenApiContract {
+  /// Expects [response] to have [status] and the shape documented for [path].
+  void expectAnswer(
+    RawResponse response, {
+    required String path,
+    required int status,
+    String method = 'GET',
+  }) {
+    expect(response.statusCode, status, reason: response.body);
+    expectResponse(
+      method: method,
+      path: path.split('?').first,
+      statusCode: response.statusCode,
+      contentType: response.contentType,
+      body: response.body,
+    );
+  }
+
+  /// Sends a request to [engine] and expects the answer to have [status] and
+  /// the shape documented for [documentedPath], or [path] without one.
+  Future<RawResponse> expectRequest(
+    TestEngine engine,
+    String method,
+    String path,
+    int status, {
+    String? token,
+    Map<String, String> headers = const {},
+    Object? body,
+    String? documentedPath,
+  }) async {
+    final response = await engine.request(
+      path,
+      method: method,
+      token: token,
+      headers: headers,
+      body: body == null ? null : jsonEncode(body),
+    );
+    expectAnswer(
+      response,
+      method: method,
+      path: documentedPath ?? path,
+      status: status,
+    );
+    return response;
+  }
 }
 
 /// The frames of one `/events` connection.

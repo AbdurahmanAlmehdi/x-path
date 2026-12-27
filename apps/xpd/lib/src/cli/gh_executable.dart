@@ -33,7 +33,6 @@ bool _isExecutableFile(String path) {
 /// at each read ([findGhExecutable] over [path] and [fallbacks]): the owner
 /// may install it while the engine runs.
 class LocatingGitHubCliToken implements GitHubCliToken {
-  /// Creates the reader.
   const new({
     required this._runner,
     required this._secrets,

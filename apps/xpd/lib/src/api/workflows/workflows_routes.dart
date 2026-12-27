@@ -10,13 +10,11 @@ import 'package:xpd/src/api/responses.dart';
 /// check of a document, and per project list, create, save a new version,
 /// rename or archive, validate, delete, and dispatch.
 class WorkflowsRoutes {
-  /// Creates the routes over the workflows and the dispatcher.
   const new(this._workflows, this._dispatcher);
 
   final WorkflowService _workflows;
   final WorkflowDispatcher _dispatcher;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/workflows/schema', _schema)
@@ -114,13 +112,11 @@ class WorkflowsRoutes {
 
   Future<Response> _dispatch(Request request, String id, String workflowId) =>
       guardWorkflows(() async {
-        final body = await request.readAsString();
-        final dispatch = body.trim().isEmpty
-            ? const DispatchRequest()
-            : await readJsonBody(
-                request.change(body: body),
-                DispatchRequest.fromJson,
-              );
+        final dispatch = await readOptionalJsonBody(
+          request,
+          DispatchRequest.fromJson,
+          whenEmpty: const DispatchRequest(),
+        );
         final dryRun = request.url.queryParameters['dryRun'];
         if (dryRun != null && dryRun != 'true' && dryRun != 'false') {
           throw const BadRequestException('dryRun must be true or false.');

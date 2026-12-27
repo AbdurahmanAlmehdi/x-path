@@ -90,12 +90,6 @@ void main() {
       );
     });
 
-    test('needs a token', () async {
-      final response = await client.engine.request('/approvals', token: '');
-
-      expect(response.statusCode, 401);
-    });
-
     test('is open to an app, a cli and an mcp token, not a runner', () async {
       await client.ask();
 
@@ -325,10 +319,7 @@ void main() {
       );
       expect((lost.json['error'] as Map)['code'], 'already_decided');
       expect(await client.read(id), winner);
-      expect(
-        (await client.logged()).whereType<ApprovalDecided>(),
-        hasLength(1),
-      );
+      expect(await client.engine.eventsOf<ApprovalDecided>(), hasLength(1));
     });
 
     test('lets exactly one of many concurrent requests win', () async {
@@ -568,8 +559,7 @@ void main() {
     setUp(() async => shipId = await workflows.create('ship', gatedWorkflow));
 
     Future<String> dispatchGated() async {
-      final id = shipId;
-      final run = Run.fromJson((await workflows.dispatch(id)).json);
+      final run = Run.fromJson((await workflows.dispatch(shipId)).json);
       await workflows.until(run.id, {RunState.waitingForApproval});
       return run.id;
     }

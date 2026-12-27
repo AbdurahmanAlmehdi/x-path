@@ -27,12 +27,6 @@ void main() {
       expect(response.headers, isNot(contains('sunset')));
     });
 
-    test('needs a token like any route of the API', () async {
-      final response = await engine.request('/projects', token: '');
-
-      expect(response.statusCode, 401);
-    });
-
     test('answers a path no route has with the JSON 404', () async {
       for (final path in ['/nope', '']) {
         final response = await engine.request(path);

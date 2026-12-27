@@ -24,7 +24,6 @@ import 'package:xpd/src/api/trusted_proxies.dart';
 ///
 /// Every answer is `Cache-Control: no-store`.
 class SessionRoutes {
-  /// Creates the routes.
   const new({
     required this._signIn,
     required this._tokens,
@@ -40,7 +39,6 @@ class SessionRoutes {
   final TokenService _tokens;
   final AllowedOrigins _origins;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..post('/session', _signInWith)

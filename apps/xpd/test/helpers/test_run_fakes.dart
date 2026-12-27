@@ -20,7 +20,6 @@ ProjectRecord testRunProject() => ProjectRecord(
 /// is in [baseline], `new failure` is not) and a skipped one.
 TestRunRecord sampleTestRun(
   String jobId, {
-  String branch = 'main',
   String appPath = '.',
   bool baseline = false,
   DateTime? createdAt,
@@ -71,7 +70,7 @@ TestRunRecord sampleTestRun(
     id: 'tst_$jobId',
     jobId: jobId,
     projectId: 'prj_1',
-    branch: branch,
+    branch: 'main',
     appPath: appPath,
     baseline: baseline,
     createdAt: createdAt ?? DateTime.utc(2026, 10, 13, 9),

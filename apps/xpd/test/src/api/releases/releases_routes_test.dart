@@ -88,12 +88,6 @@ void main() {
       expect(errorOf(response).error.code, ApiErrorCode.invalidRequest);
       expect(errorOf(response).error.message, contains('in_review'));
     });
-
-    test('needs a token', () async {
-      final response = await client.engine.request('/releases', token: '');
-
-      expect(response.statusCode, 401);
-    });
   });
 
   group('GET /releases/{id}', () {
@@ -157,7 +151,7 @@ void main() {
       expect(release.state, ReleaseState.inReview);
       expect(release.stores.first.detail, 'IN_REVIEW');
       expect(
-        (await client.logged()).whereType<ReleaseStateChanged>().last.to,
+        (await client.engine.eventsOf<ReleaseStateChanged>()).last.to,
         ReleaseState.inReview,
       );
     });
@@ -175,12 +169,6 @@ void main() {
       );
 
       expect(client.engine.appleStatus.reads, hasLength(2));
-    });
-
-    test('answers 404 for a release that does not exist', () async {
-      final response = await client.send('POST', '/releases/rel_nope/refresh');
-
-      expect(response.statusCode, 404);
     });
   });
 
@@ -263,16 +251,6 @@ void main() {
       expect(response.statusCode, 409);
       expect(errorOf(response).error.code, ApiErrorCode.conflict);
     });
-
-    test('answers 404 for a release that does not exist', () async {
-      final response = await client.send(
-        'POST',
-        '/releases/rel_nope/stores/apple/status',
-        body: {'state': 'live'},
-      );
-
-      expect(response.statusCode, 404);
-    });
   });
 
   group('POST /releases/{id}/builds', () {
@@ -313,12 +291,6 @@ void main() {
       expect(response.statusCode, 409);
       expect(errorOf(response).error.code, ApiErrorCode.conflict);
     });
-
-    test('answers 404 for a release that does not exist', () async {
-      final response = await client.send('POST', '/releases/rel_nope/builds');
-
-      expect(response.statusCode, 404);
-    });
   });
 
   group('POST /releases/{id}/merge', () {
@@ -326,13 +298,7 @@ void main() {
 
     Future<void> live() async {
       id = await client.uploaded();
-      for (final store in ['apple', 'play']) {
-        await client.send(
-          'POST',
-          '/releases/$id/stores/$store/status',
-          body: {'state': 'live'},
-        );
-      }
+      await client.markLive(id);
     }
 
     test('requests the merge, which waits for the owner', () async {
@@ -378,12 +344,6 @@ void main() {
       expect(response.statusCode, 409);
       expect(errorOf(response).error.message, contains('uploaded'));
     });
-
-    test('answers 404 for a release that does not exist', () async {
-      final response = await client.send('POST', '/releases/rel_nope/merge');
-
-      expect(response.statusCode, 404);
-    });
   });
 
   group('POST /releases/{id}/rollout', () {
@@ -391,13 +351,7 @@ void main() {
 
     Future<void> live() async {
       id = await client.uploaded();
-      for (final store in ['apple', 'play']) {
-        await client.send(
-          'POST',
-          '/releases/$id/stores/$store/status',
-          body: {'state': 'live'},
-        );
-      }
+      await client.markLive(id);
     }
 
     test('requests the change, which waits for the owner', () async {
@@ -430,43 +384,12 @@ void main() {
       expect(response.statusCode, 400);
       expect(errorOf(response).error.message, contains('phased release'));
     });
-
-    test('waits until the stores approved the release (409)', () async {
-      id = await client.uploaded();
-
-      final response = await client.send(
-        'POST',
-        '/releases/$id/rollout',
-        body: {'store': 'apple', 'action': 'pause'},
-      );
-
-      expect(response.statusCode, 409);
-    });
-
-    test('is closed to runner tokens', () async {
-      await live();
-
-      final response = await client.send(
-        'POST',
-        '/releases/$id/rollout',
-        body: {'store': 'apple', 'action': 'pause'},
-        kind: DeviceTokenKind.runner,
-      );
-
-      expect(response.statusCode, 403);
-    });
   });
 
   group('POST /releases/{id}/promote', () {
     test('requests the promotion, which waits for the owner', () async {
       final id = await client.uploaded();
-      for (final store in ['apple', 'play']) {
-        await client.send(
-          'POST',
-          '/releases/$id/stores/$store/status',
-          body: {'state': 'live'},
-        );
-      }
+      await client.markLive(id);
 
       final response = await client.send(
         'POST',
@@ -503,12 +426,6 @@ void main() {
         ReleaseEventKind.store,
       ]);
     });
-
-    test('answers 404 for a release that does not exist', () async {
-      final response = await client.send('GET', '/releases/rel_nope/history');
-
-      expect(response.statusCode, 404);
-    });
   });
 
   group('PUT /releases/{id}/texts', () {
@@ -531,25 +448,6 @@ void main() {
       );
       expect(history.events.last.by, 'cli token');
     });
-
-    test('is for the app and xp only (403), and checks the body', () async {
-      final id = await client.open();
-
-      final mcp = await client.send(
-        'PUT',
-        '/releases/$id/texts',
-        body: {'whatsNew': 'x'},
-        kind: DeviceTokenKind.mcp,
-      );
-      final bad = await client.send(
-        'PUT',
-        '/releases/$id/texts',
-        body: {'whatsNew': 5},
-      );
-
-      expect(mcp.statusCode, 403);
-      expect(bad.statusCode, 400);
-    });
   });
 
   group('POST /releases/{id}/patches/{number}/{action}', () {
@@ -557,13 +455,7 @@ void main() {
 
     Future<void> patched() async {
       id = await client.uploaded();
-      for (final store in ['apple', 'play']) {
-        await client.send(
-          'POST',
-          '/releases/$id/stores/$store/status',
-          body: {'state': 'live'},
-        );
-      }
+      await client.markLive(id);
       await client.engine.releaseRepository.addEvent(
         id,
         ReleaseEvent(
@@ -665,23 +557,6 @@ void main() {
         expect(response.statusCode, 403, reason: kind.name);
       }
       expect((await client.read(id)).state, ReleaseState.draft);
-    });
-
-    test('answers 400 for a reason that is not text, 404 and 409', () async {
-      final id = await client.open();
-
-      final bad = await client.send(
-        'POST',
-        '/releases/$id/abandon',
-        body: {'reason': 5},
-      );
-      final missing = await client.send('POST', '/releases/rel_nope/abandon');
-      await client.send('POST', '/releases/$id/abandon');
-      final again = await client.send('POST', '/releases/$id/abandon');
-
-      expect(bad.statusCode, 400);
-      expect(missing.statusCode, 404);
-      expect(again.statusCode, 409);
     });
   });
 

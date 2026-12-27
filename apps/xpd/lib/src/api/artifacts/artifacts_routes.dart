@@ -7,12 +7,10 @@ import 'package:xpd/src/api/responses.dart';
 /// The artifact endpoints: the files of a job, one artifact, its download and
 /// its pin.
 class ArtifactsRoutes {
-  /// Creates the routes over [_artifacts].
   const new(this._artifacts);
 
   final ArtifactService _artifacts;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/jobs/<id>/artifacts', _forJob)

@@ -12,12 +12,10 @@ import 'package:xpd/src/api/responses.dart';
 /// and `cli` tokens may change it. No response, log or error carries the
 /// token, and the request body that does is never logged.
 class GitHubTokenRoutes {
-  /// Creates the routes over [_service].
   const new(this._service);
 
   final GitHubTokenService _service;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/github-token', _status)

@@ -8,7 +8,6 @@ import 'package:xpd/src/cli/xpd_context.dart';
 /// `xpd person`: manage the people who use the engine (ADR 0017), on the
 /// engine machine, without a token. What `xpd token create` is to tokens.
 class PersonCommand extends Command<int> {
-  /// Creates the command.
   new(this._context) {
     addSubcommand(PersonCreateCommand(_context));
     addSubcommand(PersonCodeCommand(_context));
@@ -31,7 +30,6 @@ class PersonCommand extends Command<int> {
 /// code for the web dashboard (D8), so the first admin of a headless engine
 /// can sign in.
 class PersonCreateCommand extends XpdCommand {
-  /// Creates the command.
   new(super.context) {
     argParser
       ..addOption(
@@ -87,7 +85,6 @@ class PersonCreateCommand extends XpdCommand {
 /// `xpd person code <name or id>`: issues a new sign-in code for the web
 /// dashboard (D8) and prints it. The person's unused codes stop working.
 class PersonCodeCommand extends XpdCommand {
-  /// Creates the command.
   new(super.context);
 
   @override
@@ -149,7 +146,6 @@ void _tellCode(
 
 /// `xpd person list`: prints every person, one per line.
 class PersonListCommand extends XpdCommand {
-  /// Creates the command.
   new(super.context);
 
   @override

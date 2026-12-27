@@ -12,18 +12,7 @@ void main() {
 
   setUp(() async {
     engine = await TestEngine.start();
-    secrets = {
-      DeviceTokenKind.app: engine.secret,
-      for (final kind in [
-        DeviceTokenKind.cli,
-        DeviceTokenKind.mcp,
-        DeviceTokenKind.runner,
-      ])
-        kind: (await engine.tokens.issue(
-          name: '${kind.name} token',
-          kind: kind,
-        )).secret,
-    };
+    secrets = await engine.tokenOfEveryKind();
   });
 
   tearDown(() => engine.close());

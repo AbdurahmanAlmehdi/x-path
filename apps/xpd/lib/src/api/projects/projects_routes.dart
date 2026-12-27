@@ -10,12 +10,10 @@ import 'package:xpd/src/api/responses.dart';
 /// The `/projects` endpoints: add a repository by path or remote, scan it,
 /// edit its profile, list and remove.
 class ProjectsRoutes {
-  /// Creates the routes over [_projects].
   const new(this._projects);
 
   final ProjectService _projects;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..post('/projects', _add)

@@ -23,22 +23,6 @@ void main() {
   });
   tearDown(() => engine.close());
 
-  void expectContract(
-    RawResponse response, {
-    required String path,
-    required int status,
-    String method = 'GET',
-  }) {
-    expect(response.statusCode, status, reason: response.body);
-    contract.expectResponse(
-      method: method,
-      path: path,
-      statusCode: response.statusCode,
-      contentType: response.contentType,
-      body: response.body,
-    );
-  }
-
   test('request bodies match their schemas', () {
     for (final (schema, body) in <(String, Object)>[
       ('CreateWorkflowRequest', {'name': 'mine', 'yaml': 'schema: 1'}),
@@ -80,26 +64,28 @@ void main() {
       final response = await client.send('GET', '/workflows/schema');
       final unauthorized = await engine.request('/workflows/schema', token: '');
 
-      expectContract(response, path: '/workflows/schema', status: 200);
-      expectContract(unauthorized, path: '/workflows/schema', status: 401);
+      contract
+        ..expectAnswer(response, path: '/workflows/schema', status: 200)
+        ..expectAnswer(unauthorized, path: '/workflows/schema', status: 401);
     });
 
     test('GET list', () async {
       final response = await client.send('GET', client.base);
 
-      expectContract(response, path: client.base, status: 200);
+      contract.expectAnswer(response, path: client.base, status: 200);
     });
 
     test('GET list 404 and 401', () async {
       final missing = await client.send('GET', '/projects/prj_nope/workflows');
       final unauthorized = await engine.request(client.base, token: '');
 
-      expectContract(
-        missing,
-        path: '/projects/prj_nope/workflows',
-        status: 404,
-      );
-      expectContract(unauthorized, path: client.base, status: 401);
+      contract
+        ..expectAnswer(
+          missing,
+          path: '/projects/prj_nope/workflows',
+          status: 404,
+        )
+        ..expectAnswer(unauthorized, path: client.base, status: 401);
     });
 
     test('POST create 201, 400, 409 and 422', () async {
@@ -128,7 +114,7 @@ void main() {
         (invalid, 422),
         (malformed, 400),
       ]) {
-        expectContract(
+        contract.expectAnswer(
           response,
           path: client.base,
           method: 'POST',
@@ -140,24 +126,25 @@ void main() {
     test('POST validate', () async {
       final path = '${client.base}/validate';
 
-      expectContract(
-        await client.send('POST', path, {'yaml': echoWorkflow}),
-        path: path,
-        method: 'POST',
-        status: 200,
-      );
-      expectContract(
-        await client.send('POST', path, {'yaml': 'nope'}),
-        path: path,
-        method: 'POST',
-        status: 200,
-      );
-      expectContract(
-        await client.send('POST', path, {}),
-        path: path,
-        method: 'POST',
-        status: 400,
-      );
+      contract
+        ..expectAnswer(
+          await client.send('POST', path, {'yaml': echoWorkflow}),
+          path: path,
+          method: 'POST',
+          status: 200,
+        )
+        ..expectAnswer(
+          await client.send('POST', path, {'yaml': 'nope'}),
+          path: path,
+          method: 'POST',
+          status: 200,
+        )
+        ..expectAnswer(
+          await client.send('POST', path, {}),
+          path: path,
+          method: 'POST',
+          status: 400,
+        );
     });
 
     test('GET templates 200 and 401', () async {
@@ -167,8 +154,9 @@ void main() {
         token: '',
       );
 
-      expectContract(response, path: '/workflows/templates', status: 200);
-      expectContract(unauthorized, path: '/workflows/templates', status: 401);
+      contract
+        ..expectAnswer(response, path: '/workflows/templates', status: 200)
+        ..expectAnswer(unauthorized, path: '/workflows/templates', status: 401);
     });
 
     test('POST validate without a project 200, 400 and 401', () async {
@@ -182,7 +170,12 @@ void main() {
         (await client.send('POST', path, {}), 400),
         (await engine.request(path, method: 'POST', token: ''), 401),
       ]) {
-        expectContract(response, path: path, method: 'POST', status: status);
+        contract.expectAnswer(
+          response,
+          path: path,
+          method: 'POST',
+          status: status,
+        );
       }
     });
 
@@ -190,22 +183,23 @@ void main() {
       final id = await client.create('mine', echoWorkflow);
       final path = '${client.base}/$id';
 
-      expectContract(await client.send('GET', path), path: path, status: 200);
-      expectContract(
-        await client.send('GET', '$path?version=1'),
-        path: path,
-        status: 200,
-      );
-      expectContract(
-        await client.send('GET', '$path?version=3'),
-        path: path,
-        status: 404,
-      );
-      expectContract(
-        await client.send('GET', '$path?version=x'),
-        path: path,
-        status: 400,
-      );
+      contract
+        ..expectAnswer(await client.send('GET', path), path: path, status: 200)
+        ..expectAnswer(
+          await client.send('GET', '$path?version=1'),
+          path: path,
+          status: 200,
+        )
+        ..expectAnswer(
+          await client.send('GET', '$path?version=3'),
+          path: path,
+          status: 404,
+        )
+        ..expectAnswer(
+          await client.send('GET', '$path?version=x'),
+          path: path,
+          status: 400,
+        );
     });
 
     test('GET one carries its typed inputs (UX-04)', () async {
@@ -214,7 +208,7 @@ void main() {
 
       final response = await client.send('GET', path);
 
-      expectContract(response, path: path, status: 200);
+      contract.expectAnswer(response, path: path, status: 200);
       final inputs = response.json['inputs']! as List<Object?>;
       expect(inputs.first, {
         'name': 'releaseVersion',
@@ -231,34 +225,35 @@ void main() {
       final builtin = await client.builtin('test');
       final path = '${client.base}/$id';
 
-      expectContract(
-        await client.send('PUT', path, {'yaml': echoWorkflow}),
-        path: path,
-        method: 'PUT',
-        status: 200,
-      );
-      expectContract(
-        await client.send('PUT', path, {'yaml': 'nope'}),
-        path: path,
-        method: 'PUT',
-        status: 422,
-      );
-      expectContract(
-        await client.send('PUT', '${client.base}/$builtin', {
-          'yaml': echoWorkflow,
-        }),
-        path: '${client.base}/$builtin',
-        method: 'PUT',
-        status: 409,
-      );
-      expectContract(
-        await client.send('PUT', '${client.base}/wf_nope', {
-          'yaml': echoWorkflow,
-        }),
-        path: '${client.base}/wf_nope',
-        method: 'PUT',
-        status: 404,
-      );
+      contract
+        ..expectAnswer(
+          await client.send('PUT', path, {'yaml': echoWorkflow}),
+          path: path,
+          method: 'PUT',
+          status: 200,
+        )
+        ..expectAnswer(
+          await client.send('PUT', path, {'yaml': 'nope'}),
+          path: path,
+          method: 'PUT',
+          status: 422,
+        )
+        ..expectAnswer(
+          await client.send('PUT', '${client.base}/$builtin', {
+            'yaml': echoWorkflow,
+          }),
+          path: '${client.base}/$builtin',
+          method: 'PUT',
+          status: 409,
+        )
+        ..expectAnswer(
+          await client.send('PUT', '${client.base}/wf_nope', {
+            'yaml': echoWorkflow,
+          }),
+          path: '${client.base}/wf_nope',
+          method: 'PUT',
+          status: 404,
+        );
     });
 
     test('PATCH 200, 400, 404 and 409', () async {
@@ -271,7 +266,7 @@ void main() {
         ('${client.base}/wf_nope', {'archived': true}, 404),
         ('${client.base}/$builtin', {'archived': true}, 409),
       ]) {
-        expectContract(
+        contract.expectAnswer(
           await client.send('PATCH', path, body),
           path: path,
           method: 'PATCH',
@@ -284,24 +279,25 @@ void main() {
       final id = await client.create('mine', echoWorkflow);
       final builtin = await client.builtin('test');
 
-      expectContract(
-        await client.send('DELETE', '${client.base}/$id'),
-        path: '${client.base}/$id',
-        method: 'DELETE',
-        status: 204,
-      );
-      expectContract(
-        await client.send('DELETE', '${client.base}/$id'),
-        path: '${client.base}/$id',
-        method: 'DELETE',
-        status: 404,
-      );
-      expectContract(
-        await client.send('DELETE', '${client.base}/$builtin'),
-        path: '${client.base}/$builtin',
-        method: 'DELETE',
-        status: 409,
-      );
+      contract
+        ..expectAnswer(
+          await client.send('DELETE', '${client.base}/$id'),
+          path: '${client.base}/$id',
+          method: 'DELETE',
+          status: 204,
+        )
+        ..expectAnswer(
+          await client.send('DELETE', '${client.base}/$id'),
+          path: '${client.base}/$id',
+          method: 'DELETE',
+          status: 404,
+        )
+        ..expectAnswer(
+          await client.send('DELETE', '${client.base}/$builtin'),
+          path: '${client.base}/$builtin',
+          method: 'DELETE',
+          status: 409,
+        );
     });
   });
 
@@ -311,36 +307,37 @@ void main() {
       final path = '${client.base}/$id/dispatch';
 
       final accepted = await client.dispatch(id);
-      expectContract(accepted, path: path, method: 'POST', status: 202);
-      expectContract(
-        await client.dispatch(id, {'bump': 'huge'}),
-        path: path,
-        method: 'POST',
-        status: 400,
-      );
-      expectContract(
-        await client.dispatch(id, {
-          'flavors': ['nope'],
-        }),
-        path: path,
-        method: 'POST',
-        status: 422,
-      );
-      expectContract(
-        await client.dispatch('wf_nope'),
-        path: '${client.base}/wf_nope/dispatch',
-        method: 'POST',
-        status: 404,
-      );
+      contract
+        ..expectAnswer(accepted, path: path, method: 'POST', status: 202)
+        ..expectAnswer(
+          await client.dispatch(id, {'bump': 'huge'}),
+          path: path,
+          method: 'POST',
+          status: 400,
+        )
+        ..expectAnswer(
+          await client.dispatch(id, {
+            'flavors': ['nope'],
+          }),
+          path: path,
+          method: 'POST',
+          status: 422,
+        )
+        ..expectAnswer(
+          await client.dispatch('wf_nope'),
+          path: '${client.base}/wf_nope/dispatch',
+          method: 'POST',
+          status: 404,
+        );
       engine.git.fetchFailure = const GitException('down');
-      expectContract(
+      contract.expectAnswer(
         await client.dispatch(id),
         path: path,
         method: 'POST',
         status: 502,
       );
       engine.git.fetchFailure = const SecretsLockedException('locked');
-      expectContract(
+      contract.expectAnswer(
         await client.dispatch(id),
         path: path,
         method: 'POST',
@@ -354,14 +351,14 @@ void main() {
 
       final planned = await client.send('POST', '$path?dryRun=true');
 
-      expectContract(planned, path: path, method: 'POST', status: 200);
+      contract.expectAnswer(planned, path: path, method: 'POST', status: 200);
       final plan = DispatchPlan.fromJson(planned.json);
       expect(plan.build, 1);
       expect(
         plan.skipped.map((job) => job.reason),
         contains('no Firebase app id for default'),
       );
-      expectContract(
+      contract.expectAnswer(
         await client.send('POST', '$path?dryRun=maybe'),
         path: path,
         method: 'POST',
@@ -391,7 +388,11 @@ void main() {
         ('/projects/prj_nope/runs', 404),
       ]) {
         final response = await client.send('GET', path);
-        expectContract(response, path: path.split('?').first, status: status);
+        contract.expectAnswer(
+          response,
+          path: path.split('?').first,
+          status: status,
+        );
       }
     });
 
@@ -407,7 +408,7 @@ void main() {
         ('/runs/run_nope/rerun-failed', 404),
         ('/runs/run_nope/run-again', 404),
       ]) {
-        expectContract(
+        contract.expectAnswer(
           await client.send('POST', path),
           path: path,
           method: 'POST',
@@ -419,7 +420,7 @@ void main() {
         ('/runs/${run.id}/rerun-failed', 409),
         ('/runs/${run.id}/run-again', 202),
       ]) {
-        expectContract(
+        contract.expectAnswer(
           await client.send('POST', path),
           path: path,
           method: 'POST',
@@ -433,34 +434,35 @@ void main() {
       final run = Run.fromJson((await client.dispatch(id)).json);
       await client.until(run.id, {RunState.waitingForApproval});
 
-      expectContract(
-        await client.send('GET', '/runs/${run.id}'),
-        path: '/runs/${run.id}',
-        status: 200,
-      );
-      expectContract(
-        await client.send('GET', '/runs/run_nope'),
-        path: '/runs/run_nope',
-        status: 404,
-      );
-      expectContract(
-        await client.send('POST', '/runs/${run.id}/cancel'),
-        path: '/runs/${run.id}/cancel',
-        method: 'POST',
-        status: 200,
-      );
-      expectContract(
-        await client.send('POST', '/runs/${run.id}/cancel'),
-        path: '/runs/${run.id}/cancel',
-        method: 'POST',
-        status: 409,
-      );
-      expectContract(
-        await client.send('POST', '/runs/run_nope/cancel'),
-        path: '/runs/run_nope/cancel',
-        method: 'POST',
-        status: 404,
-      );
+      contract
+        ..expectAnswer(
+          await client.send('GET', '/runs/${run.id}'),
+          path: '/runs/${run.id}',
+          status: 200,
+        )
+        ..expectAnswer(
+          await client.send('GET', '/runs/run_nope'),
+          path: '/runs/run_nope',
+          status: 404,
+        )
+        ..expectAnswer(
+          await client.send('POST', '/runs/${run.id}/cancel'),
+          path: '/runs/${run.id}/cancel',
+          method: 'POST',
+          status: 200,
+        )
+        ..expectAnswer(
+          await client.send('POST', '/runs/${run.id}/cancel'),
+          path: '/runs/${run.id}/cancel',
+          method: 'POST',
+          status: 409,
+        )
+        ..expectAnswer(
+          await client.send('POST', '/runs/run_nope/cancel'),
+          path: '/runs/run_nope/cancel',
+          method: 'POST',
+          status: 404,
+        );
     });
 
     test(
@@ -475,7 +477,7 @@ void main() {
           '/jobs/${run.jobs.single.id}',
         );
 
-        expectContract(
+        contract.expectAnswer(
           response,
           path: '/jobs/${run.jobs.single.id}',
           status: 200,

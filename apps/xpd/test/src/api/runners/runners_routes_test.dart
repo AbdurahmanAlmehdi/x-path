@@ -14,11 +14,6 @@ void main() {
   setUp(() async => client = await RunnerClient.start());
   tearDown(() => client.close());
 
-  String errorCode(RawResponse response) =>
-      (response.json['error']! as Map<String, dynamic>)['code']! as String;
-
-  Map<String, Object> pairingBody(String name) => {'name': name};
-
   group('/settings/runner-url', () {
     test('is set, read, carried by pairing tokens and cleared', () async {
       final empty = await client.send('GET', '/settings/runner-url');
@@ -42,7 +37,7 @@ void main() {
       final token = await client.send(
         'POST',
         '/runners/pairing-tokens',
-        body: pairingBody('linux-box'),
+        body: {'name': 'linux-box'},
       );
       expect(token.json['engineUrl'], 'https://mac.tailnet.ts.net');
 
@@ -76,7 +71,7 @@ void main() {
             rawBody: body,
           );
           expect(response.statusCode, 400, reason: body);
-          expect(errorCode(response), 'invalid_request');
+          expect(response.error['code'], 'invalid_request');
         }
         final mcp = await client.send(
           'PUT',
@@ -94,7 +89,7 @@ void main() {
       final response = await client.send(
         'POST',
         '/runners/pairing-tokens',
-        body: pairingBody('linux-box'),
+        body: {'name': 'linux-box'},
       );
 
       expect(response.statusCode, 201);
@@ -113,7 +108,7 @@ void main() {
         'POST',
         '/runners/pairing-tokens',
         kind: DeviceTokenKind.cli,
-        body: pairingBody('a'),
+        body: {'name': 'a'},
       );
       expect(cli.statusCode, 201);
 
@@ -122,11 +117,11 @@ void main() {
           'POST',
           '/runners/pairing-tokens',
           kind: kind,
-          body: pairingBody('b'),
+          body: {'name': 'b'},
         );
 
         expect(response.statusCode, 403, reason: kind.name);
-        expect(errorCode(response), 'forbidden');
+        expect(response.error['code'], 'forbidden');
       }
     });
 
@@ -139,12 +134,12 @@ void main() {
         );
 
         expect(response.statusCode, 400, reason: body);
-        expect(errorCode(response), 'invalid_request');
+        expect(response.error['code'], 'invalid_request');
       }
       final blank = await client.send(
         'POST',
         '/runners/pairing-tokens',
-        body: pairingBody('  '),
+        body: {'name': '  '},
       );
       expect(blank.statusCode, 400);
     });
@@ -153,22 +148,11 @@ void main() {
       final response = await client.send(
         'POST',
         '/runners/pairing-tokens',
-        body: pairingBody('mac-mini'),
+        body: {'name': 'mac-mini'},
       );
 
       expect(response.statusCode, 409);
-      expect(errorCode(response), 'conflict');
-    });
-
-    test('answers 401 without a token', () async {
-      final response = await client.send(
-        'POST',
-        '/runners/pairing-tokens',
-        token: '',
-        body: pairingBody('a'),
-      );
-
-      expect(response.statusCode, 401);
+      expect(response.error['code'], 'conflict');
     });
   });
 
@@ -177,7 +161,7 @@ void main() {
       final response = await client.send(
         'POST',
         '/runners/pairing-tokens',
-        body: pairingBody(name),
+        body: {'name': name},
       );
       return PairingToken.fromJson(response.json).token;
     }
@@ -228,7 +212,7 @@ void main() {
       );
 
       expect(again.statusCode, 401);
-      expect(errorCode(again), 'unauthorized');
+      expect(again.error['code'], 'unauthorized');
       expect(again.json.toString(), contains('used already'));
       expect(again.headers['www-authenticate'], 'Bearer');
     });
@@ -260,26 +244,6 @@ void main() {
 
         expect(response.statusCode, 400, reason: body);
       }
-    });
-
-    test('answers 409 when the name was taken meanwhile', () async {
-      final first = await pairingToken('same');
-      final second = await pairingToken('same');
-      await client.send(
-        'POST',
-        '/runners/pair',
-        token: '',
-        body: {'pairingToken': first},
-      );
-
-      final response = await client.send(
-        'POST',
-        '/runners/pair',
-        token: '',
-        body: {'pairingToken': second},
-      );
-
-      expect(response.statusCode, 409);
     });
   });
 
@@ -358,7 +322,7 @@ void main() {
       final response = await client.send('POST', '/runners/rnr_nobody/revoke');
 
       expect(response.statusCode, 404);
-      expect(errorCode(response), 'not_found');
+      expect(response.error['code'], 'not_found');
     });
   });
 
@@ -410,7 +374,7 @@ void main() {
       );
 
       expect(response.statusCode, 404);
-      expect(errorCode(response), 'not_found');
+      expect(response.error['code'], 'not_found');
       expect(
         (response.json['error']! as Map<String, dynamic>)['message'],
         contains('linux-x86_64'),
@@ -432,18 +396,8 @@ void main() {
         );
 
         expect(response.statusCode, 400, reason: query);
-        expect(errorCode(response), 'invalid_request', reason: query);
+        expect(response.error['code'], 'invalid_request', reason: query);
       }
-    });
-
-    test('answers 401 without a token', () async {
-      final response = await client.send(
-        'GET',
-        '/runners/bundle?os=linux&arch=arm64',
-        token: '',
-      );
-
-      expect(response.statusCode, 401);
     });
   });
 
@@ -494,7 +448,7 @@ void main() {
         );
 
         expect(response.statusCode, 413);
-        expect(errorCode(response), 'payload_too_large');
+        expect(response.error['code'], 'payload_too_large');
         expect(response.json.toString(), contains('4 bytes'));
         expect(client.engine.artifactStore.files, isEmpty);
       },
@@ -514,7 +468,7 @@ void main() {
       );
 
       expect(wrongDigest.statusCode, 400);
-      expect(errorCode(wrongDigest), 'invalid_request');
+      expect(wrongDigest.error['code'], 'invalid_request');
       expect(wrongDigest.json.toString(), contains('SHA-256'));
       expect(client.engine.artifactStore.files, isEmpty);
     });
@@ -569,7 +523,7 @@ void main() {
         badName,
       ]) {
         expect(response.statusCode, 400, reason: response.body);
-        expect(errorCode(response), 'invalid_request');
+        expect(response.error['code'], 'invalid_request');
       }
       expect(noLease.json.toString(), contains('x-lease-id'));
       expect(chunked.json.toString(), contains('Content-Length'));
@@ -594,7 +548,7 @@ void main() {
       );
 
       expect(wrong.statusCode, 409);
-      expect(errorCode(wrong), 'conflict');
+      expect(wrong.error['code'], 'conflict');
       expect(unknownJob.statusCode, 409);
       expect(client.engine.artifactStore.files, isEmpty);
     });

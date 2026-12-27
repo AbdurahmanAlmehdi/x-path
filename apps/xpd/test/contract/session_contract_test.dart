@@ -1,8 +1,6 @@
 @Tags(['contract'])
 library;
 
-import 'dart:convert';
-
 import 'package:test/test.dart';
 import 'package:xp_api/testing.dart';
 import 'package:xp_api/xp_api.dart';
@@ -19,33 +17,6 @@ void main() {
   setUp(() async => engine = await TestEngine.start());
   tearDown(() => engine.close());
 
-  Future<RawResponse> expectContract(
-    String method,
-    String path,
-    int status, {
-    String? token,
-    Map<String, String> headers = const {},
-    Object? body,
-    String? documentedPath,
-  }) async {
-    final response = await engine.request(
-      path,
-      method: method,
-      token: token,
-      headers: headers,
-      body: body == null ? null : jsonEncode(body),
-    );
-    expect(response.statusCode, status, reason: response.body);
-    contract.expectResponse(
-      method: method,
-      path: documentedPath ?? path,
-      statusCode: response.statusCode,
-      contentType: response.contentType,
-      body: response.body,
-    );
-    return response;
-  }
-
   test('request bodies match their schemas', () {
     expect(
       contract.validateSchema('SignInRequest', {'code': 'abcd-efgh'}),
@@ -56,28 +27,32 @@ void main() {
 
   test('POST /people/{id}/sign-in-codes 201, 401, 403 and 404', () async {
     const documented = '/people/{id}/sign-in-codes';
-    final created = await expectContract(
+    final created = await contract.expectRequest(
+      engine,
       'POST',
       '/people/${testOwner.id}/sign-in-codes',
       201,
       documentedPath: documented,
     );
     expect(contract.validateSchema('SignInCode', created.json), isEmpty);
-    await expectContract(
+    await contract.expectRequest(
+      engine,
       'POST',
       '/people/${testOwner.id}/sign-in-codes',
       401,
       token: '',
       documentedPath: documented,
     );
-    await expectContract(
+    await contract.expectRequest(
+      engine,
       'POST',
       '/people/${testOwner.id}/sign-in-codes',
       403,
       token: await engine.tokenFor(PersonRole.viewer),
       documentedPath: documented,
     );
-    await expectContract(
+    await contract.expectRequest(
+      engine,
       'POST',
       '/people/per_nope/sign-in-codes',
       404,
@@ -89,7 +64,8 @@ void main() {
     final origin = {'origin': engine.loopbackOrigin};
     final code = (await engine.signIn.issue(testOwner.id)).code;
 
-    await expectContract(
+    await contract.expectRequest(
+      engine,
       'POST',
       '/session',
       200,
@@ -97,7 +73,8 @@ void main() {
       headers: origin,
       body: {'code': code},
     );
-    await expectContract(
+    await contract.expectRequest(
+      engine,
       'POST',
       '/session',
       400,
@@ -105,7 +82,8 @@ void main() {
       headers: origin,
       body: const {},
     );
-    await expectContract(
+    await contract.expectRequest(
+      engine,
       'POST',
       '/session',
       403,
@@ -113,7 +91,8 @@ void main() {
       headers: {'origin': 'http://evil.example'},
       body: {'code': code},
     );
-    await expectContract(
+    await contract.expectRequest(
+      engine,
       'POST',
       '/session',
       403,
@@ -121,7 +100,8 @@ void main() {
       body: {'code': code},
     );
     for (var i = 0; i < 20; i++) {
-      await expectContract(
+      await contract.expectRequest(
+        engine,
         'POST',
         '/session',
         401,
@@ -130,7 +110,8 @@ void main() {
         body: {'code': code},
       );
     }
-    await expectContract(
+    await contract.expectRequest(
+      engine,
       'POST',
       '/session',
       429,
@@ -143,22 +124,25 @@ void main() {
   test('DELETE /session 204, 401 and 403', () async {
     final cookie = await engine.signInBrowser();
 
-    await expectContract(
+    await contract.expectRequest(
+      engine,
       'DELETE',
       '/session',
       403,
       token: '',
       headers: {'cookie': cookie},
     );
-    await expectContract('DELETE', '/session', 403);
-    await expectContract(
+    await contract.expectRequest(engine, 'DELETE', '/session', 403);
+    await contract.expectRequest(
+      engine,
       'DELETE',
       '/session',
       204,
       token: '',
       headers: engine.browser(cookie),
     );
-    await expectContract(
+    await contract.expectRequest(
+      engine,
       'DELETE',
       '/session',
       401,

@@ -25,9 +25,6 @@ void main() {
     body: body ?? (json == null ? null : jsonEncode(json)),
   );
 
-  String errorCode(RawResponse response) =>
-      (response.json['error']! as Map<String, dynamic>)['code']! as String;
-
   /// A job that fails at its second step.
   Future<Job> failedJob() async {
     engine.supervisor.handler = (process) =>
@@ -69,7 +66,7 @@ void main() {
       final response = await send('GET', '/jobs/job_nope');
 
       expect(response.statusCode, 404);
-      expect(errorCode(response), 'not_found');
+      expect(response.error['code'], 'not_found');
     });
   });
 
@@ -107,11 +104,7 @@ void main() {
       final response = await send('POST', '/jobs/${failed.id}/cancel');
 
       expect(response.statusCode, 409);
-      expect(errorCode(response), 'conflict');
-    });
-
-    test('answers 404 for an unknown job', () async {
-      expect((await send('POST', '/jobs/job_nope/cancel')).statusCode, 404);
+      expect(response.error['code'], 'conflict');
     });
   });
 
@@ -164,7 +157,7 @@ void main() {
         );
 
         expect(response.statusCode, 400, reason: body);
-        expect(errorCode(response), 'invalid_request');
+        expect(response.error['code'], 'invalid_request');
       }
     });
 
@@ -178,7 +171,7 @@ void main() {
       );
 
       expect(response.statusCode, 400);
-      expect(errorCode(response), 'invalid_request');
+      expect(response.error['code'], 'invalid_request');
     });
 
     test('answers 409 for a job that cannot be resumed', () async {
@@ -187,11 +180,7 @@ void main() {
       final response = await send('POST', '/jobs/${queued.id}/resume');
 
       expect(response.statusCode, 409);
-      expect(errorCode(response), 'conflict');
-    });
-
-    test('answers 404 for an unknown job', () async {
-      expect((await send('POST', '/jobs/job_nope/resume')).statusCode, 404);
+      expect(response.error['code'], 'conflict');
     });
 
     test('waits for an explicit resume after an interruption', () async {

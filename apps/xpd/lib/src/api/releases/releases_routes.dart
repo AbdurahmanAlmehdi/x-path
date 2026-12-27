@@ -28,13 +28,11 @@ import 'package:xpd/src/api/workflows/workflows_routes.dart';
 /// that may not answers `403 forbidden`. A run a request starts records who
 /// asked.
 class ReleasesRoutes {
-  /// Creates the routes over [_releases].
   const new(this._releases, this._notes);
 
   final ReleaseService _releases;
   final ReleaseNotesService _notes;
 
-  /// Registers the routes on [router].
   void addTo(ApiRouter router) {
     router
       ..get('/releases', _list)

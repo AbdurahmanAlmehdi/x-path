@@ -7,7 +7,6 @@ import 'package:xpd/src/cli/xpd_context.dart';
 /// `xpd settings`: the engine's settings, on the engine machine, without a
 /// token. What `xp settings` is through the API.
 class SettingsCommand extends Command<int> {
-  /// Creates the command.
   new(this._context) {
     addSubcommand(SettingsPublicUrlCommand(_context));
   }
@@ -29,7 +28,6 @@ class SettingsCommand extends Command<int> {
 /// sign in through the proxy without a token. A running engine uses the new
 /// URL at once.
 class SettingsPublicUrlCommand extends XpdCommand {
-  /// Creates the command.
   new(super.context) {
     argParser.addFlag(
       'clear',

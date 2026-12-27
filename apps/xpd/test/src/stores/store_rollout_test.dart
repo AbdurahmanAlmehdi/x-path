@@ -23,38 +23,18 @@ void main() {
   late InMemoryReleaseRepository releases;
   late StoreRolloutStep step;
 
-  void assign(String kind, String secretKey) => database.connection
-    ..execute(
-      'INSERT INTO credential (id, name, kind, secret_key) VALUES (?, ?, ?, ?)',
-      ['cred_$kind', 'cred_$kind', kind, secretKey],
-    )
-    ..execute(
-      'INSERT INTO credential_assignment (flavor_id, kind, credential_id) '
-      'VALUES (?, ?, ?)',
-      ['prod', kind, 'cred_$kind'],
-    );
-
   setUp(() async {
     final clock = ManualClock(DateTime.utc(2026, 10, 26, 12));
     database = SqliteDatabase.openInMemory();
     addTearDown(database.close);
-    database.connection
-      ..execute(
-        'INSERT INTO project (id, host, source_key, github_repo_id, remote, '
-        "default_base_branch) VALUES ('prj_1', 'github.com', '1', 1, "
-        "'https://github.com/a/b.git', 'main')",
-      )
-      ..execute(
-        'INSERT INTO app (id, project_id, path, framework, store_country) '
-        "VALUES ('app_1', 'prj_1', '.', 'flutter', 'sa')",
-      )
-      ..execute(
-        'INSERT INTO flavor (id, app_id, name, entrypoint, ios_bundle_id, '
-        'android_app_id) VALUES (?, ?, ?, ?, ?, ?)',
-        ['prod', 'app_1', 'prod', 'lib/main.dart', _bundleId, _package],
-      );
-    assign('asc_key', 'asc.prod');
-    assign('play_sa', 'play.prod');
+    seedApp(database);
+    database.connection.execute(
+      'INSERT INTO flavor (id, app_id, name, entrypoint, ios_bundle_id, '
+      'android_app_id) VALUES (?, ?, ?, ?, ?, ?)',
+      ['prod', 'app_1', 'prod', 'lib/main.dart', _bundleId, _package],
+    );
+    assignCredential(database, 'prod', 'asc_key', 'asc.prod');
+    assignCredential(database, 'prod', 'play_sa', 'play.prod');
     secrets = MemorySecretStore();
     asc = await FakeAscServer.start(now: clock.now);
     addTearDown(asc.close);
@@ -124,7 +104,7 @@ void main() {
   Future<StoreRolloutResult> roll(RolloutRequest request) async {
     final outcome = await step.run(
       StoreRolloutInput(releaseId: 'rel_1', request: request),
-      _Context(),
+      IdleStepContext(),
     );
     return (outcome as StepSucceeded<StoreRolloutResult>).result;
   }
@@ -178,29 +158,4 @@ void main() {
     expect(track.last.status, 'inProgress');
     expect(track.last.userFraction, 0.5);
   });
-}
-
-class _Context implements StepContext {
-  @override
-  String get jobId => 'job_1';
-
-  @override
-  int get ordinal => 0;
-
-  @override
-  bool get isStopping => false;
-
-  @override
-  Future<String> readDartDefines(String secretKey) =>
-      throw StateError('This step reads no define file.');
-
-  @override
-  Future<String> writeSecretFile(String name, String contents) =>
-      throw StateError('This step writes no secret file.');
-
-  @override
-  Future<ProcessExit> run(
-    ProcessCommand command, {
-    void Function(OutputLine line)? onLine,
-  }) => throw StateError('no process');
 }

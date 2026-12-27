@@ -9,10 +9,8 @@ import 'package:xpd/src/api/tokens/tokens_routes.dart';
 /// `GET /me`: the person the token that asks belongs to, and what it may do
 /// (D16), so a client hides what it may not do without deciding it itself.
 class MeRoutes {
-  /// Creates the route.
   const new();
 
-  /// Registers the route on [router].
   void addTo(ApiRouter router) {
     router.get('/me', _me);
   }

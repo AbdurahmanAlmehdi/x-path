@@ -3,7 +3,6 @@
 /// never set them on an engine that releases real apps. `xpd serve` says so
 /// when one is set.
 class TestEndpoints {
-  /// Creates the settings.
   const new({
     this.githubApiUrl,
     this.firebaseUrl,

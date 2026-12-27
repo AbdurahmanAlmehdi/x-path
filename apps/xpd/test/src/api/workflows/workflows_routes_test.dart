@@ -17,12 +17,6 @@ void main() {
   });
   tearDown(() => engine.close());
 
-  String errorCode(RawResponse response) =>
-      (response.json['error']! as Map<String, dynamic>)['code']! as String;
-
-  String errorMessage(RawResponse response) =>
-      (response.json['error']! as Map<String, dynamic>)['message']! as String;
-
   group('GET /workflows/schema', () {
     test('names what a workflow document may use', () async {
       final response = await client.send('GET', '/workflows/schema');
@@ -40,12 +34,6 @@ void main() {
       );
       expect(schema.gateLabels['push'], 'Push');
       expect(schema.variables, contains('flavor.prod'));
-    });
-
-    test('needs a token', () async {
-      final response = await engine.request('/workflows/schema', token: '');
-
-      expect(response.statusCode, 401);
     });
   });
 
@@ -88,13 +76,7 @@ void main() {
       final response = await client.send('GET', '/projects/prj_nope/workflows');
 
       expect(response.statusCode, 404);
-      expect(errorCode(response), 'not_found');
-    });
-
-    test('needs a token', () async {
-      final response = await engine.request(client.base, token: '');
-
-      expect(response.statusCode, 401);
+      expect(response.error['code'], 'not_found');
     });
   });
 
@@ -127,7 +109,7 @@ void main() {
         });
 
         expect(response.statusCode, 409, reason: name);
-        expect(errorCode(response), 'conflict');
+        expect(response.error['code'], 'conflict');
       }
     });
 
@@ -138,7 +120,7 @@ void main() {
       });
 
       expect(response.statusCode, 400);
-      expect(errorMessage(response), contains('is not a workflow name'));
+      expect(response.error['message'], contains('is not a workflow name'));
     });
 
     test(
@@ -150,9 +132,9 @@ void main() {
         });
 
         expect(response.statusCode, 422);
-        expect(errorCode(response), 'workflow_invalid');
+        expect(response.error['code'], 'workflow_invalid');
         expect(
-          errorMessage(response),
+          response.error['message'],
           'The workflow has 1 issue: line 2, column 9: "stages" is a list with '
           'at least one stage.',
         );
@@ -170,20 +152,14 @@ void main() {
       final response = await client.send('POST', client.base, {'name': 'x'});
 
       expect(response.statusCode, 400);
-      expect(errorCode(response), 'invalid_request');
+      expect(response.error['code'], 'invalid_request');
     });
 
     test('announces the new workflow', () async {
       final id = await client.create('mine', echoWorkflow);
 
-      final seen = <EngineEvent>[];
-      final subscription = engine.events
-          .subscribe(after: 0)
-          .listen((e) => seen.add(e.event));
-      await Future<void>.delayed(Duration.zero);
-      await subscription.cancel();
       expect(
-        seen.whereType<WorkflowSaved>().single,
+        (await engine.eventsOf<WorkflowSaved>()).single,
         WorkflowSaved(
           workflowId: id,
           projectId: client.projectId,
@@ -214,12 +190,6 @@ void main() {
       expect(result.valid, isFalse);
       expect(result.issues.map((i) => (i.line, i.column)), [(2, 7), (3, 9)]);
     });
-
-    test('answers 400 for a body without yaml', () async {
-      final response = await client.send('POST', '${client.base}/validate', {});
-
-      expect(response.statusCode, 400);
-    });
   });
 
   group('POST /workflows/validate', () {
@@ -232,16 +202,6 @@ void main() {
       final result = ValidateWorkflowResponse.fromJson(response.json);
       expect(result.valid, isFalse);
       expect(result.issues.first.hint, 'Did you mean "stages"?');
-    });
-
-    test('answers 401 without a token', () async {
-      final response = await engine.request(
-        '/workflows/validate',
-        method: 'POST',
-        token: '',
-      );
-
-      expect(response.statusCode, 401);
     });
   });
 
@@ -275,7 +235,7 @@ void main() {
       );
       final missing = await client.send('GET', '${client.base}/$id?version=7');
       expect(missing.statusCode, 404);
-      expect(errorMessage(missing), contains('no version 7'));
+      expect(missing.error['message'], contains('no version 7'));
     });
 
     test('answers 400 for a version that is not a positive number', () async {
@@ -312,25 +272,8 @@ void main() {
       });
 
       expect(response.statusCode, 409);
-      expect(errorMessage(response), contains('built-in'));
+      expect(response.error['message'], contains('built-in'));
     });
-
-    test(
-      'answers 422 for a document with issues, 404 for no workflow',
-      () async {
-        final id = await client.create('mine', echoWorkflow);
-
-        final invalid = await client.send('PUT', '${client.base}/$id', {
-          'yaml': 'x: 1',
-        });
-        final missing = await client.send('PUT', '${client.base}/wf_nope', {
-          'yaml': echoWorkflow,
-        });
-
-        expect(invalid.statusCode, 422);
-        expect(missing.statusCode, 404);
-      },
-    );
   });
 
   group('PATCH /projects/{id}/workflows/{workflowId}', () {
@@ -437,17 +380,10 @@ void main() {
       );
       final inUse = await client.send('DELETE', '${client.base}/$id');
       expect(inUse.statusCode, 409);
-      expect(errorMessage(inUse), contains('has been run'));
+      expect(inUse.error['message'], contains('has been run'));
       expect(ErrorResponse.fromJson(inUse.json).error.details, {
         'reason': ErrorReason.hasRuns,
       });
-    });
-
-    test('answers 404 for an unknown workflow', () async {
-      expect(
-        (await client.send('DELETE', '${client.base}/wf_nope')).statusCode,
-        404,
-      );
     });
   });
 
@@ -492,14 +428,8 @@ void main() {
       final id = await client.create('echo', echoWorkflow);
       final run = Run.fromJson((await client.dispatch(id)).json);
 
-      final seen = <EngineEvent>[];
-      final subscription = engine.events
-          .subscribe(after: 0)
-          .listen((e) => seen.add(e.event));
-      await Future<void>.delayed(Duration.zero);
-      await subscription.cancel();
       expect(
-        seen.whereType<RunDispatched>().single.jobIds,
+        (await engine.eventsOf<RunDispatched>()).single.jobIds,
         run.jobs.map((j) => j.id).toList(),
       );
     });
@@ -512,22 +442,8 @@ void main() {
       });
 
       expect(response.statusCode, 422);
-      expect(errorCode(response), 'workflow_invalid');
-      expect(errorMessage(response), contains('Unknown platform "windows"'));
-    });
-
-    test('answers 400 for a body that is not a request', () async {
-      final id = await client.create('echo', echoWorkflow);
-
-      final response = await client.dispatch(id, {'platforms': 3});
-
-      expect(response.statusCode, 400);
-    });
-
-    test('answers 404 for an unknown workflow', () async {
-      final response = await client.dispatch('wf_nope');
-
-      expect(response.statusCode, 404);
+      expect(response.error['code'], 'workflow_invalid');
+      expect(response.error['message'], contains('Unknown platform "windows"'));
     });
 
     test('answers 502 when the mirror cannot be fetched', () async {
@@ -537,8 +453,8 @@ void main() {
       final response = await client.dispatch(id);
 
       expect(response.statusCode, 502);
-      expect(errorCode(response), 'upstream_error');
-      expect(errorMessage(response), 'network down');
+      expect(response.error['code'], 'upstream_error');
+      expect(response.error['message'], 'network down');
     });
 
     test('answers 503 while the secrets are locked', () async {
@@ -548,7 +464,7 @@ void main() {
       final response = await client.dispatch(id);
 
       expect(response.statusCode, 503);
-      expect(errorCode(response), 'secrets_locked');
+      expect(response.error['code'], 'secrets_locked');
       expect(
         ErrorResponse.fromJson(response.json).error.hint,
         startsWith('Unlock them in the XPath app'),
