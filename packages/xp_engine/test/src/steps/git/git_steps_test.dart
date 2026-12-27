@@ -30,7 +30,6 @@ void main() {
     Future<void> prepareJob({
       StepState state = StepState.succeeded,
       Map<String, dynamic>? result = const {'commit': 'bumpsha'},
-      String kind = 'version.bump',
     }) async {
       await jobs.create(
         JobRecord(
@@ -52,7 +51,7 @@ void main() {
           StepRecord(
             jobId: 'job_1',
             ordinal: 1,
-            kind: kind,
+            kind: 'version.bump',
             sideEffect: true,
             input: const {},
             state: state,
@@ -85,7 +84,6 @@ void main() {
         'path': '/p',
         'sha': 's',
       });
-      expect(const GitCheckoutResult(path: '/p', sha: 's').props, ['/p', 's']);
     });
 
     test('checks out the dispatched commit', () async {
@@ -190,11 +188,6 @@ void main() {
         ),
         {'name': 't', 'sha': 's', 'reused': true},
       );
-      expect(const GitTagResult(name: 't', sha: 's', reused: false).props, [
-        't',
-        's',
-        false,
-      ]);
     });
 
     test('tags the head of the worktree', () async {
@@ -265,13 +258,6 @@ void main() {
           ),
         ),
         {'name': 'release/1.2.3', 'outcome': 'updated'},
-      );
-      expect(
-        const GitReleaseBranchResult(
-          name: 'b',
-          outcome: BranchOutcome.created,
-        ).props,
-        ['b', BranchOutcome.created],
       );
     });
 

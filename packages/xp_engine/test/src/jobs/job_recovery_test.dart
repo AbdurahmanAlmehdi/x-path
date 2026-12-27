@@ -245,13 +245,7 @@ void main() {
       );
     }
 
-    final report = await JobRecovery(
-      jobs: jobs,
-      killer: ProcessGroupKiller(control: control),
-      secretFiles: secretFiles,
-      events: events,
-      clock: clock,
-    ).recover();
+    final report = await recovery.recover();
 
     expect(report.resumable, [plain.id]);
     expect(report.waiting, [risky.id]);

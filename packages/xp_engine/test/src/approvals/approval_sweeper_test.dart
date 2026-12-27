@@ -5,28 +5,11 @@ import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 
 import '../../helpers/approval_harness.dart';
-
-/// A timer that does not tick by itself.
-class _ManualTimer implements Timer {
-  new(this.callback);
-
-  final void Function(Timer timer) callback;
-
-  @override
-  bool isActive = true;
-
-  @override
-  int get tick => 0;
-
-  @override
-  void cancel() => isActive = false;
-
-  void fire() => callback(this);
-}
+import '../../helpers/fakes.dart';
 
 void main() {
   late ApprovalHarness h;
-  late List<_ManualTimer> timers;
+  late List<ManualTimer> timers;
   late List<Duration> periods;
   late List<Object> errors;
 
@@ -35,7 +18,7 @@ void main() {
     onError: (error, _) => errors.add(error),
     timers: (period, callback) {
       periods.add(period);
-      final timer = _ManualTimer(callback);
+      final timer = ManualTimer(callback);
       timers.add(timer);
       return timer;
     },
@@ -108,7 +91,7 @@ void main() {
     final failing = await ApprovalHarness.create(approvals: _Failing());
     final quiet = ApprovalSweeper(
       service: failing.service,
-      timers: (period, callback) => _ManualTimer(callback),
+      timers: (period, callback) => ManualTimer(callback),
     );
 
     await expectLater(quiet.runNow(), completes);

@@ -59,7 +59,10 @@ class HousekeepingHarness {
     clock: clock,
   );
 
-  late final service = HousekeepingService(
+  late final HousekeepingService service = serviceOver(store);
+
+  /// A service whose artifact files are in [store].
+  HousekeepingService serviceOver(ArtifactStore store) => HousekeepingService(
     planner: planner,
     settings: settings,
     artifacts: artifacts,
@@ -94,7 +97,6 @@ class HousekeepingHarness {
     JobState state = JobState.succeeded,
     List<String> names = const ['app.aab'],
     int size = 100,
-    bool pinned = false,
     bool withSteps = true,
     Map<String, dynamic>? input,
   }) async {
@@ -136,7 +138,6 @@ class HousekeepingHarness {
           size: size,
           sha256: 'a' * 64,
           createdAt: ago(days: days),
-          pinned: pinned,
         ),
       );
     }
@@ -175,4 +176,28 @@ class HousekeepingHarness {
     await releases.create(record);
     return record;
   }
+}
+
+/// A store over [InMemoryArtifactStore] that cannot delete one path.
+class FailingStore implements ArtifactStore {
+  new(this._inner, this._failing);
+
+  final InMemoryArtifactStore _inner;
+  final String _failing;
+
+  @override
+  Future<void> delete(String path) async {
+    if (path == _failing) throw StateError('disk on fire');
+    await _inner.delete(path);
+  }
+
+  @override
+  Future<bool> exists(String path) => _inner.exists(path);
+
+  @override
+  Stream<List<int>> read(String path) => _inner.read(path);
+
+  @override
+  Future<void> write(String path, Stream<List<int>> content) =>
+      _inner.write(path, content);
 }

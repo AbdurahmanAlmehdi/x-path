@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:xp_api/xp_api.dart';
@@ -14,6 +13,7 @@ import 'package:xp_engine/src/releases/release_repository.dart';
 import 'package:xp_engine/src/releases/release_state_machine.dart';
 import 'package:xp_engine/src/releases/release_status.dart';
 import 'package:xp_engine/src/repositories/event_log.dart';
+import 'package:xp_engine/src/runners/serial_queues.dart';
 import 'package:xp_engine/src/scheduler/run_record.dart';
 import 'package:xp_engine/src/scheduler/run_service.dart';
 import 'package:xp_engine/src/steps/step.dart';
@@ -115,9 +115,7 @@ class ReleaseService implements ReleaseOpener {
   final Clock _clock;
   final DispatchWorkflow _dispatch;
   final Random _random;
-  final _tails = <String, Future<void>>{};
-
-  // -------------------------------------------------------------- opening
+  final _queues = SerialQueues();
 
   @override
   Future<Map<String, String>> open(ReleaseOpening opening) async {
@@ -350,8 +348,6 @@ class ReleaseService implements ReleaseOpener {
     return null;
   }
 
-  // -------------------------------------------------------------- reading
-
   /// The releases, newest first; only those of [projectId], of the app at
   /// [appPath] and in [state] if given. Each is brought up to date with its
   /// jobs first.
@@ -378,8 +374,6 @@ class ReleaseService implements ReleaseOpener {
   ///
   /// Throws a [ReleaseNotFoundException] if there is none.
   Future<Release> get(String id) async => (await sync(id)).toApi();
-
-  // --------------------------------------------------------------- syncing
 
   /// Brings the release [id] up to date with its jobs, and returns it. A
   /// release that is over stays as it is.
@@ -608,24 +602,16 @@ class ReleaseService implements ReleaseOpener {
     if (stores.any((entry) => entry.state == StoreState.rejected)) {
       return ReleaseState.rejected;
     }
-    final order = [
-      StoreState.uploaded,
-      StoreState.inReview,
-      StoreState.approved,
-      StoreState.live,
-    ];
     final least = stores
-        .map((entry) => order.indexOf(entry.state))
+        .map((entry) => _storeOrder.indexOf(entry.state))
         .reduce((a, b) => a < b ? a : b);
-    return switch (order[least]) {
+    return switch (_storeOrder[least]) {
       StoreState.uploaded => ReleaseState.uploaded,
       StoreState.inReview => ReleaseState.inReview,
       StoreState.approved => ReleaseState.approved,
       _ => ReleaseState.live,
     };
   }
-
-  // --------------------------------------------------------------- polling
 
   /// Asks the stores about the release [id] now, whatever was asked before
   /// (the manual refresh). Returns the release as it stands.
@@ -709,24 +695,23 @@ class ReleaseService implements ReleaseOpener {
     );
   }
 
+  static const List<StoreState> _storeOrder = [
+    StoreState.pending,
+    StoreState.uploaded,
+    StoreState.inReview,
+    StoreState.approved,
+    StoreState.live,
+  ];
+
   /// Whether the status in a store may move from [from] to [to]: forward
   /// only, and a rejection only of a build that is not approved yet.
   static bool _canAdvance(StoreState from, StoreState to) {
-    const order = [
-      StoreState.pending,
-      StoreState.uploaded,
-      StoreState.inReview,
-      StoreState.approved,
-      StoreState.live,
-    ];
     if (to == StoreState.rejected) {
       return from == StoreState.uploaded || from == StoreState.inReview;
     }
     return from != StoreState.rejected &&
-        order.indexOf(to) > order.indexOf(from);
+        _storeOrder.indexOf(to) > _storeOrder.indexOf(from);
   }
-
-  // ---------------------------------------------------------------- manual
 
   /// Sets the status of the release [id] in [store] to [state], on the
   /// owner's word, as the device [by]: "Apple approved" and "Apple live" for
@@ -795,8 +780,6 @@ class ReleaseService implements ReleaseOpener {
     })).toApi();
   }
 
-  // ----------------------------------------------------------- new builds
-
   /// Starts a new build of the same version of the rejected release [id]
   /// (D-17): the workflow that released it runs again on its release branch,
   /// with a new build number (D-11) and the inputs of the first dispatch. Its
@@ -832,8 +815,6 @@ class ReleaseService implements ReleaseOpener {
     );
   }
 
-  // ---------------------------------------------------------------- merging
-
   /// Requests the merge of the pull request of the release [id]: runs the
   /// `release-merge` workflow, whose merge waits for the owner's approval
   /// (D-13). The release must be `live`, which is when every store targeted
@@ -864,8 +845,6 @@ class ReleaseService implements ReleaseOpener {
       origin: origin,
     );
   }
-
-  // --------------------------------------------------------------- rollout
 
   /// Requests the rollout change [request] of the release [id] (U7a): runs
   /// the `release-rollout` workflow on the commit of the release, whose
@@ -940,8 +919,6 @@ class ReleaseService implements ReleaseOpener {
     );
   }
 
-  // ---------------------------------------------------------------- patches
-
   /// Requests [action] on the Shorebird patch [patchNumber] of the release
   /// [id] (U7b): runs the `shorebird-track` workflow, whose change waits for
   /// the owner's approval at `gate: prod_patch` (D-13).
@@ -987,8 +964,6 @@ class ReleaseService implements ReleaseOpener {
     );
     return run;
   }
-
-  // ----------------------------------------------------------------- texts
 
   /// Sets the texts the uploads of the release [id] send to the stores
   /// (U7b), as the device [by]. A blank text is cleared.
@@ -1036,8 +1011,6 @@ class ReleaseService implements ReleaseOpener {
     return ReleaseHistory(await _releases.events(id));
   }
 
-  // --------------------------------------------------------------- abandon
-
   /// Gives the release [id] up, as the device [by]. A run that still builds it
   /// is cancelled.
   ///
@@ -1080,8 +1053,6 @@ class ReleaseService implements ReleaseOpener {
       // Every job of the run ended already, or it is gone: nothing to stop.
     }
   }
-
-  // --------------------------------------------------------------- helpers
 
   /// Throws a [ReleaseStateException] unless the stores approved [release]:
   /// [what] (its rollout, a patch) changes only then.
@@ -1130,18 +1101,8 @@ class ReleaseService implements ReleaseOpener {
       await _releases.get(id) ?? (throw ReleaseNotFoundException(id));
 
   /// Runs [action] after every earlier action on the release [id].
-  Future<T> _locked<T>(String id, Future<T> Function() action) async {
-    final previous = _tails[id] ?? Future<void>.value();
-    final done = Completer<void>();
-    final tail = _tails[id] = done.future;
-    await previous;
-    try {
-      return await action();
-    } finally {
-      done.complete();
-      _tails.removeWhere((key, value) => key == id && identical(value, tail));
-    }
-  }
+  Future<T> _locked<T>(String id, Future<T> Function() action) =>
+      _queues.run(id, action);
 
   /// [release] in state [to]; announces the move on [events] if given.
   ///

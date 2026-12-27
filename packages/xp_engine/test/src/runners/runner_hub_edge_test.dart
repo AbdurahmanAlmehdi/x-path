@@ -53,42 +53,14 @@ class _FailingWriter implements JobLogWriter {
   Future<void> close() async => throw StateError('disk on fire');
 }
 
-/// Runners that cannot be saved once [failing] is set.
-class _FailingRunners implements RunnerRepository {
-  new(this._inner);
-
-  final RunnerRepository _inner;
-  bool failing = false;
-
-  @override
-  Future<void> add(RunnerRecord runner) => _inner.add(runner);
-
-  @override
-  Future<RunnerRecord?> get(String id) => _inner.get(id);
-
-  @override
-  Future<RunnerRecord?> findByName(String name) => _inner.findByName(name);
-
-  @override
-  Future<RunnerRecord?> findByToken(String tokenId) =>
-      _inner.findByToken(tokenId);
-
-  @override
-  Future<List<RunnerRecord>> list() => _inner.list();
-
-  @override
-  Future<void> update(RunnerRecord runner) async {
-    if (failing) throw StateError('disk on fire');
-    await _inner.update(runner);
-  }
-}
-
-/// Runners whose `get` does what the test says before it answers.
+/// Runners whose `get` does what the test says before it answers, and that
+/// cannot be saved once [failing] is set.
 class _ScriptedRunners implements RunnerRepository {
   new(this._inner);
 
   final RunnerRepository _inner;
   Future<RunnerRecord?> Function(RunnerRepository inner, String id)? onGet;
+  bool failing = false;
 
   @override
   Future<void> add(RunnerRecord runner) => _inner.add(runner);
@@ -108,7 +80,10 @@ class _ScriptedRunners implements RunnerRepository {
   Future<List<RunnerRecord>> list() => _inner.list();
 
   @override
-  Future<void> update(RunnerRecord runner) => _inner.update(runner);
+  Future<void> update(RunnerRecord runner) async {
+    if (failing) throw StateError('disk on fire');
+    await _inner.update(runner);
+  }
 }
 
 void main() {
@@ -180,18 +155,17 @@ void main() {
   });
 
   test('a failure while a frame is handled is reported, not thrown', () async {
-    late _FailingRunners failing;
+    late _ScriptedRunners runners;
     final h = await RunnerHarness.create(
-      wrapRunners: (inner) => failing = _FailingRunners(inner),
+      wrapRunners: (inner) => runners = _ScriptedRunners(inner),
     );
     final runner = await h.pair();
-    failing.failing = true;
+    runners.failing = true;
 
     await runner.hello();
 
     expect(h.errors.single, isA<StateError>());
     expect(runner.link.sentOf<ProbeFrame>(), isEmpty);
-    h.errors.clear();
   });
 
   test('a revoke that happens meanwhile is not written over', () async {
@@ -226,7 +200,6 @@ void main() {
     await runner.hello();
 
     expect(h.errors.single, isA<StateError>());
-    h.errors.clear();
   });
 
   test('an accept that comes after the lease ran out is cancelled', () async {

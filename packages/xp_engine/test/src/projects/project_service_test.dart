@@ -828,7 +828,6 @@ void main() {
   test('exceptions have readable messages', () {
     expect(const ProjectException('x').toString(), contains('x'));
     expect(const ProjectNotFoundException('p').toString(), contains('p'));
-    expect(const ProjectNotFoundException('p').id, 'p');
     expect(
       const ProjectExistsException('p', 'o/r').toString(),
       contains('o/r is project p'),
@@ -842,6 +841,5 @@ void main() {
       contains('ProjectSshUrlRequiredException: XPath has no credentials'),
     );
     expect(const ProjectInUseException('p').toString(), contains('p'));
-    expect(const ProjectInUseException('p').id, 'p');
   });
 }

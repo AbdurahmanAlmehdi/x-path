@@ -84,7 +84,6 @@ void main() {
   });
 
   test('rejects a private key that cannot sign', () async {
-    asc.failure = null;
     final broken = AscKeyVerifier(
       (_) => _Throwing(const FormatException('The key is not a P-256 key.')),
     );

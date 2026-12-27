@@ -5,9 +5,15 @@ import 'package:xp_engine/xp_engine.dart';
 import '../../helpers/dispatch_harness.dart';
 import '../../helpers/workflow_fixtures.dart';
 
-Matcher _dispatchError(Object message) => throwsA(
-  isA<DispatchException>().having((e) => e.message, 'message', message),
-);
+const _checkoutOnly = '''
+schema: 1
+stages:
+  - name: a
+    jobs:
+      j:
+        steps:
+          - kind: git.checkout
+''';
 
 void main() {
   late DispatchHarness harness;
@@ -17,6 +23,17 @@ void main() {
   /// The job of [run] called [name], with its steps.
   Future<Job> jobNamed(Run run, String name) =>
       harness.job(run.jobs.firstWhere((job) => job.name == name).id);
+
+  Future<void> expectBuildJobsHaveNoEngineOnlySteps(Run run) async {
+    for (final job in await harness.jobsOf(run)) {
+      final engineOnly = RemoteStepPolicy.engineOnlyIn(harness.kinds(job));
+      expect(
+        engineOnly.isEmpty,
+        job.name!.startsWith('Build'),
+        reason: '${job.name}: $engineOnly',
+      );
+    }
+  }
 
   group('the dev-build workflow', () {
     test('checks, then builds, a queued job per platform for dev', () async {
@@ -146,13 +163,7 @@ void main() {
     );
 
     group('with store ids on the dev flavor', () {
-      final withIds = AppProfile(
-        name: demoApp.name,
-        path: demoApp.path,
-        version: demoApp.version,
-        flutterVersion: demoApp.flutterVersion,
-        hasAndroid: true,
-        hasIos: true,
+      final withIds = demoApp.copyWith(
         flavors: [
           demoApp.flavors.first.copyWith(
             firebaseAppId: () => {'android': '1:111:android:aaa'},
@@ -245,7 +256,7 @@ void main() {
               },
             ),
           ),
-          _dispatchError(
+          dispatchError(
             allOf(
               contains(
                 'The flavor "dev" has no firebase_sa credential assigned',
@@ -373,7 +384,7 @@ void main() {
             },
           ),
         ),
-        _dispatchError(contains('has no Apple ID')),
+        dispatchError(contains('has no Apple ID')),
       );
     });
 
@@ -452,15 +463,7 @@ stages:
         ),
       );
 
-      final jobs = await harness.jobsOf(run);
-      for (final job in jobs) {
-        final engineOnly = RemoteStepPolicy.engineOnlyIn(harness.kinds(job));
-        expect(
-          engineOnly.isEmpty,
-          job.name!.startsWith('Build'),
-          reason: '${job.name}: $engineOnly',
-        );
-      }
+      await expectBuildJobsHaveNoEngineOnlySteps(run);
     });
 
     test('keeps the request in the run', () async {
@@ -637,13 +640,7 @@ stages:
             },
           ),
         ),
-        throwsA(
-          isA<DispatchException>().having(
-            (e) => e.message,
-            'message',
-            contains('names no TestFlight group'),
-          ),
-        ),
+        dispatchError(contains('names no TestFlight group')),
       );
     });
 
@@ -732,13 +729,7 @@ stages:
     });
 
     test('builds a flavor without Shorebird with flutter build', () async {
-      final app = AppProfile(
-        name: 'demo',
-        path: '.',
-        version: '1.2.3+45',
-        hasAndroid: true,
-        hasIos: true,
-        flutterVersion: '3.47.6',
+      final app = demoApp.copyWith(
         flavors: [
           demoApp.flavors.first,
           demoApp.flavors.last.copyWith(shorebird: false),
@@ -772,23 +763,7 @@ stages:
         ),
       );
 
-      final jobs = await harness.jobsOf(run);
-      for (final job in jobs) {
-        final engineOnly = RemoteStepPolicy.engineOnlyIn(harness.kinds(job));
-        expect(
-          engineOnly.isEmpty,
-          job.name!.startsWith('Build'),
-          reason: '${job.name}: $engineOnly',
-        );
-      }
-    });
-
-    test('waits behind a release of the same project', () async {
-      final first = await harness.dispatchBuiltin('prod-release');
-      final second = await harness.dispatchBuiltin('prod-release');
-
-      expect(first.id, isNot(second.id));
-      expect(second.build, 2, reason: 'each dispatch allocates a number');
+      await expectBuildJobsHaveNoEngineOnlySteps(run);
     });
   });
 
@@ -796,7 +771,7 @@ stages:
     test('needs the release it patches', () async {
       await expectLater(
         harness.dispatchBuiltin('shorebird-patch'),
-        _dispatchError(
+        dispatchError(
           'This workflow patches a release: give '
           '"releaseVersion", for example 5.4.1+3283.',
         ),
@@ -809,7 +784,7 @@ stages:
           'dev-build',
           const DispatchRequest(releaseVersion: 'latest'),
         ),
-        _dispatchError('"latest" is not a version like 5.4.1.'),
+        dispatchError('"latest" is not a version like 5.4.1.'),
       );
     });
 
@@ -930,25 +905,21 @@ stages:
             inputs: {'allowNativeDiffs': 'true'},
           ),
         ),
-        _dispatchError('The input "allowNativeDiffs" must be true or false.'),
+        dispatchError('The input "allowNativeDiffs" must be true or false.'),
       );
       await expectLater(
         harness.dispatchBuiltin(
           'shorebird-patch',
           const DispatchRequest(inputs: {'releaseVersion': '1.2.0'}),
         ),
-        _dispatchError(
+        dispatchError(
           'The input "releaseVersion" must be a release, x.y.z+build.',
         ),
       );
     });
 
     test('has nothing to run when no flavor has Shorebird', () async {
-      final app = AppProfile(
-        name: 'demo',
-        path: '.',
-        version: '1.2.3+45',
-        hasAndroid: true,
+      final app = demoApp.copyWith(
         flavors: [
           demoApp.flavors.first,
           demoApp.flavors.last.copyWith(shorebird: false),
@@ -961,7 +932,7 @@ stages:
           'shorebird-patch',
           const DispatchRequest(releaseVersion: '1.2.0+30'),
         ),
-        _dispatchError(startsWith('Nothing to run')),
+        dispatchError(startsWith('Nothing to run')),
       );
     });
 
@@ -1094,7 +1065,7 @@ stages:
           - kind: git.checkout
           - kind: github.createPr
 '''),
-        _dispatchError(
+        dispatchError(
           allOf(
             startsWith('ws/demo is on bitbucket.org, not on GitHub'),
             contains('"custom-1" cannot run'),
@@ -1112,7 +1083,7 @@ stages:
 
       await expectLater(
         harness.dispatchBuiltin('release-merge'),
-        _dispatchError(
+        dispatchError(
           allOf(
             startsWith('ws/demo is a local repository, not on GitHub'),
             contains('"github.mergePr"'),
@@ -1143,7 +1114,7 @@ stages:
     test('says when the ref is not there', () async {
       await expectLater(
         harness.dispatchBuiltin('test', const DispatchRequest(ref: 'nope')),
-        _dispatchError('Cannot find nope.'),
+        dispatchError('Cannot find nope.'),
       );
     });
 
@@ -1194,7 +1165,7 @@ stages:
           'dev-build',
           const DispatchRequest(version: '1.2'),
         ),
-        _dispatchError(contains('1.2')),
+        dispatchError(contains('1.2')),
       );
     });
 
@@ -1203,7 +1174,7 @@ stages:
 
       await expectLater(
         harness.dispatchBuiltin('dev-build'),
-        _dispatchError(startsWith('pubspec.yaml: ')),
+        dispatchError(startsWith('pubspec.yaml: ')),
       );
       expect(
         harness.git.calls.last,
@@ -1227,7 +1198,7 @@ stages:
           'dev-build',
           const DispatchRequest(flavors: ['qa']),
         ),
-        _dispatchError('The app has no flavor "qa" (it has dev, prod).'),
+        dispatchError('The app has no flavor "qa" (it has dev, prod).'),
       );
     });
 
@@ -1301,7 +1272,7 @@ stages:
         harness = await DispatchHarness.create(apps: [devOnly]);
         await expectLater(
           harness.dispatchBuiltin('prod-release'),
-          _dispatchError(
+          dispatchError(
             startsWith('No flavor of the app is a production flavor'),
           ),
         );
@@ -1328,14 +1299,14 @@ stages:
           'dev-build',
           const DispatchRequest(platforms: ['ios']),
         ),
-        _dispatchError('The app has no iOS project.'),
+        dispatchError('The app has no iOS project.'),
       );
       await expectLater(
         harness.dispatchBuiltin(
           'dev-build',
           const DispatchRequest(platforms: ['windows']),
         ),
-        _dispatchError('Unknown platform "windows"; use android or ios.'),
+        dispatchError('Unknown platform "windows"; use android or ios.'),
       );
       harness = await DispatchHarness.create(
         apps: [
@@ -1353,7 +1324,7 @@ stages:
           'dev-build',
           const DispatchRequest(platforms: ['android']),
         ),
-        _dispatchError('The app has no Android project.'),
+        dispatchError('The app has no Android project.'),
       );
     });
 
@@ -1371,7 +1342,7 @@ stages:
 
       await expectLater(
         harness.dispatchBuiltin('dev-build'),
-        _dispatchError(
+        dispatchError(
           'Nothing to run: no job is left for the flavors (dev) and the '
           'platforms () of this dispatch.',
         ),
@@ -1390,7 +1361,7 @@ stages:
 
       await expectLater(
         harness.dispatchBuiltin('test'),
-        _dispatchError(
+        dispatchError(
           'The project has several apps: give "app" (one of ., apps/second).',
         ),
       );
@@ -1399,11 +1370,10 @@ stages:
           'test',
           const DispatchRequest(app: 'apps/none'),
         ),
-        _dispatchError(
+        dispatchError(
           'The project has no app at "apps/none" (it has ., apps/second).',
         ),
       );
-      harness.pubspec.files['apps/second/pubspec.yaml'] = 'version: 3.0.0+3\n';
     });
 
     test('says when the project has no app', () async {
@@ -1411,7 +1381,7 @@ stages:
 
       await expectLater(
         harness.dispatchBuiltin('test'),
-        _dispatchError('The project has no Flutter app; scan it again.'),
+        dispatchError('The project has no Flutter app; scan it again.'),
       );
     });
 
@@ -1421,24 +1391,17 @@ stages:
           'test',
           const DispatchRequest(inputs: {'nope': 1}),
         ),
-        _dispatchError(
-          'The workflow has no input "nope" (it has paths, tags).',
-        ),
+        dispatchError('The workflow has no input "nope" (it has paths, tags).'),
       );
     });
 
     test('says when a workflow without inputs gets one', () async {
       await expectLater(
-        harness.dispatchCustom('''
-schema: 1
-stages:
-  - name: a
-    jobs:
-      j:
-        steps:
-          - kind: git.checkout
-''', const DispatchRequest(inputs: {'x': 1})),
-        _dispatchError('The workflow has no input "x".'),
+        harness.dispatchCustom(
+          _checkoutOnly,
+          const DispatchRequest(inputs: {'x': 1}),
+        ),
+        dispatchError('The workflow has no input "x".'),
       );
     });
 
@@ -1456,20 +1419,12 @@ stages:
         steps:
           - kind: git.checkout
 '''),
-        _dispatchError('The input "notes" is needed.'),
+        dispatchError('The input "notes" is needed.'),
       );
     });
 
     test('refuses a workflow that no longer is valid', () async {
-      final id = await harness.custom('''
-schema: 1
-stages:
-  - name: a
-    jobs:
-      j:
-        steps:
-          - kind: git.checkout
-''');
+      final id = await harness.custom(_checkoutOnly);
       // A later engine drops a step type that a stored workflow still uses.
       await harness.workflowRepository.addVersion(
         workflowId: id,
@@ -1533,15 +1488,7 @@ stages:
     });
 
     test('refuses a version that is not one of the workflow', () async {
-      final id = await harness.custom('''
-schema: 1
-stages:
-  - name: a
-    jobs:
-      j:
-        steps:
-          - kind: git.checkout
-''');
+      final id = await harness.custom(_checkoutOnly);
 
       await expectLater(
         harness.dispatcher.dispatch(
@@ -1555,15 +1502,7 @@ stages:
     });
 
     test('refuses an archived workflow, in a dry run too (UX-06)', () async {
-      final id = await harness.custom('''
-schema: 1
-stages:
-  - name: a
-    jobs:
-      j:
-        steps:
-          - kind: git.checkout
-''', name: 'old-flow');
+      final id = await harness.custom(_checkoutOnly, name: 'old-flow');
       await harness.workflows.update(
         'prj_1',
         id,

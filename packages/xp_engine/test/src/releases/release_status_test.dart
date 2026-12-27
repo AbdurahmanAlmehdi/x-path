@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:test/test.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
@@ -40,20 +38,13 @@ void main() {
     identity: {'packageName': 'ly.demo', 'track': 'internal'},
   );
 
-  test('a reading and a poll are values', () {
-    StoreReading make() => const StoreReading(
-      state: StoreState.live,
-      source: StatusSource.api,
-      detail: 'X',
-    );
-
-    expect(make(), make());
+  test('a reading is a value', () {
     expect(
-      StorePoll(reading: make(), note: 'n'),
-      StorePoll(reading: make(), note: 'n'),
-    );
-    expect(
-      make(),
+      const StoreReading(
+        state: StoreState.live,
+        source: StatusSource.api,
+        detail: 'X',
+      ),
       isNot(const StoreReading(source: StatusSource.api, detail: 'X')),
     );
   });

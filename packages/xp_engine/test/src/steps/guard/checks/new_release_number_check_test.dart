@@ -6,10 +6,6 @@ import '../../../../helpers/guard_harness.dart';
 void main() {
   const check = NewReleaseNumberCheck();
 
-  test('names itself newReleaseNumber', () {
-    expect(check.name, GuardCheckName.newReleaseNumber);
-  });
-
   GuardRequest request(
     List<GitTagInfo> tags, {
     String version = '5.4.1+3283',

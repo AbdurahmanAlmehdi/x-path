@@ -1,6 +1,5 @@
 import 'package:test/test.dart';
 import 'package:xp_api/xp_api.dart';
-import 'package:xp_engine/xp_engine.dart';
 
 import '../../helpers/housekeeping_harness.dart';
 
@@ -251,15 +250,7 @@ void main() {
       for (var day = 1; day <= 3; day++) {
         await h.addBuild(id: 'job_$day', days: day);
       }
-      final failing = HousekeepingService(
-        planner: h.planner,
-        settings: h.settings,
-        artifacts: h.artifacts,
-        store: _FailingStore(h.store, 'job_3/app.aab'),
-        jobs: h.jobs,
-        files: h.files,
-        clock: h.clock,
-      );
+      final failing = h.serviceOver(FailingStore(h.store, 'job_3/app.aab'));
 
       final result = await failing.free(apply, by: h.owner);
 
@@ -269,27 +260,4 @@ void main() {
       expect(await h.recordedPaths(), hasLength(3));
     });
   });
-}
-
-class _FailingStore implements ArtifactStore {
-  new(this._inner, this._failing);
-
-  final InMemoryArtifactStore _inner;
-  final String _failing;
-
-  @override
-  Future<void> delete(String path) async {
-    if (path == _failing) throw StateError('disk on fire');
-    await _inner.delete(path);
-  }
-
-  @override
-  Future<bool> exists(String path) => _inner.exists(path);
-
-  @override
-  Stream<List<int>> read(String path) => _inner.read(path);
-
-  @override
-  Future<void> write(String path, Stream<List<int>> content) =>
-      _inner.write(path, content);
 }

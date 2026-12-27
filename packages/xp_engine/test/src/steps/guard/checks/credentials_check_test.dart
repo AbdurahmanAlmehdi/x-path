@@ -41,10 +41,6 @@ void main() {
   }) => CredentialsCheck(repository)
       .run(guardRequest(flavorId: flavorId, credentialKinds: kinds).request);
 
-  test('is the credentials check', () {
-    expect(CredentialsCheck(repository).name, GuardCheckName.credentials);
-  });
-
   test('is skipped for a job without a flavor', () async {
     final result = await run(flavorId: null);
 

@@ -61,9 +61,10 @@ class Notice extends Equatable {
 
   /// The message for Slack: the title in bold, then the body, with the
   /// characters Slack reads as markup escaped.
-  String get slackText => '*${_escape(title)}*\n${_escape(body)}';
+  String get slackText => '*${escapeSlack(title)}*\n${escapeSlack(body)}';
 
-  static String _escape(String text) => text
+  /// [text] with what Slack reads as markup escaped.
+  static String escapeSlack(String text) => text
       .replaceAll('&', '&amp;')
       .replaceAll('<', '&lt;')
       .replaceAll('>', '&gt;');

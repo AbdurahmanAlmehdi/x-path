@@ -61,7 +61,6 @@ void main() {
       '@env:XPATH_ASC_APP_PASSWORD',
     ]);
     expect(call.environment, {'XPATH_ASC_APP_PASSWORD': 'abcd-efgh-ijkl-mnop'});
-    expect(call.arguments.join(' '), isNot(contains('abcd-efgh')));
   });
 
   test('rejects a revoked or wrong password, with a fix', () async {

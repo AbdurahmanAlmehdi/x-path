@@ -14,23 +14,6 @@ void main() {
     expect(defaultSlots(32), 8);
   });
 
-  test(
-    'the local runner is the engine, with the capabilities it was given',
-    () {
-      final harness = JobHarness.create();
-      final runner = LocalRunner(
-        jobs: harness.runner,
-        capabilities: const {Capability.flutter},
-        slots: 3,
-      );
-
-      expect(runner.id, localRunnerId);
-      expect(localRunnerId, 'local');
-      expect(runner.capabilities, {Capability.flutter});
-      expect(runner.slots, 3);
-    },
-  );
-
   test('the local runner starts a job and says when it ended', () async {
     final harness = JobHarness.create();
     final runner = LocalRunner(

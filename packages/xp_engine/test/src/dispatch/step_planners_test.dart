@@ -6,30 +6,11 @@ import '../../helpers/all_steps.dart';
 import '../../helpers/dispatch_harness.dart';
 import '../../helpers/workflow_fixtures.dart';
 
-/// A workflow with one job, matrix [matrix] and [steps] (YAML lines, indented
-/// by the caller to ten spaces).
-String _workflow(String steps, {String matrix = '', String inputs = ''}) =>
-    '''
-schema: 1
-$inputs
-stages:
-  - name: only
-    jobs:
-      job:
-$matrix
-        steps:
-$steps
-''';
-
 const _flavorMatrix = r'''
         matrix:
           platform: ${{ platforms }}
           flavor: ${{ flavors }}
 ''';
-
-Matcher _fails(Object message) => throwsA(
-  isA<DispatchException>().having((e) => e.message, 'message', message),
-);
 
 /// Saving the workflow fails: validation finds the issue before a dispatch.
 Matcher _invalid(Object message) => throwsA(
@@ -51,7 +32,7 @@ void main() {
     String inputs = '',
     DispatchRequest request = const DispatchRequest(),
   }) => harness.dispatchCustom(
-    _workflow(steps, matrix: matrix, inputs: inputs),
+    oneJobWorkflow(steps, matrix: matrix, inputs: inputs),
     request,
   );
 
@@ -105,7 +86,7 @@ void main() {
             position: const SourcePosition(7, 3),
           ),
         ),
-        _fails(
+        dispatchError(
           'Line 7, $kind: ws/demo is not on GitHub, so it has no pull '
           'request.',
         ),
@@ -222,7 +203,7 @@ void main() {
 
       expect(
         () => planners.gate(action: GateAction.push, projectId: 'p', sha: 's'),
-        _fails('This engine cannot run steps of type "gate".'),
+        dispatchError('This engine cannot run steps of type "gate".'),
       );
     });
   });
@@ -331,7 +312,7 @@ void main() {
               executable: env
               secretEnvironment: {S: credential.prod.keystore}
 '''),
-          _fails(endsWith('which is not a credential of this flavor.')),
+          dispatchError(endsWith('which is not a credential of this flavor.')),
         );
       });
     });
@@ -378,7 +359,7 @@ void main() {
               executable: ls
               workingDirectory: $directory
 '''),
-          _fails(
+          dispatchError(
             endsWith('"workingDirectory" must be a folder inside the app.'),
           ),
         );
@@ -446,7 +427,7 @@ stages:
             with:
               commitFrom: prepare
 ''', const DispatchRequest(platforms: ['android'])),
-        _fails(
+        dispatchError(
           'Line 17, git.checkout: The job "prepare" has no job to start from '
           'here.',
         ),
@@ -506,6 +487,14 @@ stages:
       CredentialKind.dartDefines,
     ).secretKey;
 
+    const users = [
+      'build.android',
+      'shorebird.release',
+      'shorebird.patch',
+      'build.verifyCompiledConfig',
+      'record.manifest',
+    ];
+
     Future<Map<String, Map<String, dynamic>>> inputs(String extra) async {
       final run = await dispatch(
         '''
@@ -533,26 +522,14 @@ stages:
       );
       final job = await harness.job(run.jobs.single.id);
       return {
-        for (final kind in const [
-          'build.android',
-          'shorebird.release',
-          'shorebird.patch',
-          'build.verifyCompiledConfig',
-          'record.manifest',
+        for (final kind in [
+          ...users,
           'symbols.archive',
           'ios.stripAndReexport',
         ])
           kind: await harness.input(job, kind),
       };
     }
-
-    const users = [
-      'build.android',
-      'shorebird.release',
-      'shorebird.patch',
-      'build.verifyCompiledConfig',
-      'record.manifest',
-    ];
 
     setUp(() async {
       await harness.saveCredential('prod', CredentialKind.dartDefines);
@@ -680,14 +657,7 @@ stages:
             await harness.job(ios.jobs.single.id),
             'build.verifyCompiledConfig',
           ))['artifactName'],
-          startsWith('dev-1.2.3+'),
-        );
-        expect(
-          (await harness.input(
-            await harness.job(ios.jobs.single.id),
-            'build.verifyCompiledConfig',
-          ))['artifactName'],
-          endsWith('.ipa'),
+          allOf(startsWith('dev-1.2.3+'), endsWith('.ipa')),
         );
         expect(
           (await harness.input(
@@ -723,7 +693,7 @@ stages:
             dispatch('''
           - kind: $step
 '''),
-            _fails(
+            dispatchError(
               allOf(
                 contains(step),
                 contains('The app has no build number'),
@@ -814,7 +784,7 @@ stages:
         dispatch('''
           - kind: shorebird.release
 '''),
-        _fails(contains('"platform" must be android or ios')),
+        dispatchError(contains('"platform" must be android or ios')),
       );
       await expectLater(
         dispatch('''
@@ -875,7 +845,7 @@ stages:
           if (expected == null) {
             await expectLater(
               dispatch(steps, matrix: _flavorMatrix, request: request),
-              _fails(contains('The flavor has no Shorebird app id')),
+              dispatchError(contains('The flavor has no Shorebird app id')),
             );
           } else {
             final run = await dispatch(
@@ -933,7 +903,7 @@ stages:
             with:
               platform: android
 ''', request: const DispatchRequest(releaseVersion: '1.2.0+30')),
-        _fails(contains('The flavor has no Shorebird app id')),
+        dispatchError(contains('The flavor has no Shorebird app id')),
       );
     });
   });
@@ -1100,7 +1070,7 @@ stages:
             with:
               artifactsFrom: build
 ''', const DispatchRequest(platforms: ['android'], flavors: ['dev'])),
-        _fails(
+        dispatchError(
           contains(
             'upload.play: The job "build" has no job to take the artifact '
             'from here.',
@@ -1181,7 +1151,7 @@ stages:
             flavors: ['dev'],
           ),
         ),
-        _fails(
+        dispatchError(
           allOf(
             startsWith('Line 12, upload.play: '),
             contains('"userFraction" must be above 0 and below 1.'),
@@ -1207,7 +1177,7 @@ stages:
         dispatch('''
           - kind: upload.play
 ''', matrix: _flavorMatrix),
-        _fails(contains('The flavor has no Android application id.')),
+        dispatchError(contains('The flavor has no Android application id.')),
       );
       await expectLater(
         dispatch('''
@@ -1215,7 +1185,7 @@ stages:
             with:
               appleAppId: "1"
 ''', matrix: _flavorMatrix),
-        _fails(contains('The flavor has no iOS bundle id.')),
+        dispatchError(contains('The flavor has no iOS bundle id.')),
       );
     });
 
@@ -1235,7 +1205,7 @@ stages:
             flavors: ['dev'],
           ),
         ),
-        _fails(
+        dispatchError(
           allOf(
             startsWith('Line 12, upload.firebase: '),
             contains('"appId" must be a Firebase app id'),
@@ -1251,7 +1221,7 @@ stages:
         dispatch('''
           - kind: git.releaseBranch
 '''),
-        _fails(
+        dispatchError(
           'Line 9, git.releaseBranch: There is no release version: this run '
           'bumps none.',
         ),
@@ -1279,12 +1249,11 @@ stages:
     });
 
     test(
-      'tag with the app and flavor of the release model when it says so',
+      'name the release branch after the version without its build number',
       () async {
         final run = await dispatch(
           '''
           - kind: version.bump
-          - kind: git.tag
           - kind: git.releaseBranch
 ''',
           matrix: r'''
@@ -1295,7 +1264,6 @@ stages:
         );
 
         final job = await harness.job(run.jobs.single.id);
-        expect((await harness.input(job, 'git.tag'))['name'], 'v1.2.3+1');
         final branch = await harness.input(job, 'git.releaseBranch');
         expect(branch['version'], '1.2.3');
       },
@@ -1423,7 +1391,7 @@ inputs:
 
       await expectLater(
         go(['windows']),
-        _fails('Line 8: unknown platform "windows".'),
+        dispatchError('Line 8: unknown platform "windows".'),
       );
       harness = await DispatchHarness.create(
         apps: [
@@ -1438,7 +1406,7 @@ inputs:
       );
       await expectLater(
         go(['ios']),
-        _fails('Line 8: the app has no ios project.'),
+        dispatchError('Line 8: the app has no ios project.'),
       );
       harness = await DispatchHarness.create(
         apps: [
@@ -1453,7 +1421,7 @@ inputs:
       );
       await expectLater(
         go(['android']),
-        _fails('Line 8: the app has no android project.'),
+        dispatchError('Line 8: the app has no android project.'),
       );
     });
 
@@ -1477,7 +1445,7 @@ inputs:
             },
           ),
         ),
-        _fails('Line 8: the app has no flavor "qa".'),
+        dispatchError('Line 8: the app has no flavor "qa".'),
       );
     });
   });
@@ -1511,7 +1479,7 @@ inputs:
       final id = (await workflows.create(
         'prj_1',
         name: 'own',
-        yaml: _workflow('''
+        yaml: oneJobWorkflow('''
           - kind: git.checkout
 '''),
       )).id;

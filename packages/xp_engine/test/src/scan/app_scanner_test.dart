@@ -6,7 +6,6 @@ import 'package:xp_engine/xp_engine.dart';
 
 import '../../helpers/repo_builder.dart';
 
-/// Scans a plain app with [overrides] and returns the result.
 Future<ScanResult> scanApp1(Map<String, String?> overrides) =>
     scanFiles(app(overrides: overrides));
 
@@ -25,6 +24,15 @@ List<Finding> besidesMac(ScanResult result) => [
 List<String> codes(ScanResult result) => [
   for (final finding in result.findings) finding.code,
 ];
+
+/// The project file of an app without flavors that uses SwiftPM.
+final String spm = pbxproj(
+  runner: configurations(
+    null,
+    iosSettings(bundleId: 'com.example.demo', team: 'T'),
+  ),
+  spm: true,
+);
 
 /// Gradle with `dev` and `prod` flavors.
 String flavoredGradle({String dev = 'com.example.dev'}) => gradle(
@@ -473,13 +481,6 @@ flavors:
   group('iOS on Linux (ADR 0014)', () {
     String needsMac(ScanResult result) =>
         finding(result, 'ios_needs_mac').message;
-    final spm = pbxproj(
-      runner: configurations(
-        null,
-        iosSettings(bundleId: 'com.example.demo', team: 'T'),
-      ),
-      spm: true,
-    );
 
     test('a SwiftPM app without flavors on a recent Flutter needs no '
         'Mac', () async {
@@ -1172,14 +1173,6 @@ end
     );
 
     test('integrates plugins with CocoaPods, SPM or both', () async {
-      final spm = pbxproj(
-        runner: configurations(
-          null,
-          iosSettings(bundleId: 'com.example.demo', team: 'T'),
-        ),
-        spm: true,
-      );
-
       final pods = await scanApp1({});
       final swiftPackages = await scanApp1({
         'ios/Podfile': null,

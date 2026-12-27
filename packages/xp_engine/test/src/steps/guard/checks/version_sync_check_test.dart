@@ -7,10 +7,6 @@ import '../../../../helpers/version_fixtures.dart';
 void main() {
   const check = VersionSyncCheck();
 
-  test('names itself versionSync', () {
-    expect(check.name, GuardCheckName.versionSync);
-  });
-
   test('passes when the pubspec and the plists say the same', () async {
     final result = await check.run(guardRequest().request);
 

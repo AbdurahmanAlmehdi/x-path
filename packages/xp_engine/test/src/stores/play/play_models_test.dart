@@ -45,12 +45,6 @@ void main() {
     // Built from variables: equal `const` values are one object.
     final id = ['e', 'e'];
     final codes = [3, 3];
-    final counts = [1, 1];
-    PlayRelease release(int code) => PlayRelease(
-      versionCodes: [code],
-      status: PlayReleaseStatus.completed,
-      releaseNotes: const {'en-US': 'Fixes'},
-    );
 
     expect(PlayEdit(id: id[0]), PlayEdit(id: id[1]));
     expect(PlayEdit(id: id[0]), isNot(const PlayEdit(id: 'f')));
@@ -61,10 +55,6 @@ void main() {
     expect(
       PlayBundle(versionCode: codes[0]),
       isNot(PlayBundle(versionCode: codes[1], sha256: 'ab')),
-    );
-    expect(
-      PlayTrack(name: 'internal', releases: [release(counts[0])]),
-      PlayTrack(name: 'internal', releases: [release(counts[1])]),
     );
     expect(
       PlayReleaseSummary(

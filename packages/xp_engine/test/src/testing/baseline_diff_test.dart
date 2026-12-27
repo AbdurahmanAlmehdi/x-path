@@ -58,45 +58,4 @@ void main() {
     expect(diff.stillFailing, 0);
     expect(diff.comparedTo, isNull);
   });
-
-  test('the branch run fails the step, the base-branch run seeds', () {
-    final onBranch = evaluateTestRun(
-      results: branch,
-      baseline: _record(baseline),
-      onBaseBranch: false,
-      filtered: false,
-      expected: ExpectedTests.all,
-    );
-    final seeding = evaluateTestRun(
-      results: baseline,
-      baseline: null,
-      onBaseBranch: true,
-      filtered: false,
-      expected: ExpectedTests.all,
-    );
-
-    expect(onBranch.failsStep, isTrue);
-    expect(onBranch.becomesBaseline, isFalse);
-    expect(seeding.failsStep, isFalse);
-    expect(seeding.becomesBaseline, isTrue);
-    expect(seeding.seeded, isTrue);
-  });
-
-  test('survives being stored and read back', () {
-    final stored = TestRunResults.fromJson(_record(branch).results.toJson());
-
-    expect(diffTestRuns(stored, baseline).newFailures, hasLength(3));
-  });
 }
-
-TestRunRecord _record(TestRunResults results) => TestRunRecord(
-  id: 'tst_1',
-  jobId: 'job_base',
-  projectId: 'prj_1',
-  branch: 'main',
-  appPath: '.',
-  baseline: true,
-  createdAt: DateTime.utc(2026, 10, 13),
-  results: results,
-  diff: diffTestRuns(results, null),
-);

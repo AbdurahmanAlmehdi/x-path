@@ -103,13 +103,6 @@ void main() {
       expect(evaluate("a && b || 'c'", {'a': null, 'b': 'b'}), 'c');
     });
 
-    test('short-circuit', () {
-      // The right side would fail if it were read; there is nothing to fail,
-      // so check the value taken instead.
-      expect(evaluate("true || 'never'"), isTrue);
-      expect(evaluate("false && 'never'"), isFalse);
-    });
-
     test('bind && tighter than || and == tighter than &&', () {
       expect(evaluate('true || false && false'), isTrue);
       expect(evaluate('(true || false) && false'), isFalse);

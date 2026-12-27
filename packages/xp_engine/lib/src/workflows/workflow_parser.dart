@@ -142,8 +142,6 @@ class _Reader {
     );
   }
 
-  // ---------------------------------------------------------------- inputs
-
   List<InputDefinition> _inputs(YamlNode? node) {
     if (node == null) return const [];
     if (node is! YamlMap) {
@@ -244,8 +242,6 @@ class _Reader {
     }
     return (type, options);
   }
-
-  // ---------------------------------------------------------------- stages
 
   List<StageDefinition> _stages(YamlNode? node, YamlMap root) {
     if (node == null) {
@@ -433,8 +429,6 @@ class _Reader {
     return capabilities;
   }
 
-  // ----------------------------------------------------------------- steps
-
   List<StepDefinition> _steps(
     YamlNode? node,
     YamlMap job,
@@ -564,8 +558,6 @@ class _Reader {
     }
   }
 
-  // --------------------------------------------------------- expressions
-
   (Expression?, String?) _condition(YamlMap map, Set<String> variables) {
     final node = map.nodes['if'];
     if (node == null) return (null, null);
@@ -615,7 +607,6 @@ class _Reader {
         for (final item in node.nodes.values) {
           _checkTemplates(item, variables);
         }
-      case _:
     }
   }
 
@@ -673,8 +664,6 @@ class _Reader {
       }
     }
   }
-
-  // ---------------------------------------------------------------- basics
 
   void _checkKeys(YamlMap map, String where, Set<String> allowed) {
     for (final key in map.nodes.keys) {

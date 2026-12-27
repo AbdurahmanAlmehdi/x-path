@@ -551,13 +551,11 @@ not a setting
       usesSwiftPackages: false,
     );
 
-    XcodeScriptPhase phase() => XcodeScriptPhase('a', 'b');
     Xcconfig xcconfig() => Xcconfig(includes: ['a'], settings: {'k': 'v'});
 
     expect(configuration(), configuration());
     expect(target(), target());
     expect(project(), project());
-    expect(phase(), phase());
     expect(xcconfig(), xcconfig());
     expect(configuration(), isNot(const XcodeBuildConfiguration('b', {})));
     expect(

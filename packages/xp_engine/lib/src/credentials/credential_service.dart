@@ -65,8 +65,6 @@ class CredentialService {
   final Random _random;
   Future<void> _tail = Future.value();
 
-  // ------------------------------------------------------------------ reads
-
   /// The named credentials, by name, with the flavors that use each.
   Future<List<NamedCredential>> list() async {
     final usages = <String, List<AssignedCredential>>{};
@@ -118,8 +116,6 @@ class CredentialService {
         assignment.toApi(),
     ];
   }
-
-  // ----------------------------------------------------------------- writes
 
   /// Verifies the credential of [request] and, if it is accepted, stores it
   /// under its name. No flavor uses it yet.
@@ -181,26 +177,9 @@ class CredentialService {
   }) => _serial(() async {
     requireOwner(by, 'replace the secret of credentials');
     final record = await _require(id);
-    final material = CredentialMaterial.fromFields(
-      record.kind,
+    final (:updated, :material) = await _replaceSecret(
+      record,
       request.material,
-    );
-    _learn(material);
-    final result = await _accept(material);
-    await material.write(_secrets, record.secretKey);
-    final updated = record.checked(
-      status: CredentialStatus.verified,
-      at: _clock.now(),
-      account: result.account ?? material.account,
-    );
-    await _repository.save(updated);
-    _events.append(
-      CredentialSaved(
-        credentialId: id,
-        name: record.name,
-        kind: record.kind,
-        replaced: true,
-      ),
     );
     for (final assignment in await _repository.assignments(credentialId: id)) {
       await _checkAssignment(assignment, material);
@@ -303,15 +282,7 @@ class CredentialService {
       if (existing == null || other) {
         await _repository.assign(assignment);
         if (other) _announceUnassigned(existing);
-        _events.append(
-          CredentialAssigned(
-            credentialId: credential.id,
-            projectId: projectId,
-            app: each.appPath,
-            flavor: each.name,
-            kind: kind,
-          ),
-        );
+        _announceAssigned(assignment);
       }
       assigned.add((await _checkAssignment(assignment, material)).toApi());
     }
@@ -376,30 +347,11 @@ class CredentialService {
       if (requested != null) {
         await _requireFreeName(requested, except: existing.id);
       }
-      final material = CredentialMaterial.fromFields(
-        request.kind,
+      final (:updated, :material) = await _replaceSecret(
+        existing.credential,
         request.material,
-      );
-      _learn(material);
-      final result = await _accept(material);
-      await material.write(_secrets, existing.secretKey);
-      var updated = existing.credential.checked(
-        status: CredentialStatus.verified,
-        at: _clock.now(),
-        account: result.account ?? material.account,
-      );
-      if (requested != null && requested != updated.name) {
-        updated = updated.renamed(requested);
-      }
-      await _repository.save(updated);
-      _events.append(
-        CredentialSaved(
-          credentialId: updated.id,
-          name: updated.name,
-          projectId: projectId,
-          kind: request.kind,
-          replaced: true,
-        ),
+        name: requested,
+        projectId: projectId,
       );
       final checked = await _checkAssignment(
         existing.withCredential(updated),
@@ -418,15 +370,7 @@ class CredentialService {
     final assignment = AssignedCredential(flavor: flavor, credential: record);
     await _repository.assign(assignment);
     if (existing != null) _announceUnassigned(existing);
-    _events.append(
-      CredentialAssigned(
-        credentialId: record.id,
-        projectId: projectId,
-        app: flavor.appPath,
-        flavor: flavor.name,
-        kind: request.kind,
-      ),
-    );
+    _announceAssigned(assignment);
     final material = await _loadOrNull(record);
     final checked = await _checkAssignment(assignment, material);
     return (credential: checked.toApi(), created: true);
@@ -506,6 +450,38 @@ class CredentialService {
   });
 
   // ---------------------------------------------------------------- helpers
+
+  /// Verifies [fields] and stores them in place of the secret of [record],
+  /// which gets the name [name] if given.
+  Future<({CredentialRecord updated, CredentialMaterial material})>
+  _replaceSecret(
+    CredentialRecord record,
+    Map<String, dynamic> fields, {
+    String? name,
+    String? projectId,
+  }) async {
+    final material = CredentialMaterial.fromFields(record.kind, fields);
+    _learn(material);
+    final result = await _accept(material);
+    await material.write(_secrets, record.secretKey);
+    var updated = record.checked(
+      status: CredentialStatus.verified,
+      at: _clock.now(),
+      account: result.account ?? material.account,
+    );
+    if (name != null && name != updated.name) updated = updated.renamed(name);
+    await _repository.save(updated);
+    _events.append(
+      CredentialSaved(
+        credentialId: updated.id,
+        name: updated.name,
+        projectId: projectId,
+        kind: updated.kind,
+        replaced: true,
+      ),
+    );
+    return (updated: updated, material: material);
+  }
 
   /// Verifies [fields] as a credential of [kind] and stores it as [name].
   Future<CredentialRecord> _store(
@@ -770,6 +746,16 @@ class CredentialService {
     await _repository.unassign(assignment.flavor.id, assignment.kind);
     _announceUnassigned(assignment);
   }
+
+  void _announceAssigned(AssignedCredential assignment) => _events.append(
+    CredentialAssigned(
+      credentialId: assignment.id,
+      projectId: assignment.flavor.projectId,
+      app: assignment.flavor.appPath,
+      flavor: assignment.flavor.name,
+      kind: assignment.kind,
+    ),
+  );
 
   void _announceUnassigned(AssignedCredential assignment) => _events.append(
     CredentialUnassigned(

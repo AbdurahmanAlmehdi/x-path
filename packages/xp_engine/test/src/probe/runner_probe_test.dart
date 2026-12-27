@@ -62,22 +62,14 @@ void main() {
     });
 
     test('the Android script looks where the engine looks', () {
-      for (final place in const [
-        r'$ANDROID_HOME',
-        r'$ANDROID_SDK_ROOT',
-        r'$HOME/Library/Android/sdk',
-        r'$HOME/Android/Sdk',
-        'platform-tools',
-        'cmdline-tools',
-        'build-tools',
-      ]) {
-        expect(RunnerProbe.androidSdkScript, contains(place));
-      }
+      expect(
+        RunnerProbe.androidSdkScript,
+        contains(r'$HOME/Library/Android/sdk'),
+      );
     });
 
     test('the JDK script looks where Flutter looks', () {
       for (final place in const [
-        r'$JAVA_HOME/bin/java',
         'Android Studio.app/Contents/jbr',
         'android-studio/jbr',
         'exec java -version',

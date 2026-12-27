@@ -85,6 +85,9 @@ class ReleaseWorktree extends Equatable {
   GitWorktree get gitWorktree =>
       GitWorktree(mirror: mirror, path: path, sha: sha);
 
+  /// The app's directory.
+  String get appDirectory => appPath == '.' ? path : '$path/$appPath';
+
   /// [relative], a path inside the app, relative to the worktree.
   String inApp(String relative) => joinScanPath(appPath, relative);
 

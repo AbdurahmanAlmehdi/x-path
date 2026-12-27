@@ -473,23 +473,24 @@ void main() {
       },
     };
 
-    Future<(FakeRunner, String)> signing() async {
-      await h.credentials.put(
-        const AssignedCredential(
-          flavor: CredentialFlavor(
+    AssignedCredential credential(CredentialKind kind, String secretKey) =>
+        AssignedCredential(
+          flavor: const CredentialFlavor(
             id: 'flv_1',
             projectId: 'prj_1',
             appPath: '.',
             name: 'prod',
           ),
           credential: CredentialRecord(
-            id: 'crd_1',
-            name: 'crd_1',
-            kind: CredentialKind.keystore,
-            secretKey: 'ks',
+            id: 'crd_$secretKey',
+            name: 'crd_$secretKey',
+            kind: kind,
+            secretKey: secretKey,
           ),
-        ),
-      );
+        );
+
+    Future<(FakeRunner, String)> signing() async {
+      await h.credentials.put(credential(CredentialKind.keystore, 'ks'));
       await h.secrets.writeBytes('ks', [0xff, 0xfe, 0x00, 0x01]);
       await h.secrets.write('ks.storePassword', 'store-pw');
       await h.secrets.write('ks.keyPassword', 'key-pw');
@@ -546,22 +547,7 @@ void main() {
     });
 
     test('gives the Shorebird key of a step once, masked (ADR 0012)', () async {
-      await h.credentials.put(
-        const AssignedCredential(
-          flavor: CredentialFlavor(
-            id: 'flv_1',
-            projectId: 'prj_1',
-            appPath: '.',
-            name: 'prod',
-          ),
-          credential: CredentialRecord(
-            id: 'crd_2',
-            name: 'crd_2',
-            kind: CredentialKind.shorebird,
-            secretKey: 'sb',
-          ),
-        ),
-      );
+      await h.credentials.put(credential(CredentialKind.shorebird, 'sb'));
       await h.secrets.write('sb', 'sb_api_secret');
       final (runner, jobId) = await leased(
         steps: [
@@ -591,20 +577,7 @@ void main() {
 
     test('gives the define file a build names and masks each value', () async {
       await h.credentials.put(
-        const AssignedCredential(
-          flavor: CredentialFlavor(
-            id: 'flv_1',
-            projectId: 'prj_1',
-            appPath: '.',
-            name: 'prod',
-          ),
-          credential: CredentialRecord(
-            id: 'crd_3',
-            name: 'crd_3',
-            kind: CredentialKind.dartDefines,
-            secretKey: 'defines',
-          ),
-        ),
+        credential(CredentialKind.dartDefines, 'defines'),
       );
       const text = '{"API_KEY": "k-12345"}';
       await h.secrets.write('defines', text);

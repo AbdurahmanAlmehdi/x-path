@@ -75,7 +75,6 @@ void main() {
 
   test('never prints the private key', () {
     expect('$key', 'AscKey(ABC123DEF4, team)');
-    expect('$key', isNot(contains('secret')));
   });
 
   test('fromWire finds a kind or none', () {

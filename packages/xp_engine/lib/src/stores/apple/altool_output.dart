@@ -21,7 +21,6 @@ final _errorMarkers = [
 ];
 
 final _successMarkers = [
-  RegExp('UPLOAD SUCCEEDED'),
   RegExp('No errors uploading', caseSensitive: false),
   RegExp('upload succeeded', caseSensitive: false),
   RegExp('upload complete', caseSensitive: false),

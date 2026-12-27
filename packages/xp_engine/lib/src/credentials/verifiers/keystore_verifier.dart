@@ -37,12 +37,8 @@ class KeystoreVerifier implements CredentialVerifier {
   const new({
     required this._runner,
     required this._files,
-    this.executable = 'keytool',
     this.timeout = const Duration(seconds: 60),
   });
-
-  /// The program that lists keystores (`keytool` of a JDK).
-  final String executable;
 
   /// How long `keytool` has to answer.
   final Duration timeout;
@@ -67,7 +63,7 @@ class KeystoreVerifier implements CredentialVerifier {
       final ProcessOutput output;
       try {
         output = await _runner.run(
-          executable,
+          'keytool',
           [
             '-list',
             '-keystore',

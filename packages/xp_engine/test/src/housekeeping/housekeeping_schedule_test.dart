@@ -4,29 +4,13 @@ import 'package:test/test.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 
+import '../../helpers/fakes.dart';
 import '../../helpers/housekeeping_harness.dart';
 import '../../helpers/people.dart';
 
-class _ManualTimer implements Timer {
-  new(this.callback);
-
-  final void Function(Timer timer) callback;
-
-  @override
-  bool isActive = true;
-
-  @override
-  int get tick => 0;
-
-  @override
-  void cancel() => isActive = false;
-
-  void fire() => callback(this);
-}
-
 void main() {
   late HousekeepingHarness h;
-  late List<_ManualTimer> timers;
+  late List<ManualTimer> timers;
   late List<Duration> periods;
   late List<Object> errors;
   late InMemoryDeviceTokenRepository tokenRepository;
@@ -42,7 +26,7 @@ void main() {
     onError: (error, _) => errors.add(error),
     timers: (period, callback) {
       periods.add(period);
-      final timer = _ManualTimer(callback);
+      final timer = ManualTimer(callback);
       timers.add(timer);
       return timer;
     },
@@ -96,10 +80,7 @@ void main() {
   });
 
   test('deletes the cli and mcp tokens that expired a while ago', () async {
-    final forgotten = await tokens.issue(
-      name: 'old',
-      kind: DeviceTokenKind.cli,
-    );
+    await tokens.issue(name: 'old', kind: DeviceTokenKind.cli);
     h.clock.advance(
       TokenService.clientTokenLifetime + TokenService.endedClientTokenGrace,
     );
@@ -109,7 +90,6 @@ void main() {
     await schedule().start();
 
     expect((await tokenRepository.list()).map((t) => t.id), [open.token.id]);
-    expect(forgotten.token.id, isNot(open.token.id));
   });
 
   test('deletes the ended sessions even when pruning the logs '

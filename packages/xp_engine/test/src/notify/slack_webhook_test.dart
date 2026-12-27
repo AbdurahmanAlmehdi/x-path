@@ -4,28 +4,10 @@ import 'package:xp_engine/xp_engine.dart';
 void main() {
   final url = Uri.parse('https://hooks.slack.com/services/T/B/X');
 
-  group('FakeSlackWebhook', () {
-    test('remembers what got through and counts every attempt', () async {
-      final webhook = FakeSlackWebhook()
-        ..failures.add(const SlackDeliveryException('down', retryable: true));
-
-      await expectLater(
-        webhook.post(url, 'one'),
-        throwsA(isA<SlackDeliveryException>()),
-      );
-      await webhook.post(url, 'two');
-
-      expect(webhook.attempts, 2);
-      expect(webhook.posts, [(url, 'two')]);
-    });
-  });
-
   test('SlackDeliveryException says what happened and nothing more', () {
     const error = SlackDeliveryException('Slack answered 404.');
 
     expect(error.toString(), 'SlackDeliveryException: Slack answered 404.');
-    expect(error.retryable, isFalse);
-    expect(error.retryAfter, isNull);
   });
 
   group('SlackSender', () {

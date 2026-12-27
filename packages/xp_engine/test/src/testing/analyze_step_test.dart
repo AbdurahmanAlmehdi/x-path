@@ -110,7 +110,7 @@ void main() {
     });
 
     test('knows the app directory', () {
-      expect(input().appDirectory, appDirectory);
+      expect(input().worktree.appDirectory, appDirectory);
       expect(
         const AnalyzeInput(
           worktree: ReleaseWorktree(
@@ -118,7 +118,7 @@ void main() {
             mirror: GitMirror(key: '42', path: '/m.git'),
             sha: buildSha,
           ),
-        ).appDirectory,
+        ).worktree.appDirectory,
         '/work/job_1',
       );
     });
@@ -144,7 +144,7 @@ void main() {
         );
         expect(command.workingDirectory, appDirectory);
         expect(command.environment, {'CI': 'true'});
-        expect(command.passThroughEnvironment, AnalyzeStep.environmentNames);
+        expect(command.passThroughEnvironment, TestStep.environmentNames);
       }
       expect((await harness.jobs.tools('job_1'))?.flutter, '3.47.6');
     });

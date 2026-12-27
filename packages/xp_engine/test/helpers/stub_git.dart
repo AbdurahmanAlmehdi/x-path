@@ -28,9 +28,6 @@ class StubGit implements GitService {
   /// Every call as `method detail`, oldest first.
   final calls = <String>[];
 
-  /// If set, [commit] runs it first.
-  void Function()? onCommit;
-
   @override
   Future<List<GitTagInfo>> listTags(GitMirror mirror) async {
     calls.add('listTags');
@@ -74,7 +71,6 @@ class StubGit implements GitService {
     required List<String> paths,
   }) async {
     calls.add('commit $message ${paths.join(',')}');
-    onCommit?.call();
     return commitResult;
   }
 
@@ -110,12 +106,9 @@ class StubGit implements GitService {
   @override
   Future<void> fetch(GitMirror mirror) => throw UnimplementedError();
 
-  /// What [resolveRef] answers for a ref that is not a full commit id.
-  final refs = <String, String>{};
-
   @override
   Future<String> resolveRef(GitMirror mirror, String ref) async =>
-      RegExp(r'^[0-9a-f]{40}$').hasMatch(ref) ? ref : refs[ref] ?? 'a' * 40;
+      RegExp(r'^[0-9a-f]{40}$').hasMatch(ref) ? ref : 'a' * 40;
 
   @override
   Future<GitWorktree> createWorktree(

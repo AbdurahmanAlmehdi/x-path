@@ -50,22 +50,6 @@ void main() {
       expect(record.hasSameBinding(changed(version: '1.2.3+46')), isFalse);
       expect(record.hasSameBinding(changed(runId: 'run_2')), isFalse);
     });
-
-    test('ignores the job that asked', () {
-      final other = ApprovalRecord(
-        id: 'apr_other',
-        projectId: 'prj_1',
-        action: GateAction.prodRelease,
-        sha: 'a' * 40,
-        version: '1.2.3+45',
-        runId: 'run_1',
-        jobId: 'job_2',
-        createdAt: created,
-        expiresAt: expires,
-      );
-
-      expect(record.hasSameBinding(other), isTrue);
-    });
   });
 
   group('isDueAt', () {

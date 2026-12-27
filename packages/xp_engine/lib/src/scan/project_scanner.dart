@@ -47,7 +47,7 @@ class ProjectScanner {
       ),
     );
     final melosConfig =
-        _map(rootPubspec?['melos']) ?? await context.yaml('melos.yaml');
+        yamlMap(rootPubspec?['melos']) ?? await context.yaml('melos.yaml');
     final members = [
       ..._strings(rootPubspec?['workspace']),
       ..._strings(melosConfig?['packages']),
@@ -98,8 +98,6 @@ class ProjectScanner {
   }
 }
 
-YamlMap? _map(Object? value) => value is YamlMap ? value : null;
-
 List<String> _strings(Object? value) => [
   if (value is YamlList)
     for (final entry in value)
@@ -133,8 +131,6 @@ Future<List<String>> _expand(ScanSource source, List<String> patterns) async {
   }
   return included.where((directory) => !excluded.contains(directory)).toList();
 }
-
-// ------------------------------------------------------------------ branches
 
 /// The branches that the repository's own `.git` shows: loose and packed refs
 /// under `refs/heads` and `refs/remotes/origin`. A folder without `.git`, such
@@ -198,8 +194,6 @@ Future<List<String>> _walk(
   return files;
 }
 
-// ----------------------------------------------------------------- workflows
-
 Future<List<RepoWorkflow>> _workflows(ScanContext context) async {
   final workflows = <RepoWorkflow>[];
   void invalid(String path) => context.add(
@@ -248,7 +242,7 @@ Future<List<RepoWorkflow>> _workflows(ScanContext context) async {
       },
     );
     if (failed) continue;
-    final entries = _map(yaml?['workflows']);
+    final entries = yamlMap(yaml?['workflows']);
     workflows.add(
       RepoWorkflow(
         path: path,
@@ -256,7 +250,7 @@ Future<List<RepoWorkflow>> _workflows(ScanContext context) async {
         names: [
           if (entries != null)
             for (final entry in entries.entries)
-              '${_map(entry.value)?['name'] ?? entry.key}',
+              '${yamlMap(entry.value)?['name'] ?? entry.key}',
         ],
       ),
     );

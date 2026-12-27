@@ -46,9 +46,5 @@ void main() {
         expect(GitHubRemote.parse(text), isNull, reason: text);
       }
     });
-
-    test('compares by value', () {
-      expect(GitHubRemote.parse('a/b'), GitHubRemote.parse('a/b.git'));
-    });
   });
 }

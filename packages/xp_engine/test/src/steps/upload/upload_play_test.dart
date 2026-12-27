@@ -4,15 +4,12 @@ import 'package:test/test.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
 
+import '../../../helpers/credential_harness.dart';
 import '../../../helpers/job_harness.dart';
 import '../../../helpers/local_artifact_store.dart';
 import '../../../helpers/step_context.dart';
 
 const _aabName = 'prod-5.4.1+3283.aab';
-const _account = PlayServiceAccount(
-  clientEmail: 'xpath@project.iam.gserviceaccount.com',
-  privateKey: '-----BEGIN PRIVATE KEY-----\nMIIE\n-----END PRIVATE KEY-----\n',
-);
 
 UploadPlayInput _input({Map<String, dynamic> overrides = const {}}) =>
     UploadPlayInput.fromJson({
@@ -22,11 +19,6 @@ UploadPlayInput _input({Map<String, dynamic> overrides = const {}}) =>
       'serviceAccountSecret': 'play.prod',
       ...overrides,
     });
-
-class _StoppingContext extends NoProcessContext {
-  @override
-  bool get isStopping => true;
-}
 
 void main() {
   late InMemoryArtifactRepository repository;
@@ -67,7 +59,8 @@ void main() {
   setUp(() async {
     repository = InMemoryArtifactRepository();
     store = LocalInMemoryArtifactStore();
-    secrets = MemorySecretStore()..values['play.prod'] = _account.toSecret();
+    secrets = MemorySecretStore()
+      ..values['play.prod'] = testServiceAccount.toSecret();
     play = FakeGooglePlay()..uploadVersionCodes.add(3283);
     connectedWith = null;
     await putAab();
@@ -104,7 +97,7 @@ void main() {
 
       final outcome = await run();
 
-      expect(connectedWith, _account);
+      expect(connectedWith, testServiceAccount);
       expect(play.calls, [
         'insertEdit com.orbit.app',
         'uploadBundle com.orbit.app edit-1 9',
@@ -280,17 +273,12 @@ void main() {
 
     test('of the edit to drop does not hide the reason', () async {
       play.failures['uploadBundle'] = const PlayServerException(500, 'boom');
-      // The next failure is for deleteEdit, which runs after the upload.
-      final failing = _FailingDelete(play);
+      play.failures['deleteEdit'] = const PlayServerException(
+        503,
+        'cannot delete',
+      );
 
-      final outcome = await UploadPlayStep(
-        repository: repository,
-        store: store,
-        secrets: secrets,
-        connect: (_) => failing,
-      ).run(_input(), NoProcessContext());
-
-      expect(message(outcome), contains('boom'));
+      expect(message(await run()), contains('boom'));
     });
 
     test(
@@ -310,7 +298,7 @@ void main() {
     );
 
     test('of the job being cancelled stops before the commit', () async {
-      final outcome = await step().run(_input(), _StoppingContext());
+      final outcome = await step().run(_input(), StoppingContext());
 
       expect(message(outcome), contains('cancelled before the commit'));
       expect(play.committed, isEmpty);
@@ -382,11 +370,12 @@ void main() {
   });
 
   group('alreadyDone', () {
-    PlayReleaseSummary summary(
-      List<int> codes, {
-      String track = 'internal',
-      PlayLifecycleState state = PlayLifecycleState.inReview,
-    }) => PlayReleaseSummary(track: track, state: state, versionCodes: codes);
+    PlayReleaseSummary summary(List<int> codes, {String track = 'internal'}) =>
+        PlayReleaseSummary(
+          track: track,
+          state: PlayLifecycleState.inReview,
+          versionCodes: codes,
+        );
 
     test(
       'is the release that holds the version code, with its state',
@@ -433,59 +422,4 @@ void main() {
       expect(await step().alreadyDone(_input(), NoProcessContext()), isNull);
     });
   });
-}
-
-/// A client whose `deleteEdit` fails, after everything else worked as [_inner]
-/// does.
-class _FailingDelete implements GooglePlay {
-  const new(this._inner);
-
-  final FakeGooglePlay _inner;
-
-  @override
-  Future<void> deleteEdit(String packageName, String editId) =>
-      throw const PlayServerException(503, 'cannot delete');
-
-  @override
-  Future<PlayEdit> insertEdit(String packageName) =>
-      _inner.insertEdit(packageName);
-
-  @override
-  Future<PlayBundle> uploadBundle(
-    String packageName,
-    String editId, {
-    required Stream<List<int>> Function() content,
-    required int length,
-  }) => _inner.uploadBundle(
-    packageName,
-    editId,
-    content: content,
-    length: length,
-  );
-
-  @override
-  Future<List<PlayBundle>> bundles(String packageName, String editId) =>
-      _inner.bundles(packageName, editId);
-
-  @override
-  Future<PlayTrack> track(String packageName, String editId, String track) =>
-      _inner.track(packageName, editId, track);
-
-  @override
-  Future<PlayTrack> updateTrack(
-    String packageName,
-    String editId,
-    PlayTrack track,
-  ) => _inner.updateTrack(packageName, editId, track);
-
-  @override
-  Future<void> commitEdit(String packageName, String editId) =>
-      _inner.commitEdit(packageName, editId);
-
-  @override
-  Future<List<PlayReleaseSummary>> releases(String packageName, String track) =>
-      _inner.releases(packageName, track);
-
-  @override
-  Future<void> verifyAccess() => _inner.verifyAccess();
 }

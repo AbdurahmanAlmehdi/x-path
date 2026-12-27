@@ -20,10 +20,6 @@ void main() {
     git: guardRequest().git..tags.addAll(tags),
   ).request;
 
-  test('names itself buildNumberReuse', () {
-    expect(check.name, GuardCheckName.buildNumberReuse);
-  });
-
   test('passes for a build neither store nor tags have seen', () async {
     final result = await check.run(request(tags: [tag('v5.4.0+3282')]));
 

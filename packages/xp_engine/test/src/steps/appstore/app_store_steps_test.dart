@@ -35,19 +35,13 @@ AscBuild _build({
 
 AscAppStoreVersion _version({
   AppVersionState state = AppVersionState.prepareForSubmission,
-  AscReleaseType? releaseType = AscReleaseType.afterApproval,
 }) => AscAppStoreVersion(
   id: 'ver-1',
   versionString: '5.4.1',
   platform: 'IOS',
   state: state,
-  releaseType: releaseType,
+  releaseType: AscReleaseType.afterApproval,
 );
-
-class _StoppingContext extends NoProcessContext {
-  @override
-  bool get isStopping => true;
-}
 
 class _BrokenSecrets extends MemorySecretStore {
   @override
@@ -142,7 +136,7 @@ void main() {
       asc.buildsOf[_app] = [_build(state: AscProcessingState.invalid)];
       expect(await wait(), fails('could not process build 5.4.1 (45)'));
       asc.buildsOf[_app] = [_build(state: AscProcessingState.processing)];
-      expect(await wait(_StoppingContext()), fails('Stopped'));
+      expect(await wait(StoppingContext()), fails('Stopped'));
     });
 
     test('gives up on a build that stays in processing', () async {
@@ -176,13 +170,6 @@ void main() {
       expect(
         (error! as AppStoreStepException).outcome.message,
         startsWith('App Store Connect refused to do it: Gone. Check'),
-      );
-      expect(
-        (await AppStoreSession.asking<void>(
-          'do it',
-          () => throw const AppStoreConnectException(500, 'Down.'),
-        ).then<Object?>((_) => null, onError: (Object e) => e)).toString(),
-        isNotEmpty,
       );
     });
   });

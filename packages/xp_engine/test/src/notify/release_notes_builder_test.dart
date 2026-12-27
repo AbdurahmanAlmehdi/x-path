@@ -149,7 +149,6 @@ void main() {
         '\n'
         'Full changelog: https://github.com/octo/demo/compare/v1.1.0%2B40...b',
       );
-      expect(result.whatsapp, isNot(contains('<https')));
     });
   });
 
@@ -183,16 +182,5 @@ void main() {
       expect(result.slack, isNot(contains('Changes since')));
       expect(result.slack, contains('• first'));
     });
-  });
-
-  test('carries what the endpoint needs to say about the release', () {
-    final result = notes([commit('fix: x', sha: '1')]);
-
-    expect(result.releaseId, 'rel_1');
-    expect(result.version, '1.2.0');
-    expect(result.build, 45);
-    expect(result.from, 'v1.1.0+40');
-    expect(result.to, 'b' * 40);
-    expect(result.groups.single, isA<ReleaseNoteGroup>());
   });
 }

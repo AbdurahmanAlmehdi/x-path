@@ -264,8 +264,6 @@ class JobRunner implements JobControl {
     await Future.wait<void>([for (final run in runs) run.done.future]);
   }
 
-  // ------------------------------------------------------------- execution
-
   Future<Job> _launch(JobRecord job) async {
     final run = _Run();
     _active[job.id] = run;
@@ -512,8 +510,6 @@ class JobRunner implements JobControl {
       );
     }
   }
-
-  // ---------------------------------------------------------------- helpers
 
   Future<JobRecord> _require(String id) async =>
       await _jobs.get(id) ?? (throw JobNotFoundException(id));

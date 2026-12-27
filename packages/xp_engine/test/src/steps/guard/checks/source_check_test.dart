@@ -8,8 +8,6 @@ import '../../../../helpers/version_fixtures.dart';
 void main() {
   const check = SourceCheck();
 
-  test('names itself source', () => expect(check.name, GuardCheckName.source));
-
   group('passes', () {
     test('for a clean worktree on the dispatched commit', () async {
       final harness = guardRequest();

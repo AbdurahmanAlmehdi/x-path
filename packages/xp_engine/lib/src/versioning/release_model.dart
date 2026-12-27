@@ -117,24 +117,13 @@ class ReleaseModel extends Equatable {
 
   /// Why the patterns are not valid; empty if they are.
   List<String> get problems => [
-    ..._problemsOf(
-      'branchPattern',
-      branchPattern,
-      {'version'},
-      {'app', 'flavor'},
-    ),
-    ..._problemsOf(
-      'tagPattern',
-      tagPattern,
-      {'version', 'build'},
-      {'app', 'flavor'},
-    ),
-    ..._problemsOf(
-      'patchTagPattern',
-      patchTagPattern,
-      {'version', 'build', 'n'},
-      {'app', 'flavor'},
-    ),
+    ..._problemsOf('branchPattern', branchPattern, {'version'}),
+    ..._problemsOf('tagPattern', tagPattern, {'version', 'build'}),
+    ..._problemsOf('patchTagPattern', patchTagPattern, {
+      'version',
+      'build',
+      'n',
+    }),
   ];
 
   /// The stored form.
@@ -196,12 +185,11 @@ class ReleaseModel extends Equatable {
     String field,
     String pattern,
     Set<String> needed,
-    Set<String> optional,
   ) {
     final names = [for (final m in _placeholder.allMatches(pattern)) m[1]!];
     final problems = <String>[
       for (final name in names.toSet())
-        if (!needed.contains(name) && !optional.contains(name))
+        if (!needed.contains(name) && !const {'app', 'flavor'}.contains(name))
           '$field has an unknown placeholder {$name}.',
       for (final name in needed)
         if (!names.contains(name)) '$field needs {$name}.',

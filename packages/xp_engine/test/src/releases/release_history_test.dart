@@ -28,19 +28,9 @@ void main() {
 
   setUp(() async => h = await ReleaseHarness.create());
 
-  /// A release both stores have live.
-  Future<void> live() async {
-    id = await h.open();
-    await h.finishBuild(id);
-    await h.service.sync(id);
-    for (final store in ReleaseStore.values) {
-      await h.service.setStoreStatus(id, store, StoreState.live, by: owner());
-    }
-  }
-
   group('the history of a release', () {
     test('records its dispatch, stores, merge and who acted', () async {
-      await live();
+      id = await h.live();
       await h.service.requestMerge(id);
       h.clock.advance(const Duration(minutes: 5));
       await h.addJob(
@@ -97,7 +87,7 @@ void main() {
 
   group('the outcome of a job', () {
     test('records a rollout, a patch and its promotion once each', () async {
-      await live();
+      id = await h.live();
       await h.service.requestRollout(
         id,
         const RolloutRequest(
@@ -163,7 +153,7 @@ void main() {
     test(
       'records a promotion and an Apple change without a fraction',
       () async {
-        await live();
+        id = await h.live();
         await h.addJob(
           id,
           [
@@ -195,7 +185,7 @@ void main() {
 
   group('a promotion on Google Play', () {
     test('is recorded once, and the Play entry follows the build', () async {
-      await live();
+      id = await h.live();
       Future<String> promote(String runId, Map<String, dynamic>? result) =>
           h.addJob(
             id,
@@ -243,7 +233,7 @@ void main() {
     });
 
     test('of a release without Google Play changes no entry', () async {
-      await live();
+      id = await h.live();
       final record = await h.record(id);
       await h.releases.update(
         record.copyWith(
@@ -313,7 +303,7 @@ void main() {
 
   group('a patch', () {
     Future<void> patched() async {
-      await live();
+      id = await h.live();
       await h.addJob(
         id,
         [('shorebird.patch', StepState.succeeded, {})],
@@ -368,7 +358,7 @@ void main() {
     });
 
     test('of a version applies to the release the stores approved', () async {
-      await live();
+      id = await h.live();
       Future<String?> find(String flavor, String version) =>
           h.service.patchable(
             projectId: 'prj_1',

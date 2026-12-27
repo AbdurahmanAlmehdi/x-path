@@ -17,7 +17,6 @@ void main() {
         const HousekeepingRequestException('c').toString(),
         'HousekeepingRequestException: c',
       );
-      expect(const HousekeepingForbiddenException('b').message, 'b');
     });
   });
 

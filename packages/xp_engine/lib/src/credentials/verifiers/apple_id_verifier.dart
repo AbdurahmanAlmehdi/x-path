@@ -36,12 +36,8 @@ class AppleIdVerifier implements CredentialVerifier {
   const new({
     required this._runner,
     required this._isMacOS,
-    this.executable = 'xcrun',
     this.timeout = const Duration(minutes: 2),
   });
-
-  /// The program that runs altool.
-  final String executable;
 
   /// How long altool has to answer.
   final Duration timeout;
@@ -80,7 +76,7 @@ class AppleIdVerifier implements CredentialVerifier {
     final ProcessOutput output;
     try {
       output = await _runner.run(
-        executable,
+        'xcrun',
         [
           'altool',
           '--list-providers',

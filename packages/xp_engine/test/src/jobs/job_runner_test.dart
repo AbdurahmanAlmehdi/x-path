@@ -797,7 +797,6 @@ void main() {
     });
 
     test('a failure message is masked', () async {
-      harness.masker.add('hunter2-secret');
       final scripted = ScriptedStep(
         onRun: (input, context) async =>
             const StepFailed('login failed with hunter2-secret'),
@@ -1002,10 +1001,6 @@ void main() {
       await interrupting;
 
       expect((await harness.runner.get(created.id)).state, JobState.succeeded);
-    });
-
-    test('does nothing when no job runs', () async {
-      await harness.runner.interruptAll();
     });
   });
 

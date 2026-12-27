@@ -25,6 +25,17 @@ DeviceToken tokenOf(
       : token.withPerson(personWith(role));
 }
 
+/// The events [log] has so far.
+Future<List<EngineEvent>> loggedEvents(InMemoryEventLog log) async {
+  final seen = <EngineEvent>[];
+  final subscription = log
+      .subscribe(after: 0)
+      .listen((entry) => seen.add(entry.event));
+  await Future<void>.delayed(Duration.zero);
+  await subscription.cancel();
+  return seen;
+}
+
 /// The commit gates ask about.
 const approvalSha = 'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1';
 
@@ -100,7 +111,7 @@ class ApprovalHarness {
         events: events,
         clock: clock,
         resume: (projectId) async => resumed.add(projectId),
-        random: _Counting(),
+        random: CountingRandom(),
       ),
     );
   }
@@ -117,19 +128,11 @@ class ApprovalHarness {
   final ApprovalService service;
 
   /// The events logged so far.
-  Future<List<EngineEvent>> logged() async {
-    final seen = <EngineEvent>[];
-    final subscription = events
-        .subscribe(after: 0)
-        .listen((entry) => seen.add(entry.event));
-    await Future<void>.delayed(Duration.zero);
-    await subscription.cancel();
-    return seen;
-  }
+  Future<List<EngineEvent>> logged() => loggedEvents(events);
 }
 
 /// A random source whose bytes count up, so that ids differ and are stable.
-class _Counting implements Random {
+class CountingRandom implements Random {
   var _next = 0;
 
   @override

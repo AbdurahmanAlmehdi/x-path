@@ -11,12 +11,23 @@ import '../../helpers/job_harness.dart';
 class _FailingRepository extends InMemoryCredentialRepository {
   new(super.flavors);
 
-  bool failing = true;
-
   @override
   Future<void> save(CredentialRecord record) =>
-      failing ? throw StateError('disk on fire') : super.save(record);
+      throw StateError('disk on fire');
 }
+
+ProjectRecord _project(String fullName, {int number = 1}) => ProjectRecord(
+  id: 'prj_$number',
+  host: 'github.com',
+  sourceKey: '$number',
+  githubRepoId: number,
+  fullName: fullName,
+  remote: 'https://github.com/acme/shop.git',
+  githubDefaultBranch: 'main',
+  scan: const ProjectProfile(),
+  findings: const [],
+  scannedAt: DateTime.utc(2026),
+);
 
 const _dev = CredentialFlavor(
   id: 'flv_2',
@@ -116,20 +127,7 @@ void main() {
     clock = ManualClock(DateTime.utc(2026, 10, 13, 9));
     repository = InMemoryCredentialRepository([testFlavor, _dev, _captain]);
     projects = InMemoryProjectRepository();
-    await projects.add(
-      ProjectRecord(
-        id: 'prj_1',
-        host: 'github.com',
-        sourceKey: '1',
-        githubRepoId: 1,
-        fullName: 'acme/shop',
-        remote: 'https://github.com/acme/shop.git',
-        githubDefaultBranch: 'main',
-        scan: const ProjectProfile(),
-        findings: const [],
-        scannedAt: DateTime.utc(2026),
-      ),
-    );
+    await projects.add(_project('acme/shop'));
     secrets = BytesSecretStore();
     masker = ReplacingMasker();
     events = InMemoryEventLog(clock: clock);
@@ -1165,20 +1163,7 @@ void main() {
 
     test('names a project without a full name by its id', () async {
       projects = InMemoryProjectRepository();
-      await projects.add(
-        ProjectRecord(
-          id: 'prj_1',
-          host: 'github.com',
-          sourceKey: '1',
-          githubRepoId: 1,
-          fullName: '',
-          remote: 'x',
-          githubDefaultBranch: 'main',
-          scan: const ProjectProfile(),
-          findings: const [],
-          scannedAt: DateTime.utc(2026),
-        ),
-      );
+      await projects.add(_project(''));
       service = build();
 
       final saved = await service.saveForFlavor(
@@ -1214,18 +1199,7 @@ void main() {
     test('keeps a generated name within the limit', () async {
       projects = InMemoryProjectRepository();
       await projects.add(
-        ProjectRecord(
-          id: 'prj_1',
-          host: 'github.com',
-          sourceKey: '1',
-          githubRepoId: 1,
-          fullName: 'a-very-long-organisation-name/a-very-long-repository',
-          remote: 'x',
-          githubDefaultBranch: 'main',
-          scan: const ProjectProfile(),
-          findings: const [],
-          scannedAt: DateTime.utc(2026),
-        ),
+        _project('a-very-long-organisation-name/a-very-long-repository'),
       );
       service = build();
 
@@ -1411,20 +1385,7 @@ void main() {
           name: 'prod',
         ),
       );
-      await projects.add(
-        ProjectRecord(
-          id: 'prj_2',
-          host: 'github.com',
-          sourceKey: '2',
-          githubRepoId: 2,
-          fullName: 'acme/other',
-          remote: 'x',
-          githubDefaultBranch: 'main',
-          scan: const ProjectProfile(),
-          findings: const [],
-          scannedAt: DateTime.utc(2026),
-        ),
-      );
+      await projects.add(_project('acme/other', number: 2));
       await service.assign(
         'prj_2',
         app: '.',

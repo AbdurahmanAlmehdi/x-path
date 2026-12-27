@@ -257,7 +257,6 @@ void main() {
               state: StoreState.rejected,
               source: StatusSource.api,
             ),
-            // A store that did not reject it is not named.
           },
         ),
       );

@@ -202,12 +202,10 @@ productFlavors {
     });
   });
 
-  test('GradleFlavor and GradleInfo compare by value', () {
+  test('GradleInfo compares by value', () {
     GradleFlavor flavor() => GradleFlavor('a', dimension: 'd');
     GradleInfo info() => GradleInfo(flavors: [flavor()]);
 
-    expect(flavor(), flavor());
-    expect(flavor(), isNot(const GradleFlavor('b')));
     expect(info(), info());
     expect(info(), isNot(const GradleInfo()));
   });

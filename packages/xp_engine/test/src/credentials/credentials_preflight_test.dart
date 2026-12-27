@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
@@ -10,6 +9,7 @@ import '../../helpers/credential_harness.dart';
 import '../../helpers/guard_harness.dart';
 import '../../helpers/job_harness.dart';
 import '../../helpers/stub_git.dart';
+import '../../helpers/workflow_fixtures.dart';
 
 /// The acceptance test of Phase 10c: an expired ASC key or a revoked
 /// app-specific password fails preflight, with a fix hint, before any build
@@ -42,20 +42,7 @@ void main() {
       ),
     );
     final projects = InMemoryProjectRepository();
-    await projects.add(
-      ProjectRecord(
-        id: 'prj_1',
-        host: 'github.com',
-        sourceKey: '1',
-        githubRepoId: 1,
-        fullName: 'o/r',
-        remote: 'x',
-        githubDefaultBranch: 'main',
-        scan: const ProjectProfile(),
-        findings: const [],
-        scannedAt: DateTime.utc(2026),
-      ),
-    );
+    await projects.add(demoProject());
     credentials = CredentialService(
       repository: repository,
       projects: projects,
@@ -196,10 +183,7 @@ void main() {
       contains('Create a new app-specific password at appleid.apple.com'),
     );
     expect(build.runs, isEmpty);
-    expect(
-      utf8.decode(utf8.encode(job.steps.first.message!)),
-      isNot(contains('abcd-efgh')),
-    );
+    expect(job.steps.first.message, isNot(contains('abcd-efgh')));
   });
 
   test("a key that cannot see the flavor's app fails preflight", () async {

@@ -6,25 +6,8 @@ import 'package:xp_engine/xp_engine.dart';
 
 import '../../helpers/approval_harness.dart';
 import '../../helpers/credential_harness.dart';
+import '../../helpers/fakes.dart';
 import '../../helpers/job_harness.dart';
-
-/// A timer that does not tick by itself.
-class _ManualTimer implements Timer {
-  new(this.callback);
-
-  final void Function(Timer timer) callback;
-
-  @override
-  bool isActive = true;
-
-  @override
-  int get tick => 0;
-
-  @override
-  void cancel() => isActive = false;
-
-  void fire() => callback(this);
-}
 
 void main() {
   late InMemoryCredentialRepository repository;
@@ -32,7 +15,7 @@ void main() {
   late ManualClock clock;
   late FakeCredentialVerifier asc;
   late CredentialService service;
-  late List<_ManualTimer> timers;
+  late List<ManualTimer> timers;
   late List<Duration> periods;
   late List<Object> errors;
 
@@ -44,7 +27,7 @@ void main() {
         onError: (error, _) => errors.add(error),
         timers: (period, callback) {
           periods.add(period);
-          final timer = _ManualTimer(callback);
+          final timer = ManualTimer(callback);
           timers.add(timer);
           return timer;
         },
@@ -62,21 +45,7 @@ void main() {
   setUp(() async {
     clock = ManualClock(DateTime.utc(2026, 10, 13, 9));
     repository = InMemoryCredentialRepository([testFlavor]);
-    final projects = InMemoryProjectRepository();
-    await projects.add(
-      ProjectRecord(
-        id: 'prj_1',
-        host: 'github.com',
-        sourceKey: '1',
-        githubRepoId: 1,
-        fullName: 'o/r',
-        remote: 'x',
-        githubDefaultBranch: 'main',
-        scan: const ProjectProfile(),
-        findings: const [],
-        scannedAt: DateTime.utc(2026),
-      ),
-    );
+    final projects = await _projects();
     secrets = BytesSecretStore();
     asc = FakeCredentialVerifier(CredentialKind.ascKey);
     service = CredentialService(

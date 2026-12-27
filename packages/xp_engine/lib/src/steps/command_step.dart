@@ -1,3 +1,4 @@
+import 'package:xp_engine/src/json_fields.dart';
 import 'package:xp_engine/src/steps/step.dart';
 import 'package:xp_engine/src/steps/step_context.dart';
 
@@ -25,12 +26,12 @@ class CommandInput {
     return CommandInput(
       ProcessCommand(
         executable,
-        arguments: _strings(json, 'arguments'),
+        arguments: stringList(json, 'arguments'),
         workingDirectory: workingDirectory,
-        environment: _stringMap(json, 'environment'),
-        passThroughEnvironment: _strings(json, 'passThroughEnvironment'),
-        secretEnvironment: _stringMap(json, 'secretEnvironment'),
-        secretFiles: _stringMap(json, 'secretFiles'),
+        environment: stringMap(json, 'environment'),
+        passThroughEnvironment: stringList(json, 'passThroughEnvironment'),
+        secretEnvironment: stringMap(json, 'secretEnvironment'),
+        secretFiles: stringMap(json, 'secretFiles'),
       ),
       sideEffect: sideEffect ?? false,
     );
@@ -55,27 +56,6 @@ class CommandInput {
     'secretFiles': command.secretFiles,
     'sideEffect': sideEffect,
   };
-
-  static List<String> _strings(Map<String, dynamic> json, String field) {
-    final value = json[field];
-    if (value == null) return const [];
-    if (value is List && value.every((item) => item is String)) {
-      return value.cast<String>();
-    }
-    throw FormatException('"$field" must be a list of strings.');
-  }
-
-  static Map<String, String> _stringMap(
-    Map<String, dynamic> json,
-    String field,
-  ) {
-    final value = json[field];
-    if (value == null) return const {};
-    if (value is Map && value.values.every((item) => item is String)) {
-      return value.cast<String, String>();
-    }
-    throw FormatException('"$field" must be an object of strings.');
-  }
 }
 
 /// What a [CommandStep] produced.

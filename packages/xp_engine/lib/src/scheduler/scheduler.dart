@@ -115,8 +115,6 @@ class Scheduler implements JobControl {
     return paired.any((runner) => meets(runner.capabilities));
   }
 
-  // ------------------------------------------------------------- JobControl
-
   @override
   Future<Job> get(String id) => _runner.get(id);
 
@@ -171,8 +169,6 @@ class Scheduler implements JobControl {
     }
     await pump();
   }
-
-  // ------------------------------------------------------------------ pass
 
   /// Starts what may start. Passes never overlap, and a request that comes
   /// while another is waiting to begin shares it.
@@ -238,7 +234,7 @@ class Scheduler implements JobControl {
     final runs = <_Snapshot>[];
     for (var snapshot in snapshots) {
       final run = snapshot.run;
-      if (run.lockHeld && snapshot.isEnded) {
+      if (run.lockHeld && snapshot.state.isFinished) {
         await _runs.setLockHeld(run.id, held: false);
         snapshot = _Snapshot(run.withLockHeld(held: false), snapshot.jobs);
       }
@@ -282,10 +278,7 @@ class Scheduler implements JobControl {
         ];
         final runner = _place(job, kinds, used, signing);
         if (runner == null) {
-          await _note(
-            job,
-            await _whyNoRunner(job, kinds, used, signing, readPaired),
-          );
+          await _note(job, await _whyNoRunner(job, kinds, signing, readPaired));
           continue;
         }
         if (await _launch(runner, job)) {
@@ -444,7 +437,6 @@ class Scheduler implements JobControl {
   Future<String> _whyNoRunner(
     JobRecord job,
     List<String> kinds,
-    Map<String, int> used,
     Set<String> signing,
     Future<List<PairedRunner>> Function() paired,
   ) async {
@@ -549,12 +541,6 @@ class _Snapshot {
 
   RunState get state => deriveRunState(jobs.map((job) => job.state));
 
-  /// Whether the run failed, was cancelled or succeeded.
-  bool get isEnded =>
-      state == RunState.failed ||
-      state == RunState.cancelled ||
-      state == RunState.succeeded;
-
   /// The stage the run is in: the first with a job that has not succeeded.
   int? get currentStage {
     for (final job in jobs) {
@@ -570,11 +556,7 @@ class _Snapshot {
     final inStage = jobs.where((job) => job.stage == stage);
     // A failed or cancelled job holds the stage: its siblings still run, but
     // none that is queued starts beside it (a run that failed stops).
-    if (inStage.any(
-      (job) => job.state == JobState.failed || job.state == JobState.cancelled,
-    )) {
-      return const [];
-    }
+    if (blockingJob != null) return const [];
     return [
       for (final job in inStage)
         if (job.state == JobState.queued) job,

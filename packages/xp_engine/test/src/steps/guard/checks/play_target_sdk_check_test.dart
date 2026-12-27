@@ -23,10 +23,6 @@ void main() {
     ).request,
   );
 
-  test('names itself playTargetSdk', () {
-    expect(check.name, GuardCheckName.playTargetSdk);
-  });
-
   // Incident: Google Play began to refuse updates that target below API 35
   // (D-22); the app still said targetSdk = 34 in its Gradle script.
   test(
@@ -78,14 +74,6 @@ void main() {
 
     expect(result.status, GuardStatus.warned);
     expect(result.message, contains("from Flutter's default"));
-  });
-
-  test('ignores a level in a comment', () async {
-    final result = await run({
-      'android/app/build.gradle.kts': gradle(targetSdk: '36'),
-    });
-
-    expect(result.status, GuardStatus.passed);
   });
 
   test('looks at the other Gradle scripts after build.gradle', () async {

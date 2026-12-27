@@ -10,25 +10,25 @@ void main() {
   late StubGit git;
   late InMemoryProjectRepository projects;
   late InMemoryReleaseRepository releases;
+  late InMemoryReleaseModelRepository models;
   late ReleaseNotesService service;
 
   const head = 'b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1';
 
-  ReleaseNotesService build({
-    ReleaseModelRepository? models,
-    int firstReleaseLimit = 100,
-  }) => ReleaseNotesService(
-    releases: releases,
-    projects: projects,
-    models: models ?? InMemoryReleaseModelRepository(['prj_1']),
-    git: git,
-    firstReleaseLimit: firstReleaseLimit,
-  );
+  ReleaseNotesService build({int firstReleaseLimit = 100}) =>
+      ReleaseNotesService(
+        releases: releases,
+        projects: projects,
+        models: models,
+        git: git,
+        firstReleaseLimit: firstReleaseLimit,
+      );
 
   setUp(() async {
     git = StubGit();
     projects = InMemoryProjectRepository();
     releases = InMemoryReleaseRepository();
+    models = InMemoryReleaseModelRepository(['prj_1']);
     await projects.add(demoProject());
     await releases.create(releaseRecord(headSha: head));
     service = build();
@@ -84,10 +84,9 @@ void main() {
     git
       ..tags.addAll([tag('v1.0.0+10-dev'), tag('v1.1.0+30-prod')])
       ..commits = const [];
-    service = build(
-      models: _Models(
-        const ReleaseModel(tagPattern: 'v{version}+{build}-{flavor}'),
-      ),
+    await models.save(
+      'prj_1',
+      const ReleaseModel(tagPattern: 'v{version}+{build}-{flavor}'),
     );
 
     final notes = await service.forRelease('rel_1');
@@ -99,10 +98,9 @@ void main() {
     git
       ..tags.addAll([tag('other-1.0.0+10'), tag('demo-1.1.0+30')])
       ..commits = const [];
-    service = build(
-      models: _Models(
-        const ReleaseModel(tagPattern: '{app}-{version}+{build}'),
-      ),
+    await models.save(
+      'prj_1',
+      const ReleaseModel(tagPattern: '{app}-{version}+{build}'),
     );
 
     final notes = await service.forRelease('rel_1');
@@ -169,16 +167,4 @@ void main() {
       throwsA(isA<ProjectNotFoundException>()),
     );
   });
-}
-
-class _Models implements ReleaseModelRepository {
-  new(this.model);
-
-  final ReleaseModel model;
-
-  @override
-  Future<ReleaseModel> get(String projectId) async => model;
-
-  @override
-  Future<void> save(String projectId, ReleaseModel model) async {}
 }

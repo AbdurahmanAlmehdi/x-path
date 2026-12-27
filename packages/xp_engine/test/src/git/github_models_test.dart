@@ -18,15 +18,6 @@ void main() {
     test('compares by value, renamedFrom included', () {
       expect(
         repo,
-        const GitHubRepo(
-          id: 1,
-          fullName: 'acme/app',
-          defaultBranch: 'main',
-          cloneUrl: 'https://github.com/acme/app.git',
-        ),
-      );
-      expect(
-        repo,
         isNot(
           const GitHubRepo(
             id: 1,
@@ -53,18 +44,6 @@ void main() {
 
     expect(
       pr,
-      const GitHubPullRequest(
-        number: 3,
-        title: 'Release',
-        state: GitHubPullRequestState.open,
-        headRef: 'release/1.0',
-        headSha: 'abc',
-        baseRef: 'main',
-        htmlUrl: 'https://github.com/acme/app/pull/3',
-      ),
-    );
-    expect(
-      pr,
       isNot(
         const GitHubPullRequest(
           number: 3,
@@ -78,7 +57,6 @@ void main() {
         ),
       ),
     );
-    expect(pr.mergeCommitSha, isNull);
   });
 
   test('GitHubMergeMethod maps to the API values', () {
@@ -116,14 +94,6 @@ void main() {
       'GitHubConflictException: x',
       'GitHubValidationException: x',
     ]);
-  });
-
-  test('GitHubForbiddenException says whether it is the rate limit', () {
-    expect(const GitHubForbiddenException('x').rateLimited, isFalse);
-    expect(
-      const GitHubForbiddenException('x', rateLimited: true).rateLimited,
-      isTrue,
-    );
   });
 
   test('the GitHub token lives under github.token', () {

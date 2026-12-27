@@ -107,9 +107,30 @@ class HousekeepingService {
       freed.add(switch (category) {
         StorageCategory.artifacts => await _deleteArtifacts(plan, failures),
         StorageCategory.logs => await _deleteLogs(plan, failures),
-        StorageCategory.worktrees => await _deleteWorktrees(plan, failures),
-        StorageCategory.mirrors => await _deleteMirrors(plan, failures),
-        StorageCategory.flutter => await _deleteSdks(plan, failures),
+        StorageCategory.worktrees => await _deleteEach(
+          category,
+          plan.staleWorktrees,
+          failures,
+          delete: _files.deleteWorktree,
+          size: (item) => item.bytes,
+          label: (item) => 'worktree ${item.name}',
+        ),
+        StorageCategory.mirrors => await _deleteEach(
+          category,
+          plan.orphanMirrors,
+          failures,
+          delete: _files.deleteMirror,
+          size: (item) => item.bytes,
+          label: (item) => 'mirror ${item.key}',
+        ),
+        StorageCategory.flutter => await _deleteEach(
+          category,
+          plan.unpinnedSdks,
+          failures,
+          delete: _files.deleteFlutterVersion,
+          size: (item) => item.bytes,
+          label: (item) => 'Flutter ${item.version}',
+        ),
       });
     }
     return FreeSpaceResult(
@@ -136,8 +157,6 @@ class HousekeepingService {
 
   /// When the logs were last pruned, or `null` if never.
   Future<DateTime?> lastLogPrune() => _settings.lastLogPrune();
-
-  // ---------------------------------------------------------------- doing
 
   Future<FreedCategory> _deleteArtifacts(
     HousekeepingPlan plan,
@@ -199,70 +218,26 @@ class HousekeepingService {
     );
   }
 
-  Future<FreedCategory> _deleteWorktrees(
-    HousekeepingPlan plan,
-    List<String> failures,
-  ) async {
+  Future<FreedCategory> _deleteEach<T>(
+    StorageCategory category,
+    List<T> found,
+    List<String> failures, {
+    required Future<void> Function(T item) delete,
+    required int Function(T item) size,
+    required String Function(T item) label,
+  }) async {
     var bytes = 0;
     var items = 0;
-    for (final worktree in plan.staleWorktrees) {
+    for (final item in found) {
       try {
-        await _files.deleteWorktree(worktree);
-        bytes += worktree.bytes;
+        await delete(item);
+        bytes += size(item);
         items++;
       } on Object catch (error) {
-        failures.add('Cannot delete worktree ${worktree.name}: $error');
+        failures.add('Cannot delete ${label(item)}: $error');
       }
     }
-    return FreedCategory(
-      category: StorageCategory.worktrees,
-      bytes: bytes,
-      items: items,
-    );
-  }
-
-  Future<FreedCategory> _deleteMirrors(
-    HousekeepingPlan plan,
-    List<String> failures,
-  ) async {
-    var bytes = 0;
-    var items = 0;
-    for (final mirror in plan.orphanMirrors) {
-      try {
-        await _files.deleteMirror(mirror);
-        bytes += mirror.bytes;
-        items++;
-      } on Object catch (error) {
-        failures.add('Cannot delete mirror ${mirror.key}: $error');
-      }
-    }
-    return FreedCategory(
-      category: StorageCategory.mirrors,
-      bytes: bytes,
-      items: items,
-    );
-  }
-
-  Future<FreedCategory> _deleteSdks(
-    HousekeepingPlan plan,
-    List<String> failures,
-  ) async {
-    var bytes = 0;
-    var items = 0;
-    for (final sdk in plan.unpinnedSdks) {
-      try {
-        await _files.deleteFlutterVersion(sdk);
-        bytes += sdk.bytes;
-        items++;
-      } on Object catch (error) {
-        failures.add('Cannot delete Flutter ${sdk.version}: $error');
-      }
-    }
-    return FreedCategory(
-      category: StorageCategory.flutter,
-      bytes: bytes,
-      items: items,
-    );
+    return FreedCategory(category: category, bytes: bytes, items: items);
   }
 
   static void _requireOwner(DeviceToken by, String what) {

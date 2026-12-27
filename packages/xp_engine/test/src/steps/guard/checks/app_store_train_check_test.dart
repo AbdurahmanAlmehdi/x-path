@@ -14,10 +14,6 @@ void main() {
     check = AppStoreTrainCheck(trains);
   });
 
-  test('names itself appStoreTrain', () {
-    expect(check.name, GuardCheckName.appStoreTrain);
-  });
-
   // Incident: the customer app was built and uploaded as 5.4.0+3290 while
   // 5.4.0 was live. App Store Connect rejected the upload after the full
   // build with "ITMS-90186: Invalid Pre-Release Train. The train version

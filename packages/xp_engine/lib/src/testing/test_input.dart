@@ -65,11 +65,6 @@ class TestInput extends Equatable {
   /// `&&`.
   final List<String> tags;
 
-  /// The app's directory.
-  String get appDirectory => worktree.appPath == '.'
-      ? worktree.path
-      : '${worktree.path}/${worktree.appPath}';
-
   /// Whether the run is limited to some files or tags, so that it cannot be
   /// a baseline.
   bool get filtered => paths.isNotEmpty || tags.isNotEmpty;

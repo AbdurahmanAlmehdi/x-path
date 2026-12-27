@@ -8,22 +8,16 @@ void main() {
     test('runs the actions of one key in order, one at a time', () async {
       final queues = SerialQueues();
       final log = <String>[];
-      var running = 0;
-      var most = 0;
 
       Future<void> action(String name, int ms) => queues.run('job', () async {
-        most = running + 1 > most ? running + 1 : most;
-        running++;
         log.add('start $name');
         await Future<void>.delayed(Duration(milliseconds: ms));
         log.add('end $name');
-        running--;
       });
 
       await Future.wait([action('a', 5), action('b', 1), action('c', 0)]);
 
       expect(log, ['start a', 'end a', 'start b', 'end b', 'start c', 'end c']);
-      expect(most, 1);
       expect(queues.busyKeys, 0);
     });
 

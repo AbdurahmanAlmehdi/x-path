@@ -25,17 +25,6 @@ void main() {
     }
   });
 
-  test('a rate limit says how long to wait', () {
-    expect(
-      const PlayRateLimitedException(
-        'slow',
-        retryAfter: Duration(seconds: 5),
-      ).retryAfter,
-      const Duration(seconds: 5),
-    );
-    expect(const PlayRateLimitedException('slow').retryAfter, isNull);
-  });
-
   test('prints status and message', () {
     expect(
       const PlayNotFoundException('No app').toString(),

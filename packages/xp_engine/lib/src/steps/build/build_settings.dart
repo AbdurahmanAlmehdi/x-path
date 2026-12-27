@@ -99,9 +99,7 @@ class BuildSettings extends Equatable {
   final List<String> passThroughEnvironment;
 
   /// The app's directory.
-  String get appDirectory => worktree.appPath == '.'
-      ? worktree.path
-      : '${worktree.path}/${worktree.appPath}';
+  String get appDirectory => worktree.appDirectory;
 
   /// The build number; it is always there.
   int get build => version.build!;
