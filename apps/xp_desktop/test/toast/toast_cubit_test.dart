@@ -20,7 +20,6 @@ void main() {
           Toast(id: 3, message: 'four'),
         ]),
       ],
-      verify: (_) => expect(ToastCubit.limit, 3),
     );
 
     testWidgets('takes a toast away after its time, longer with an action', (

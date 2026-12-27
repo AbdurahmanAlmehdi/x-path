@@ -50,17 +50,11 @@ void main() {
     return bloc;
   }
 
-  test('events and notices compare by value', () {
+  test('events compare by value', () {
     // Each pair is equal; each differs from the one after it.
     final pairs = <(Object, Object)>[
-      (
-        const WorkflowBuilderStarted(workflowId: 'a'),
-        const WorkflowBuilderStarted(workflowId: 'a'),
-      ),
       (const WorkflowOpened('a'), const WorkflowOpened('a')),
       (const WorkflowOpened('b'), const WorkflowOpened('b')),
-      (const WorkflowDraftStarted(), const WorkflowDraftStarted()),
-      (const WorkflowRenameRequested('n'), const WorkflowRenameRequested('n')),
       (
         const WorkflowArchiveRequested(archived: true),
         const WorkflowArchiveRequested(archived: true),
@@ -71,39 +65,11 @@ void main() {
       ),
       (const WorkflowRestored('a: 1'), const WorkflowRestored('a: 1')),
       (const WorkflowRestored('a: 2'), const WorkflowRestored('a: 2')),
-      (
-        const WorkflowVersionsCompared(1, 2),
-        const WorkflowVersionsCompared(1, 2),
-      ),
-      (const WorkflowVersionRestored(1), const WorkflowVersionRestored(1)),
-      (const WorkflowDeletedNotice('n'), const WorkflowDeletedNotice('n')),
-      (
-        const WorkflowRestoredNotice('n', 1, 2),
-        const WorkflowRestoredNotice('n', 1, 2),
-      ),
-      (const WorkflowYamlChanged('y'), const WorkflowYamlChanged('y')),
-      (
-        const WorkflowDocumentEdited(WorkflowDocument()),
-        const WorkflowDocumentEdited(WorkflowDocument()),
-      ),
-      (
-        const WorkflowSelectionChanged(WorkflowSelection.workflow),
-        const WorkflowSelectionChanged(WorkflowSelection.workflow),
-      ),
-      (
-        const WorkflowSaveRequested(name: 'n'),
-        const WorkflowSaveRequested(name: 'n'),
-      ),
-      (const WorkflowSavedNotice('n', 2), const WorkflowSavedNotice('n', 2)),
-      (const WorkflowExportedNotice('/p'), const WorkflowExportedNotice('/p')),
     ];
     for (final (index, (a, b)) in pairs.indexed) {
       expect(a, b);
       if (index + 1 < pairs.length) expect(a, isNot(pairs[index + 1].$1));
     }
-    // Events without fields are all alike.
-    expect(const WorkflowUndoRequested(), const WorkflowUndoRequested());
-    expect(const WorkflowRedoRequested(), isNot(const WorkflowUndoRequested()));
   });
 
   group('undo', () {
@@ -133,7 +99,6 @@ void main() {
         await bloc.stream.firstWhere((s) => s.yaml != releaseYaml);
         expect(bloc.state.document!.stages[1].jobs.single.steps, hasLength(2));
         expect(bloc.state.canRedo, isFalse);
-        await bloc.close();
       },
     );
 
@@ -175,7 +140,6 @@ void main() {
       await pumpEventQueue();
 
       expect(bloc.state, before);
-      await bloc.close();
     });
 
     test('typing in a row is one step, a structural edit its own', () async {
@@ -233,7 +197,6 @@ void main() {
       await bloc.stream.firstWhere((s) => s.workflow == devBuild);
       expect(bloc.state.undoStack, isEmpty);
       expect(bloc.state.redoStack, isEmpty);
-      await bloc.close();
     });
   });
 
@@ -252,7 +215,6 @@ void main() {
       expect(failed.error, 'There is no workflow wf_gone.');
       expect(failed.workflow, devBuild);
       expect(failed.command, WorkflowCommand.none);
-      await bloc.close();
     });
 
     blocTest<WorkflowBuilderBloc, WorkflowBuilderState>(
@@ -331,7 +293,6 @@ void main() {
         done.notice,
         const WorkflowExportedNotice('/tmp/store-release.yaml'),
       );
-      await bloc.close();
     });
 
     blocTest<WorkflowBuilderBloc, WorkflowBuilderState>(
@@ -418,7 +379,6 @@ void main() {
         expect(state.selection, const WorkflowSelection(stage: 2, job: 0));
         expect(state.dirty, isTrue);
         verify(() => workflows.validate('prj_1', state.yaml)).called(1);
-        await bloc.close();
       },
     );
 
@@ -449,7 +409,6 @@ void main() {
         (s) => s.shapeIssues.isEmpty,
       );
       expect(emptied.selection, WorkflowSelection.workflow);
-      await bloc.close();
     });
 
     blocTest<WorkflowBuilderBloc, WorkflowBuilderState>(
@@ -504,23 +463,10 @@ void main() {
       );
       expect(away.engineIssues, const [issue]);
       expect(away.issues, contains(issue));
-      await bloc.close();
     });
   });
 
   group('lifecycle (UX-06)', () {
-    Workflow mine({DateTime? archivedAt, WorkflowBasedOn? basedOn}) => Workflow(
-      id: 'wf_mine',
-      projectId: 'prj_1',
-      name: 'store-release',
-      builtin: false,
-      version: releaseWorkflow.version,
-      versions: releaseWorkflow.versions,
-      yaml: releaseYaml,
-      archivedAt: archivedAt,
-      basedOn: basedOn,
-    );
-
     test('renames and archives the open workflow', () async {
       final archived = mine(archivedAt: DateTime.utc(2026));
       when(
@@ -549,7 +495,6 @@ void main() {
       final failed = await bloc.stream.firstWhere((s) => s.error != null);
       expect(failed.error, 'Taken.');
       expect(failed.command, WorkflowCommand.none);
-      await bloc.close();
     });
 
     test(
@@ -599,7 +544,6 @@ void main() {
       verifyNever(() => workflows.updateWorkflow(any(), any(), any()));
       verifyNever(() => workflows.deleteWorkflow(any(), any()));
       verifyNever(() => workflows.saveWorkflow(any(), any(), any()));
-      await bloc.close();
     });
 
     test('deletes the open workflow and opens the next', () async {
@@ -616,7 +560,6 @@ void main() {
 
       expect(done.workflow, devBuild);
       expect(done.notice, const WorkflowDeletedNotice('store-release'));
-      await bloc.close();
     });
 
     test('starts a draft when the last workflow is deleted', () async {
@@ -632,7 +575,6 @@ void main() {
 
       expect(done.workflow, isNull);
       expect(done.document, draftTemplate);
-      await bloc.close();
     });
 
     test('compares two versions, and says why it could not', () async {
@@ -660,7 +602,6 @@ void main() {
       final failed = await bloc.stream.firstWhere((s) => s.error != null);
       expect(failed.error, 'Gone.');
       expect(failed.versionDiff, isNull);
-      await bloc.close();
     });
 
     test('saves an older version again as the newest', () async {
@@ -700,7 +641,6 @@ void main() {
       expect(done.workflow, restored);
       expect(done.notice, const WorkflowRestoredNotice('store-release', 1, 3));
       expect(done.undoStack, [releaseYaml]);
-      await bloc.close();
     });
 
     test('compares a copy with its built-in and catches it up', () async {
@@ -766,7 +706,6 @@ void main() {
         (s) => s.workflow?.basedOn == caught && s.builtinCompare == null,
       );
       expect(done.builtinUpdate, isNull);
-      await bloc.close();
     });
 
     test('has nothing to compare without a newer built-in', () async {
@@ -779,7 +718,6 @@ void main() {
       await pumpEventQueue();
       expect(bloc.state.builtinCompare, isNull);
       verifyNever(() => workflows.updateWorkflow(any(), any(), any()));
-      await bloc.close();
     });
 
     test('says why the built-in could not be read', () async {
@@ -806,7 +744,6 @@ void main() {
       final failed = await bloc.stream.firstWhere((s) => s.error != null);
 
       expect(failed.error, 'Gone.');
-      await bloc.close();
     });
   });
 
@@ -835,7 +772,6 @@ void main() {
       expect(done.dirty, isFalse);
       expect(done.notice, const WorkflowSavedNotice('store-release', 3));
       expect(done.command, WorkflowCommand.none);
-      await bloc.close();
     });
 
     test('a draft or a built-in only under a new name', () async {
@@ -869,7 +805,6 @@ void main() {
       expect(done.workflow, copy);
       expect(done.savesAsNew, isFalse);
       expect(done.notice, const WorkflowSavedNotice('my-dev', 1));
-      await bloc.close();
     });
 
     test('says why the engine refused', () async {

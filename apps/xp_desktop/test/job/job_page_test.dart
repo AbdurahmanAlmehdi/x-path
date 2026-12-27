@@ -210,23 +210,19 @@ void main() {
       final remote = RunJobs(
         run: run.run,
         jobs: [
-          for (final job in run.jobs)
-            if (job.id == android.id)
-              Job(
-                id: job.id,
-                projectId: job.projectId,
-                workflowVersionId: job.workflowVersionId,
-                runId: job.runId,
-                name: job.name,
-                stage: job.stage,
-                state: JobState.running,
+          for (final candidate in run.jobs)
+            if (candidate.id == android.id)
+              job(
+                candidate.id,
+                candidate.name!,
+                candidate.stage!,
+                JobState.running,
                 runnerId: 'rnr_gone',
-                startedAt: job.startedAt,
-                createdAt: job.createdAt,
-                steps: job.steps,
+                start: candidate.startedAt,
+                steps: candidate.steps,
               )
             else
-              job,
+              candidate,
         ],
       );
       await JobHarness(run: remote).pump(tester);
@@ -290,20 +286,16 @@ void main() {
       tester,
     ) async {
       final run = failedRun();
-      Job withMessages(Job job) => Job(
-        id: job.id,
-        projectId: job.projectId,
-        workflowVersionId: job.workflowVersionId,
-        runId: job.runId,
-        name: job.name,
-        stage: job.stage,
-        state: job.state,
-        startedAt: job.startedAt,
-        finishedAt: job.finishedAt,
-        createdAt: job.createdAt,
+      Job withMessages(Job failed) => job(
+        failed.id,
+        failed.name!,
+        failed.stage!,
+        failed.state,
+        start: failed.startedAt,
+        end: failed.finishedAt,
         message: 'Build iOS failed.',
         steps: [
-          for (final step in job.steps)
+          for (final step in failed.steps)
             JobStep(
               ordinal: step.ordinal,
               kind: step.kind,
@@ -473,24 +465,8 @@ void main() {
             jobs: const [],
           ),
         );
-        when(() => harness.workflows.getWorkflow(any(), any())).thenAnswer(
-          (_) async => Workflow(
-            id: 'wf_prod',
-            projectId: 'prj_1',
-            name: 'Prod release',
-            builtin: true,
-            version: WorkflowVersionInfo(
-              id: 'wfv_2',
-              version: 2,
-              createdAt: at,
-            ),
-            versions: [
-              ...prodWorkflow.versions,
-              WorkflowVersionInfo(id: 'wfv_2', version: 2, createdAt: at),
-            ],
-            yaml: workflowYaml,
-          ),
-        );
+        when(() => harness.workflows.getWorkflow(any(), any()))
+            .thenAnswer((_) async => prodWorkflowV2);
         await harness.pump(tester, shell: shell);
 
         expect(find.text('VERSION'), findsOneWidget);
@@ -554,27 +530,60 @@ void main() {
       await tester.tap(find.text('Show in Finder'));
       await tester.pumpAndSettle();
       expect(revealed, ['/Downloads/orbit.ipa', '/Downloads/orbit.ipa']);
-      String? copied;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.setData') {
-            copied = (call.arguments as Map)['text'] as String;
-          }
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
+      final copied = recordClipboard();
       await tester.tap(find.byTooltip('Copy path'));
       await tester.pump();
-      expect(copied, '/Downloads/orbit.ipa');
+      expect(copied, ['/Downloads/orbit.ipa']);
       expect(find.text('Copied the path'), findsOneWidget);
     });
+
+    final ran = runningRun(runState: RunState.succeeded).run;
+    Run asked(List<String>? flavors) => Run(
+      id: ran.id,
+      projectId: ran.projectId,
+      workflowId: ran.workflowId,
+      workflowVersionId: ran.workflowVersionId,
+      sha: ran.sha,
+      state: RunState.succeeded,
+      locksProject: true,
+      createdAt: ran.createdAt,
+      jobs: const [],
+      request: DispatchRequest(flavors: flavors),
+    );
+    final withIds = Project(
+      id: orbit.id,
+      githubRepoId: orbit.githubRepoId,
+      host: orbit.host,
+      sourceKey: orbit.sourceKey,
+      fullName: orbit.fullName,
+      remote: orbit.remote,
+      defaultBaseBranch: orbit.defaultBaseBranch,
+      profile: const ProjectProfile(
+        apps: [
+          AppProfile(
+            name: 'app',
+            path: '.',
+            hasIos: true,
+            hasAndroid: true,
+            flavors: [
+              FlavorProfile(
+                name: 'prod',
+                entrypoint: 'lib/main.dart',
+                prod: true,
+                androidAppId: 'com.a',
+                appleAppId: '123',
+              ),
+              FlavorProfile(
+                name: 'dev',
+                entrypoint: 'lib/main_dev.dart',
+                androidAppId: 'com.a.dev',
+                appleAppId: '456',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
 
     testWidgets(
       'a finished run sums up its jobs and tests, and links to the stores',
@@ -587,58 +596,16 @@ void main() {
           JobState.succeeded,
           steps: [step(0, 'test', StepState.succeeded)],
         );
-        final ran = runningRun(runState: RunState.succeeded).run;
-        final run = Run(
-          id: ran.id,
-          projectId: ran.projectId,
-          workflowId: ran.workflowId,
-          workflowVersionId: ran.workflowVersionId,
-          sha: ran.sha,
-          state: RunState.succeeded,
-          locksProject: true,
-          createdAt: ran.createdAt,
-          jobs: const [],
-          request: const DispatchRequest(flavors: ['prod']),
-        );
-        final prod = orbit.profile.apps.single.flavors.first;
-        final withAppleId = Project(
-          id: orbit.id,
-          githubRepoId: orbit.githubRepoId,
-          host: orbit.host,
-          sourceKey: orbit.sourceKey,
-          fullName: orbit.fullName,
-          remote: orbit.remote,
-          defaultBaseBranch: orbit.defaultBaseBranch,
-          profile: ProjectProfile(
-            apps: [
-              AppProfile(
-                name: 'Orbit customer app',
-                path: '.',
-                hasIos: true,
-                hasAndroid: true,
-                flavors: [
-                  FlavorProfile(
-                    name: prod.name,
-                    entrypoint: prod.entrypoint,
-                    prod: true,
-                    androidAppId: prod.androidAppId,
-                    appleAppId: '1234567890',
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
         final tests = MockTestsRepository();
         when(() => tests.watchRun('job_tests'))
             .thenAnswer((_) => Stream.value(Snapshot(devRun)));
         final harness = JobHarness(
-          run: RunJobs(run: run, jobs: [testsJob]),
+          run: RunJobs(run: asked(['prod']), jobs: [testsJob]),
         );
         await harness.pump(
           tester,
           tests: tests,
-          project: withAppleId,
+          project: withIds,
           services: testServices(openUrl: (url) async => opened.add(url)),
         );
         await tester.pump();
@@ -654,61 +621,13 @@ void main() {
         await tester.tap(find.text('App Store Connect · prod'));
         await tester.tap(find.text('Google Play · prod'));
         expect(opened, [
-          Uri.parse('https://appstoreconnect.apple.com/apps/1234567890'),
-          Uri.parse('https://play.google.com/store/apps/details?id=com.orbitx'),
+          Uri.parse('https://appstoreconnect.apple.com/apps/123'),
+          Uri.parse('https://play.google.com/store/apps/details?id=com.a'),
         ]);
       },
     );
 
     test('links to the stores of each flavor it ran for', () {
-      final ran = runningRun(runState: RunState.succeeded).run;
-      Run asked(List<String>? flavors) => Run(
-        id: ran.id,
-        projectId: ran.projectId,
-        workflowId: ran.workflowId,
-        workflowVersionId: ran.workflowVersionId,
-        sha: ran.sha,
-        state: RunState.succeeded,
-        locksProject: true,
-        createdAt: ran.createdAt,
-        jobs: const [],
-        request: DispatchRequest(flavors: flavors),
-      );
-      final withIds = Project(
-        id: orbit.id,
-        githubRepoId: orbit.githubRepoId,
-        host: orbit.host,
-        sourceKey: orbit.sourceKey,
-        fullName: orbit.fullName,
-        remote: orbit.remote,
-        defaultBaseBranch: orbit.defaultBaseBranch,
-        profile: const ProjectProfile(
-          apps: [
-            AppProfile(
-              name: 'app',
-              path: '.',
-              hasIos: true,
-              hasAndroid: true,
-              flavors: [
-                FlavorProfile(
-                  name: 'prod',
-                  entrypoint: 'lib/main.dart',
-                  prod: true,
-                  androidAppId: 'com.a',
-                  appleAppId: '123',
-                ),
-                FlavorProfile(
-                  name: 'dev',
-                  entrypoint: 'lib/main_dev.dart',
-                  androidAppId: 'com.a.dev',
-                  appleAppId: '456',
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-
       expect(
         [
           for (final link in storeLinks(asked(['dev']), withIds)) '${link.url}',
@@ -731,21 +650,16 @@ void main() {
       final done = RunJobs(
         run: run.run,
         jobs: [
-          for (final job in run.jobs)
-            if (job.state == JobState.queued)
-              Job(
-                id: job.id,
-                projectId: job.projectId,
-                workflowVersionId: job.workflowVersionId,
-                runId: job.runId,
-                name: job.name,
-                stage: job.stage,
-                state: JobState.succeeded,
-                createdAt: job.createdAt,
-                steps: const [],
+          for (final candidate in run.jobs)
+            if (candidate.state == JobState.queued)
+              job(
+                candidate.id,
+                candidate.name!,
+                candidate.stage!,
+                JobState.succeeded,
               )
             else
-              job,
+              candidate,
         ],
       );
       final harness = JobHarness(run: done);

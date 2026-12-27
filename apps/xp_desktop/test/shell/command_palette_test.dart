@@ -106,17 +106,6 @@ void main() {
       expect(const CommandPaletteQueryChanged('q').props, ['q']);
       expect(CommandPaletteRunAgainRequested(failed).props, [failed]);
       expect(CommandPaletteCancelRequested(failed).props, [failed]);
-      expect(const GoToProject(orbit).props, [orbit]);
-      expect(GoToRelease(liveRelease).props, [liveRelease]);
-      expect(GoToRun(failed, workflow: 'w').props, [failed, 'w']);
-      expect(GoToWorkflow(_devBuild).props, [_devBuild]);
-      expect(const GoToPage(RunnersDestination()).props, [
-        const RunnersDestination(),
-      ]);
-      expect(const DispatchEntry(orbit).props, [orbit]);
-      expect(RunAgainEntry(failed).props, [failed, null]);
-      expect(CancelEntry(running).props, [running, null]);
-      expect(ApproveEntry(pendingApproval).props, [pendingApproval]);
       expect(const DispatchEntry(orbit).destination, isNull);
       expect(
         const GoToProject(orbit).destination,

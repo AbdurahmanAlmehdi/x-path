@@ -216,19 +216,18 @@ void main() {
         final withTests = RunJobs(
           run: testsRan.run,
           jobs: [
-            for (final job in testsRan.jobs)
-              if (job.id == 'job_android' || job.id == 'job_preflight')
-                Job(
-                  id: job.id,
-                  projectId: job.projectId,
-                  workflowVersionId: job.workflowVersionId,
-                  state: JobState.succeeded,
-                  name: job.name,
-                  createdAt: job.createdAt,
+            for (final candidate in testsRan.jobs)
+              if (candidate.id == 'job_android' ||
+                  candidate.id == 'job_preflight')
+                job(
+                  candidate.id,
+                  candidate.name!,
+                  candidate.stage!,
+                  JobState.succeeded,
                   steps: [step(0, 'test', StepState.failed)],
                 )
               else
-                job,
+                candidate,
           ],
         );
         when(() => tests.watchRun(any())).thenAnswer(
@@ -263,24 +262,8 @@ void main() {
             ),
           ),
         );
-        when(() => workflows.getWorkflow(any(), any())).thenAnswer(
-          (_) async => Workflow(
-            id: 'wf_prod',
-            projectId: 'prj_1',
-            name: 'Prod release',
-            builtin: true,
-            version: WorkflowVersionInfo(
-              id: 'wfv_2',
-              version: 2,
-              createdAt: at,
-            ),
-            versions: [
-              ...prodWorkflow.versions,
-              WorkflowVersionInfo(id: 'wfv_2', version: 2, createdAt: at),
-            ],
-            yaml: workflowYaml,
-          ),
-        );
+        when(() => workflows.getWorkflow(any(), any()))
+            .thenAnswer((_) async => prodWorkflowV2);
         run.add(Snapshot(withTests));
       },
       build: build,

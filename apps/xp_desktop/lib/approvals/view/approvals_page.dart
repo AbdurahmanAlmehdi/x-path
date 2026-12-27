@@ -64,11 +64,7 @@ class ApprovalsView extends StatelessWidget {
             XpSegmented<ApprovalsFilter>(
               value: state.filter,
               values: ApprovalsFilter.values,
-              labelOf: (filter) => switch (filter) {
-                ApprovalsFilter.pending => l10n.approvalsPending,
-                ApprovalsFilter.decided => l10n.approvalsDecided,
-                ApprovalsFilter.expired => l10n.approvalsExpired,
-              },
+              labelOf: (filter) => _filterLabel(l10n, filter),
               onChanged: (filter) =>
                   bloc.add(ApprovalsInboxFilterChanged(filter)),
             ),
@@ -91,6 +87,13 @@ class ApprovalsView extends StatelessWidget {
   }
 }
 
+String _filterLabel(AppLocalizations l10n, ApprovalsFilter filter) =>
+    switch (filter) {
+      ApprovalsFilter.pending => l10n.approvalsPending,
+      ApprovalsFilter.decided => l10n.approvalsDecided,
+      ApprovalsFilter.expired => l10n.approvalsExpired,
+    };
+
 class _List extends StatelessWidget {
   const new(this.state);
 
@@ -100,11 +103,7 @@ class _List extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final visible = state.visible;
-    final caption = switch (state.filter) {
-      ApprovalsFilter.pending => l10n.approvalsPending,
-      ApprovalsFilter.decided => l10n.approvalsDecided,
-      ApprovalsFilter.expired => l10n.approvalsExpired,
-    };
+    final caption = _filterLabel(l10n, state.filter);
     return ColoredBox(
       color: context.xpColors.surfaceBase,
       child: ListView(

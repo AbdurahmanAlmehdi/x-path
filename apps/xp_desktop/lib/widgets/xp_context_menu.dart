@@ -85,25 +85,23 @@ class XpMenuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actions = this.actions;
-    return Builder(
-      builder: (context) => XpButton(
-        label: label,
-        icon: PhosphorIconsRegular.dotsThree,
-        size: XpButtonSize.small,
-        kind: XpButtonKind.tertiary,
-        onPressed: actions == null
-            ? null
-            : () {
-                final box = context.findRenderObject()! as RenderBox;
-                unawaited(
-                  showXpContextMenu(
-                    context,
-                    box.localToGlobal(box.size.bottomLeft(Offset.zero)),
-                    actions,
-                  ),
-                );
-              },
-      ),
+    return XpButton(
+      label: label,
+      icon: PhosphorIconsRegular.dotsThree,
+      size: XpButtonSize.small,
+      kind: XpButtonKind.tertiary,
+      onPressed: actions == null
+          ? null
+          : () {
+              final box = context.findRenderObject()! as RenderBox;
+              unawaited(
+                showXpContextMenu(
+                  context,
+                  box.localToGlobal(box.size.bottomLeft(Offset.zero)),
+                  actions,
+                ),
+              );
+            },
     );
   }
 }

@@ -12,14 +12,12 @@ void main() {
     tester,
   ) async {
     var taps = 0;
-    final hovers = <bool>[];
     Offset? secondary;
     await tester.pumpApp(
       Center(
         child: XpTappable(
           label: 'Row',
           onTap: () => taps++,
-          onHover: hovers.add,
           onSecondaryTap: (position) => secondary = position,
           child: const SizedBox(width: 100, height: 30),
         ),
@@ -59,22 +57,7 @@ void main() {
   testWidgets('a context menu copies, acts, and marks what destroys', (
     tester,
   ) async {
-    final copied = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied.add((call.arguments as Map)['text'] as String);
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
+    final copied = recordClipboard();
     final done = <String>[];
     await tester.pumpApp(
       Center(

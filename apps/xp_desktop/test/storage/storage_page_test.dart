@@ -47,7 +47,7 @@ void main() {
       await pump(tester);
       expect(
         find.text(
-          '${formatSizeFor(38900000000)} of ${formatSizeFor(51200000000)} '
+          '${formatSize(38900000000)} of ${formatSize(51200000000)} '
           'reclaimable',
         ),
         findsOneWidget,
@@ -101,15 +101,15 @@ void main() {
         await tester.tap(find.widgetWithText(XpChip, name));
         await tester.pump();
       }
-      final confirm = find.widgetWithText(XpButton, 'Free ${formatSizeFor(0)}');
+      final confirm = find.widgetWithText(XpButton, 'Free ${formatSize(0)}');
       expect(tester.widget<XpButton>(confirm).onPressed, isNull);
       await tester.tap(find.widgetWithText(XpChip, 'Logs'));
       await tester.pump();
-      await tester.tap(find.text('Free ${formatSizeFor(600000000)}'));
+      await tester.tap(find.text('Free ${formatSize(600000000)}'));
       await tester.pumpAndSettle();
       verify(() => repository.freeSpace([StorageCategory.logs])).called(1);
       expect(
-        find.text('Freed ${formatSizeFor(33100000000)} · Artifacts 140'),
+        find.text('Freed ${formatSize(33100000000)} · Artifacts 140'),
         findsOneWidget,
       );
       expect(find.text('Could not remove a worktree.'), findsOneWidget);
@@ -187,6 +187,3 @@ void main() {
     });
   });
 }
-
-/// [formatSize], as the page writes it.
-String formatSizeFor(int bytes) => formatSize(bytes);

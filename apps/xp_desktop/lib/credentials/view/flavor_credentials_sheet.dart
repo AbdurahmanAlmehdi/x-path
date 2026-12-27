@@ -1,8 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xp_api/xp_api.dart';
-import 'package:xp_desktop/app/app_services.dart';
-import 'package:xp_desktop/app/bloc/engine_connection_bloc.dart';
 import 'package:xp_desktop/credentials/bloc/project_credentials_bloc.dart';
 import 'package:xp_desktop/credentials/cubit/store_ids_cubit.dart';
 import 'package:xp_desktop/credentials/widgets/credential_form.dart';
@@ -26,32 +24,26 @@ Future<void> showFlavorCredentialsSheet(
 }) {
   final projects = context.read<ProjectsRepository>();
   final credentials = context.read<CredentialsRepository>();
-  final connection = context.read<EngineConnectionBloc>();
-  final services = context.read<AppServices>();
   return showDialog<void>(
     context: context,
     barrierColor: context.xpColors.scrimDefault,
-    builder: (_) => RepositoryProvider.value(
-      value: services,
-      child: MultiBlocProvider(
-        providers: [
-          BlocProvider.value(value: connection),
-          BlocProvider(
-            create: (_) => ProjectCredentialsBloc(
-              projects: projects,
-              credentials: credentials,
-            )..add(ProjectCredentialsSubscriptionRequested(project.id)),
-          ),
-          BlocProvider(
-            create: (_) =>
-                StoreIdsCubit(projects: projects, projectId: project.id),
-          ),
-        ],
-        child: FlavorCredentialsSheet(
-          project: project,
-          target: target,
-          focusStoreIds: focusStoreIds,
+    builder: (_) => MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => ProjectCredentialsBloc(
+            projects: projects,
+            credentials: credentials,
+          )..add(ProjectCredentialsSubscriptionRequested(project.id)),
         ),
+        BlocProvider(
+          create: (_) =>
+              StoreIdsCubit(projects: projects, projectId: project.id),
+        ),
+      ],
+      child: FlavorCredentialsSheet(
+        project: project,
+        target: target,
+        focusStoreIds: focusStoreIds,
       ),
     ),
   );

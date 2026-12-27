@@ -26,20 +26,8 @@ void main() {
         Snapshot([busyRunner, idleRunner, lostRunner, revokedRunner]),
       ),
     );
-    clipboard = [];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'Clipboard.setData') {
-            clipboard.add((call.arguments as Map)['text'] as String?);
-          }
-          return null;
-        });
+    clipboard = recordClipboard();
   });
-
-  tearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null),
-  );
 
   Future<RunnersBloc> pump(
     WidgetTester tester, {
@@ -55,6 +43,15 @@ void main() {
     );
     await tester.pump();
     return bloc;
+  }
+
+  Future<void> createToken(WidgetTester tester, String name) async {
+    await tester.tap(find.text('Pair runner…'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), name);
+    await tester.pump();
+    await tester.tap(find.text('Create pairing token'));
+    await tester.pumpAndSettle();
   }
 
   group('RunnersPage', () {
@@ -280,12 +277,7 @@ void main() {
           .thenAnswer((_) async => tokens.removeAt(0));
       await pump(tester);
       for (final name in ['a', 'b']) {
-        await tester.tap(find.text('Pair runner…'));
-        await tester.pumpAndSettle();
-        await tester.enterText(find.byType(TextField), name);
-        await tester.pump();
-        await tester.tap(find.text('Create pairing token'));
-        await tester.pumpAndSettle();
+        await createToken(tester, name);
         if (name == 'a') {
           expect(find.textContaining('expires in 3m'), findsOneWidget);
         } else {
@@ -315,12 +307,7 @@ void main() {
       when(() => repository.createPairingToken('b'))
           .thenAnswer((_) async => tokens.removeAt(0));
       await pump(tester);
-      await tester.tap(find.text('Pair runner…'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'b');
-      await tester.pump();
-      await tester.tap(find.text('Create pairing token'));
-      await tester.pumpAndSettle();
+      await createToken(tester, 'b');
 
       await tester.tap(find.text('New token'));
       await tester.pumpAndSettle();
@@ -341,12 +328,7 @@ void main() {
         ),
       );
       await pump(tester);
-      await tester.tap(find.text('Pair runner…'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'aws');
-      await tester.pump();
-      await tester.tap(find.text('Create pairing token'));
-      await tester.pumpAndSettle();
+      await createToken(tester, 'aws');
 
       expect(
         find.text(
@@ -370,12 +352,7 @@ void main() {
         ),
       );
       await pump(tester);
-      await tester.tap(find.text('Pair runner…'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'aws');
-      await tester.pump();
-      await tester.tap(find.text('Create pairing token'));
-      await tester.pumpAndSettle();
+      await createToken(tester, 'aws');
 
       expect(
         find.text(
@@ -400,12 +377,7 @@ void main() {
             (_) async => const RunnerUrl(url: 'https://mac.tailnet.ts.net'),
           );
       await pump(tester);
-      await tester.tap(find.text('Pair runner…'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'aws');
-      await tester.pump();
-      await tester.tap(find.text('Create pairing token'));
-      await tester.pumpAndSettle();
+      await createToken(tester, 'aws');
       expect(find.textContaining('only works on this Mac'), findsOneWidget);
 
       await tester.enterText(
@@ -430,12 +402,7 @@ void main() {
       when(() => repository.createPairingToken('mac-mini'))
           .thenThrow(const ApiException('The name is taken.', statusCode: 409));
       await pump(tester);
-      await tester.tap(find.text('Pair runner…'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'mac-mini');
-      await tester.pump();
-      await tester.tap(find.text('Create pairing token'));
-      await tester.pumpAndSettle();
+      await createToken(tester, 'mac-mini');
       expect(find.text('The name is taken.'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();

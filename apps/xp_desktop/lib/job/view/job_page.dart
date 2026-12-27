@@ -270,14 +270,6 @@ class JobView extends StatelessWidget {
   }
 }
 
-/// Whether [job] ran its tests to the end: its `test` step succeeded or
-/// failed, so the engine has the run (D-21).
-bool hasTestResults(Job job) => job.steps.any(
-  (step) =>
-      step.kind == 'test' &&
-      (step.state == StepState.succeeded || step.state == StepState.failed),
-);
-
 /// Asks, then cancels the run of the job view.
 Future<void> cancelRun(BuildContext context, String title) async {
   final bloc = context.read<JobViewBloc>();

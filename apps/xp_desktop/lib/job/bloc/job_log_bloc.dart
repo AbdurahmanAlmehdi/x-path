@@ -30,7 +30,6 @@ class JobLogState extends Equatable {
   /// grows one list and states compare by its length ([count]).
   final List<LogLineFrame> lines;
 
-  /// How many lines are held.
   int get count => lines.length;
 
   /// Whether lines are arriving now.
@@ -69,29 +68,27 @@ class JobLogBloc extends Bloc<JobLogEvent, JobLogState> {
   final JobsRepository _jobs;
   final _lines = <LogLineFrame>[];
 
-  /// The job whose log this is.
   final String jobId;
 
   Future<void> _onFollow(
     JobLogFollowRequested event,
     Emitter<JobLogState> emit,
   ) async {
-    final lines = _lines;
-    emit(JobLogState(lines: lines, following: true));
+    emit(JobLogState(lines: _lines, following: true));
     await emit.forEach<LogFrame>(
       _jobs.followLogs(jobId, after: state.lastSeq),
       onData: (frame) => switch (frame) {
         LogLineFrame() => JobLogState(
-          lines: lines..add(frame),
+          lines: _lines..add(frame),
           following: true,
         ),
-        LogEndFrame(:final state) => JobLogState(lines: lines, ended: state),
+        LogEndFrame(:final state) => JobLogState(lines: _lines, ended: state),
         // The client reconnects over a gap by itself.
         LogGapFrame() => state,
       },
       onError: (error, _) =>
-          JobLogState(lines: lines, error: errorMessage(error)),
+          JobLogState(lines: _lines, error: errorMessage(error)),
     );
-    if (state.following) emit(JobLogState(lines: lines));
+    if (state.following) emit(JobLogState(lines: _lines));
   }
 }

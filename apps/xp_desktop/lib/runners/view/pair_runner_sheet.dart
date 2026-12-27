@@ -53,7 +53,6 @@ class _PairRunnerSheetState extends State<PairRunnerSheet> {
   }
 
   void _create() {
-    if (_name.text.trim().isEmpty) return;
     context.read<PairRunnerBloc>().add(PairingTokenRequested(_name.text));
   }
 

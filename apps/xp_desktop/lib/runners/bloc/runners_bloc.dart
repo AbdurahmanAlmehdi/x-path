@@ -16,7 +16,6 @@ final class RunnersSubscriptionRequested extends RunnersEvent {
   const new();
 }
 
-/// Revokes [runnerId].
 final class RunnerRevokeRequested extends RunnersEvent {
   const new(this.runnerId);
 
@@ -44,7 +43,6 @@ class RunnersState extends Equatable {
   /// Whether [runners] came from the offline cache.
   final bool cached;
 
-  /// The runner being revoked.
   final String? revoking;
 
   /// What the engine said when the runners could not be read or a revoke
@@ -57,7 +55,6 @@ class RunnersState extends Equatable {
       if (runner.status != RunnerStatus.revoked) runner,
   ];
 
-  /// The revoked runners.
   List<Runner> get revoked => [
     for (final runner in runners)
       if (runner.status == RunnerStatus.revoked) runner,

@@ -85,7 +85,6 @@ class SetupChecklistState extends Equatable {
   /// Whether the engine has a GitHub token GitHub accepts.
   final bool gitHubConnected;
 
-  /// The credentials of [project].
   final List<Credential> credentials;
 
   /// Whether [project] has a run.

@@ -72,7 +72,7 @@ class ReleaseHero extends StatelessWidget {
     final colors = context.xpColors;
     final type = context.xpType;
     final board = context.watch<ReleaseBoardBloc>().state;
-    final status = heroStatus(release);
+    final status = releaseStatus(release.state);
     final canCommand = context.canCommand;
     final base = release.baseBranch ?? l10n.approvalBaseBranch;
     final meta = type.caption.copyWith(color: colors.textSecondary);

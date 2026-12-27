@@ -22,7 +22,6 @@ final busyRunner = Runner(
   createdAt: _paired,
 );
 
-/// An idle Linux runner.
 final idleRunner = Runner(
   id: 'rnr_2',
   name: 'linux-builder-01',
@@ -50,7 +49,6 @@ final lostRunner = Runner(
   createdAt: _paired,
 );
 
-/// A runner that was revoked.
 final revokedRunner = Runner(
   id: 'rnr_4',
   name: 'retired',

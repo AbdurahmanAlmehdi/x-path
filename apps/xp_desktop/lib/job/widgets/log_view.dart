@@ -41,7 +41,6 @@ class LogView extends StatefulWidget {
   /// The job the log is of, for the place a copied line names.
   final String? jobId;
 
-  /// The steps of the job.
   final List<JobStep> steps;
 
   /// The lines held, in order.

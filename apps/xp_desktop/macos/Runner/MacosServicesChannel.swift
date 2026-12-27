@@ -16,9 +16,6 @@ enum MacosServicesChannel {
   /// The Keychain service of the app's items (engine tokens).
   static let keychainService = "ly.abdurahman.xpath.app"
 
-  /// The prefix of every Keychain service of XPath (ADR 0005).
-  static let keychainPrefix = "ly.abdurahman.xpath"
-
   /// The app menu: XPath ▸ Settings… goes to Dart through it.
   static let appMenuName = "ly.abdurahman.xpath/app_menu"
 
@@ -45,7 +42,7 @@ enum MacosServicesChannel {
       case "agentRestart":
         restartAgent(result)
       case "keychainItems":
-        keychainItems(arguments["prefix"] as? String ?? keychainPrefix, result)
+        keychainItems(arguments["prefix"] as? String ?? "", result)
       case "appVersion":
         let info = Bundle.main.infoDictionary ?? [:]
         let short = info["CFBundleShortVersionString"] as? String ?? "?"
@@ -373,11 +370,7 @@ final class NeedsYouChannel: NSObject, UNUserNotificationCenterDelegate {
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
-    if #available(macOS 11.0, *) {
-      completionHandler([.banner, .sound])
-    } else {
-      completionHandler([.alert, .sound])
-    }
+    completionHandler([.banner, .sound])
   }
 
   func userNotificationCenter(

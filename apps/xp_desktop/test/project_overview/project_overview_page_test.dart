@@ -19,11 +19,7 @@ import '../helpers/release_fixtures.dart';
 import 'overview_harness.dart';
 
 void main() {
-  setUpAll(() {
-    registerJobFallbacksForOverview();
-    registerDispatchFallbacks();
-    registerFallbackValue(const ProjectsSubscriptionRequested());
-  });
+  setUpAll(registerDispatchFallbacks);
 
   group('ProjectOverviewPage', () {
     testWidgets('shows the release in flight, the ledger and the console', (
@@ -210,7 +206,7 @@ void main() {
             '5.4.1',
             3283,
             ReleaseState.inReview,
-            stores: [store(ReleaseStore.apple, StoreState.rejected)],
+            stores: [lane(ReleaseStore.apple, StoreState.rejected)],
           ),
           release(
             'rel_4',
@@ -219,8 +215,8 @@ void main() {
             ReleaseState.approved,
             flavor: 'dev',
             stores: [
-              store(ReleaseStore.apple, StoreState.approved),
-              store(ReleaseStore.play, StoreState.approved),
+              lane(ReleaseStore.apple, StoreState.approved),
+              lane(ReleaseStore.play, StoreState.approved),
             ],
           ),
         ],
@@ -332,21 +328,17 @@ void main() {
         run: RunJobs(
           run: run.run,
           jobs: [
-            for (final job in run.jobs)
-              if (job.id == 'job_upload')
-                Job(
-                  id: job.id,
-                  projectId: job.projectId,
-                  workflowVersionId: job.workflowVersionId,
-                  runId: job.runId,
-                  name: job.name,
-                  stage: job.stage,
-                  state: JobState.waitingForApproval,
-                  createdAt: job.createdAt,
-                  steps: job.steps,
+            for (final candidate in run.jobs)
+              if (candidate.id == 'job_upload')
+                job(
+                  candidate.id,
+                  candidate.name!,
+                  candidate.stage!,
+                  JobState.waitingForApproval,
+                  steps: candidate.steps,
                 )
               else
-                job,
+                candidate,
           ],
         ),
       ).pump(tester);
@@ -419,7 +411,7 @@ void main() {
             '5.3.6',
             3100,
             ReleaseState.approved,
-            stores: [store(ReleaseStore.play, StoreState.live)],
+            stores: [lane(ReleaseStore.play, StoreState.live)],
           ),
         ],
       ).pump(tester);
@@ -434,7 +426,7 @@ void main() {
             '5.3.6',
             3100,
             ReleaseState.live,
-            stores: [store(ReleaseStore.play, StoreState.live)],
+            stores: [lane(ReleaseStore.play, StoreState.live)],
           ),
         ],
       ).pump(tester);
@@ -442,6 +434,3 @@ void main() {
     });
   });
 }
-
-void registerJobFallbacksForOverview() =>
-    registerFallbackValue(runningRun().run);

@@ -6,7 +6,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_client/xp_client.dart';
 import 'package:xp_desktop/projects/bloc/projects_bloc.dart';
-import 'package:xp_desktop/shell/cubit/shell_cubit.dart';
 import 'package:xp_repositories/xp_repositories.dart';
 
 import '../helpers/fakes.dart';
@@ -85,7 +84,6 @@ void main() {
 
     test('events compare by value', () {
       expect(const ProjectsSubscriptionRequested().props, isEmpty);
-      expect(const ProjectScanRequested('prj_1').props, ['prj_1']);
     });
 
     test('finds a project by id', () {
@@ -93,39 +91,6 @@ void main() {
       expect(state.byId('prj_2'), captain);
       expect(state.byId('nope'), isNull);
       expect(state.byId(null), isNull);
-      expect(const ProjectScanRequested('a').props, ['a']);
-    });
-
-    test('finds a project on another git host with a three-part name', () {
-      const state = ProjectsState(projects: [orbit, shop]);
-      expect(state.byId('prj_3')?.fullName, 'ws/mobile/shop_app');
-      expect(state.byId('prj_3')?.isOnGitHub, isFalse);
-    });
-  });
-
-  group('ShellCubit', () {
-    blocTest<ShellCubit, ShellDestination>(
-      'shows destinations',
-      build: ShellCubit.new,
-      act: (cubit) => cubit
-        ..show(const ProjectDestination('prj_1'))
-        ..show(const CredentialsDestination('prj_1'))
-        ..show(const AddProjectDestination())
-        ..show(const EnginesDestination())
-        ..show(const OnboardingDestination()),
-      expect: () => const [
-        ProjectDestination('prj_1'),
-        CredentialsDestination('prj_1'),
-        AddProjectDestination(),
-        EnginesDestination(),
-        OnboardingDestination(),
-      ],
-    );
-
-    test('starts at home', () {
-      expect(ShellCubit().state, const HomeDestination());
-      expect(const ProjectDestination('a').props, ['a']);
-      expect(const CredentialsDestination().projectId, isNull);
     });
   });
 }

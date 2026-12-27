@@ -280,17 +280,6 @@ const devAscKey = Credential(
   assignmentStatus: CredentialStatus.rejected,
 );
 
-const playKey = Credential(
-  id: 'crd_2',
-  projectId: 'prj_1',
-  app: 'apps/x',
-  flavor: 'prod',
-  kind: CredentialKind.playSa,
-  status: CredentialStatus.rejected,
-  message: 'The service account has no access.',
-  fix: 'Give it the Release manager role.',
-);
-
 /// The named App Store Connect key, used by `prod` and `dev` of `orbit`.
 final teamKey = NamedCredential(
   id: 'crd_1',

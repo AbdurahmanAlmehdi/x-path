@@ -14,8 +14,6 @@ import '../helpers/pump_app.dart';
 import 'dispatch_harness.dart';
 
 void main() {
-  setUpAll(registerDispatchFallbacks);
-
   Future<void> commandReturn(WidgetTester tester) async {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -372,21 +370,6 @@ void main() {
       inputs: inputs,
     );
 
-    Release release(String version, int build, int day) => Release(
-      id: 'rel_$build',
-      projectId: 'prj_1',
-      app: '.',
-      flavor: 'prod',
-      version: version,
-      build: build,
-      state: ReleaseState.live,
-      stores: const [],
-      builds: const [],
-      mergeEnabled: false,
-      createdAt: DateTime.utc(2026, 10, day),
-      updatedAt: DateTime.utc(2026, 10, day),
-    );
-
     MockReleasesRepository releasesOf(List<Release> releases) {
       final repository = MockReleasesRepository();
       when(() => repository.watchReleases(projectId: any(named: 'projectId')))
@@ -426,8 +409,8 @@ void main() {
       await harness.open(
         tester,
         releases: releasesOf([
-          release('5.4.0', 3200, 1),
-          release('5.4.1', 3283, 9),
+          releaseOn(1, '5.4.0', 3200),
+          releaseOn(9, '5.4.1', 3283),
         ]),
       );
 

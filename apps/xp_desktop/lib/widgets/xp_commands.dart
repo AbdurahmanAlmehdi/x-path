@@ -32,7 +32,6 @@ enum XpCommand {
 
   new(this.activator);
 
-  /// Its shortcut.
   final SingleActivator activator;
 
   /// The shortcut as the guide writes it, for example `⇧⌘A`.

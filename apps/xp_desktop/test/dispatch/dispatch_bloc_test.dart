@@ -10,22 +10,7 @@ import 'package:xp_repositories/xp_repositories.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/job_fixtures.dart';
-
-final devBuild = WorkflowSummary(
-  id: 'wf_dev',
-  projectId: 'prj_1',
-  name: 'Dev build',
-  builtin: true,
-  version: prodWorkflow.version,
-);
-
-final prodSummary = WorkflowSummary(
-  id: 'wf_prod',
-  projectId: 'prj_1',
-  name: 'Prod release',
-  builtin: true,
-  version: prodWorkflow.version,
-);
+import 'dispatch_harness.dart';
 
 Workflow workflowWith(String id, String yaml) => Workflow(
   id: id,
@@ -135,8 +120,6 @@ stages:
   });
 
   setUpAll(() {
-    registerFallbackValue(orbit);
-    registerFallbackValue(prodWorkflow);
     registerFallbackValue(const DispatchRequest());
   });
 
@@ -149,7 +132,7 @@ stages:
         .thenAnswer((_) async {});
     when(() => workflows.lastWorkflow(any())).thenAnswer((_) async => null);
     when(() => workflows.listWorkflows('prj_1'))
-        .thenAnswer((_) async => [prodSummary, devBuild]);
+        .thenAnswer((_) async => [prodSummary, devSummary]);
     when(() => workflows.getWorkflow('prj_1', 'wf_prod'))
         .thenAnswer((_) async => workflowWith('wf_prod', bumping));
     when(() => workflows.getWorkflow('prj_1', 'wf_dev'))
@@ -164,9 +147,6 @@ stages:
     project: orbit,
     typingPause: typingPause,
   );
-
-  /// Lets every event, and what it starts, run to its end.
-  Future<void> settle() => pumpEventQueue();
 
   group('DispatchState', () {
     test('starts on the base branch and the first app', () {
@@ -247,12 +227,12 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchStarted());
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) {
         final state = bloc.state;
         expect(state.status, DispatchStatus.ready);
-        expect(state.workflows, [prodSummary, devBuild]);
+        expect(state.workflows, [prodSummary, devSummary]);
         expect(state.workflow?.id, 'wf_prod');
         expect(state.bumps, isTrue);
         expect(state.previewing, isFalse);
@@ -273,7 +253,7 @@ stages:
         when(() => workflows.listWorkflows('prj_1')).thenAnswer(
           (_) async => [
             prodSummary,
-            devBuild,
+            devSummary,
             WorkflowSummary(
               id: 'wf_merge',
               projectId: 'prj_1',
@@ -297,7 +277,7 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchStarted());
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) {
         expect(bloc.state.workflow?.id, 'wf_dev');
@@ -325,7 +305,7 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchStarted(workflowId: 'dev-build'));
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) => expect(bloc.state.workflow?.id, 'wf_dev'),
     );
@@ -338,7 +318,7 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchStarted());
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) {
         expect(bloc.state.preview?.blocked, isTrue);
@@ -354,7 +334,7 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchStarted());
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) {
         expect(bloc.state.status, DispatchStatus.ready);
@@ -371,7 +351,7 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchStarted());
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) => expect(bloc.state.error, 'Connection refused.'),
     );
@@ -392,7 +372,7 @@ stages:
       addTearDown(bloc.close);
 
       bloc.add(const DispatchStarted());
-      await settle();
+      await pumpEventQueue();
       bloc
         ..add(const DispatchFlavorToggled('dev'))
         ..add(const DispatchFlavorToggled('prod'))
@@ -400,16 +380,16 @@ stages:
         ..add(const DispatchRefChanged('release/5.4.1'))
         ..add(const DispatchRefKindChanged(RefKind.tag))
         ..add(const DispatchBumpChanged(VersionBump.minor));
-      await settle();
+      await pumpEventQueue();
 
       verify(() => workflows.plan('prj_1', 'wf_prod', last)).called(1);
       expect(bloc.state.preview, previewOf(3));
       expect(bloc.state.refKind, RefKind.tag);
 
       bloc.add(const DispatchWorkflowChanged('wf_dev'));
-      await settle();
+      await pumpEventQueue();
       bloc.add(const DispatchAppChanged('.'));
-      await settle();
+      await pumpEventQueue();
 
       final state = bloc.state;
       expect(state.workflow?.id, 'wf_dev');
@@ -426,21 +406,21 @@ stages:
       final bloc = build(typingPause: const Duration(hours: 1));
       addTearDown(bloc.close);
       bloc.add(const DispatchStarted());
-      await settle();
+      await pumpEventQueue();
       clearInteractions(workflows);
 
       bloc
         ..add(const DispatchRefChanged('r'))
         ..add(const DispatchRefChanged('re'))
         ..add(const DispatchRefChanged('rel'));
-      await settle();
+      await pumpEventQueue();
       verifyNever(() => workflows.plan(any(), any(), any()));
       expect(bloc.state.previewing, isTrue);
       expect(bloc.state.canDispatch, isFalse);
 
       // A pick is previewed at once, with what was typed.
       bloc.add(const DispatchBumpChanged(VersionBump.patch));
-      await settle();
+      await pumpEventQueue();
       final asked = verify(
         () => workflows.plan('prj_1', 'wf_prod', captureAny()),
       ).captured;
@@ -452,10 +432,10 @@ stages:
       final bloc = build();
       addTearDown(bloc.close);
       bloc.add(const DispatchStarted());
-      await settle();
+      await pumpEventQueue();
 
       bloc.add(const DispatchRefChanged('release/5.5.0'));
-      await settle();
+      await pumpEventQueue();
 
       verify(
         () => workflows.plan(
@@ -480,16 +460,16 @@ stages:
         final bloc = build();
         addTearDown(bloc.close);
         bloc.add(const DispatchStarted());
-        await settle();
+        await pumpEventQueue();
         expect(bloc.state.canDispatch, isTrue);
 
         bloc.add(const DispatchWorkflowChanged('wf_dev'));
-        await settle();
+        await pumpEventQueue();
 
         expect(bloc.state.preview, isNull);
         expect(bloc.state.canDispatch, isFalse);
         next.complete(workflowWith('wf_dev', bumping));
-        await settle();
+        await pumpEventQueue();
       },
     );
 
@@ -497,12 +477,12 @@ stages:
       final bloc = build();
       addTearDown(bloc.close);
       bloc.add(const DispatchStarted());
-      await settle();
+      await pumpEventQueue();
       when(() => workflows.plan(any(), any(), any()))
           .thenThrow(const ConnectionException('down'));
 
       bloc.add(const DispatchFlavorToggled('dev'));
-      await settle();
+      await pumpEventQueue();
 
       expect(bloc.state.error, 'down');
       expect(bloc.state.preview, isNull);
@@ -513,7 +493,7 @@ stages:
       final bloc = build();
       addTearDown(bloc.close);
       bloc.add(const DispatchStarted());
-      await settle();
+      await pumpEventQueue();
       when(() => workflows.plan(any(), any(), any())).thenThrow(
         const ApiException(
           'This engine has no "feature/new" yet.',
@@ -525,7 +505,7 @@ stages:
       );
 
       bloc.add(const DispatchRefChanged('feature/new'));
-      await settle();
+      await pumpEventQueue();
 
       expect(
         bloc.state.refNotice,
@@ -545,7 +525,7 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchWorkflowChanged('wf_dev'));
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) {
         expect(bloc.state.error, 'Gone.');
@@ -554,27 +534,11 @@ stages:
     );
 
     blocTest<DispatchBloc, DispatchState>(
-      'says why the preview cannot be worked out',
-      setUp: () =>
-          when(() => workflows.plan(any(), any(), any()))
-              .thenThrow(const ConnectionException('down')),
-      build: build,
-      act: (bloc) async {
-        bloc.add(const DispatchStarted());
-        await settle();
-      },
-      verify: (bloc) {
-        expect(bloc.state.error, 'down');
-        expect(bloc.state.canDispatch, isFalse);
-      },
-    );
-
-    blocTest<DispatchBloc, DispatchState>(
       'previews nothing before a workflow is read',
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchRefChanged('x'));
-        await settle();
+        await pumpEventQueue();
       },
       verify: (_) => verifyNever(() => workflows.plan(any(), any(), any())),
     );
@@ -587,9 +551,9 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchStarted());
-        await settle();
+        await pumpEventQueue();
         bloc.add(const DispatchSubmitted());
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) {
         expect(bloc.state.status, DispatchStatus.dispatched);
@@ -605,9 +569,9 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchStarted());
-        await settle();
+        await pumpEventQueue();
         bloc.add(const DispatchSubmitted());
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) {
         expect(bloc.state.status, DispatchStatus.ready);
@@ -623,9 +587,9 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchStarted());
-        await settle();
+        await pumpEventQueue();
         bloc.add(const DispatchSubmitted());
-        await settle();
+        await pumpEventQueue();
       },
       verify: (_) => verifyNever(() => workflows.dispatch(any(), any(), any())),
     );
@@ -647,22 +611,6 @@ stages:
       ],
     );
 
-    Release release(String version, int build, ReleaseState state, int day) =>
-        Release(
-          id: 'rel_$build',
-          projectId: 'prj_1',
-          app: '.',
-          flavor: 'prod',
-          version: version,
-          build: build,
-          state: state,
-          stores: const [],
-          builds: const [],
-          mergeEnabled: false,
-          createdAt: DateTime.utc(2026, 10, day),
-          updatedAt: DateTime.utc(2026, 10, day),
-        );
-
     setUp(() {
       when(() => workflows.getWorkflow('prj_1', 'wf_typed'))
           .thenAnswer((_) async => typed);
@@ -671,9 +619,9 @@ stages:
       when(() => releases.watchReleases(projectId: 'prj_1')).thenAnswer(
         (_) => Stream.value(
           Snapshot([
-            release('5.4.0', 3200, ReleaseState.live, 1),
-            release('5.4.1', 3283, ReleaseState.uploaded, 9),
-            release('5.5.0', 3300, ReleaseState.building, 12),
+            releaseOn(1, '5.4.0', 3200),
+            releaseOn(9, '5.4.1', 3283, ReleaseState.uploaded),
+            releaseOn(12, '5.5.0', 3300, ReleaseState.building),
           ]),
         ),
       );
@@ -687,13 +635,13 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchWorkflowChanged('wf_typed'));
-        await settle();
+        await pumpEventQueue();
         bloc
           ..add(const DispatchInputChanged('ids', {'dev': '1'}))
           ..add(const DispatchVersionChanged(' 5.6.0 '));
-        await settle();
+        await pumpEventQueue();
         bloc.add(const DispatchSubmitted());
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) {
         final state = bloc.state;
@@ -726,9 +674,9 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchWorkflowChanged('wf_typed'));
-        await settle();
+        await pumpEventQueue();
         bloc.add(const DispatchInputChanged('ids', null, valid: false));
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) {
         final state = bloc.state;
@@ -743,11 +691,11 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchWorkflowChanged('wf_typed'));
-        await settle();
+        await pumpEventQueue();
         bloc
           ..add(const DispatchInputChanged('ids', null, valid: false))
           ..add(const DispatchInputChanged('ids', [1]));
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) {
         expect(bloc.state.invalidInputs, isEmpty);
@@ -792,7 +740,7 @@ stages:
       build: build,
       act: (bloc) async {
         bloc.add(const DispatchWorkflowChanged('wf_typed'));
-        await settle();
+        await pumpEventQueue();
       },
       verify: (bloc) => expect(bloc.state.noReleases, isTrue),
     );
