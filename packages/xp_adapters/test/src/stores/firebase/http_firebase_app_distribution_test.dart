@@ -299,15 +299,7 @@ void main() {
 
     test('times out when the upload hangs', () async {
       final client = firebase(
-        client: MockClient.streaming((request, body) async {
-          if (request.url.path == '/token') {
-            return http.StreamedResponse(
-              Stream.value(utf8.encode('{"access_token": "t"}')),
-              200,
-            );
-          }
-          return await Completer<http.StreamedResponse>().future;
-        }),
+        client: _mock((_) => Completer<http.Response>().future),
         timeout: const Duration(milliseconds: 20),
       );
 
@@ -319,15 +311,7 @@ void main() {
 
     test('says so when Firebase cannot be reached', () async {
       final client = firebase(
-        client: MockClient.streaming((request, body) async {
-          if (request.url.path == '/token') {
-            return http.StreamedResponse(
-              Stream.value(utf8.encode('{"access_token": "t"}')),
-              200,
-            );
-          }
-          throw http.ClientException('connection refused');
-        }),
+        client: _mock((_) => throw http.ClientException('connection refused')),
       );
 
       final error = await failure(client.releases(_app));

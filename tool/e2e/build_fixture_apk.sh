@@ -6,8 +6,7 @@
 #     runner, process supervisor, SQLite repositories, Flutter resolver,
 #     artifact store) against a throwaway data directory and a repository made
 #     from the fixture, and runs one job: version.bump, build.android,
-#     record.manifest. There is no workflow engine yet (Phase 11) to start
-#     that job through the API.
+#     record.manifest.
 #   - this script then checks, without the engine's help, that the APK is where
 #     the engine says, has the size and SHA-256 it recorded, is a zip, and that
 #     manifest.json lists the same SHA-256.

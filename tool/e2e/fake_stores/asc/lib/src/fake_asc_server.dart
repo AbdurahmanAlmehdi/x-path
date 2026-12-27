@@ -21,17 +21,15 @@ import 'package:xp_fake_asc/src/token_verifier.dart';
 /// The parts of a build upload go to `/upload/<file>/<part>` on the same
 /// address, which takes no token, as Apple's upload hosts do.
 class FakeAscServer {
-  new _(this._server, this._verifier, this._now, this._quota) {
+  new _(this._server, this._verifier, this._now) {
     _server.listen(_handle);
   }
 
   /// Starts a server that accepts tokens of [keys] (the test key by default)
   /// and checks their expiry against [now] (the system clock by default).
-  /// [hourlyLimit] is the quota reported in `X-Rate-Limit`.
   static Future<FakeAscServer> start({
     Iterable<FakeAscKey> keys = const [fakeAscTestKey],
     DateTime Function()? now,
-    int hourlyLimit = 3500,
   }) async {
     final clock = now ?? () => DateTime.now().toUtc();
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -39,14 +37,13 @@ class FakeAscServer {
       server,
       AscTokenVerifier(keys: keys, now: clock),
       clock,
-      hourlyLimit,
     );
   }
 
   final HttpServer _server;
   final AscTokenVerifier _verifier;
   final DateTime Function() _now;
-  final int _quota;
+  static const _quota = 3500;
   var _used = 0;
   var _ids = 0;
   final _failures = <_Failure>[];
@@ -397,9 +394,7 @@ class FakeAscServer {
         'GET',
         ['appStoreVersions', final id, 'appStoreVersionPhasedRelease'],
       ):
-        if (versions.every((version) => version.id != id)) {
-          throw _AscError(404, 'NOT_FOUND', 'Not found.', 'No version $id.');
-        }
+        _version404(id);
         final release = phasedReleases.values
             .where((release) => release.versionId == id)
             .firstOrNull;
@@ -796,9 +791,7 @@ class FakeAscServer {
     final data = _data(body);
     final submission = _submission404(_relationship(data, 'reviewSubmission'));
     final versionId = _relationship(data, 'appStoreVersion');
-    if (versions.every((version) => version.id != versionId)) {
-      throw _AscError(404, 'NOT_FOUND', 'Not found.', 'No version $versionId.');
-    }
+    _version404(versionId);
     submission.versionIds.add(versionId);
     return (
       201,

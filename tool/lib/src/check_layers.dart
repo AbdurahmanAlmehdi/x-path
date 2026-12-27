@@ -71,9 +71,8 @@ int runCheckLayers({
   required Directory root,
   required StringSink out,
   required StringSink err,
-  Map<String, LayerRule> rules = layerRules,
 }) {
-  final violations = checkLayers(root, rules: rules);
+  final violations = checkLayers(root);
   if (violations.isEmpty) {
     out.writeln('Layer check passed.');
     return 0;

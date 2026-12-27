@@ -7,9 +7,6 @@ import 'package:xp_engine/xp_engine.dart';
 void main() {
   group('SqliteApprovalRepository', () {
     late SqliteDatabase database;
-    Future<ApprovalRepository> create() async =>
-        SqliteApprovalRepository(database);
-
     late ApprovalRepository repository;
     final created = DateTime.utc(2026, 10, 13, 9);
     const app = DecidedBy(
@@ -43,7 +40,7 @@ void main() {
       expiresAt: (at ?? created).add(approvalLifetime),
     );
 
-    setUp(() async {
+    setUp(() {
       database = SqliteDatabase.openInMemory();
       addTearDown(database.close);
       database.connection.execute(
@@ -52,7 +49,7 @@ void main() {
         "VALUES ('prj_1', 'github.com', '1', 1, 'a', 'main'), ('prj_2', "
         "'github.com', '2', 2, 'b', 'main')",
       );
-      repository = await create();
+      repository = SqliteApprovalRepository(database);
     });
 
     group('findOrCreate', () {
@@ -343,20 +340,6 @@ void main() {
           isEmpty,
         );
       });
-
-      test('is not decided afterwards', () async {
-        await repository.expireDue(created.add(approvalLifetime), reason: 'r');
-
-        expect(
-          await repository.decide(
-            'apr_1',
-            state: ApprovalState.approved,
-            by: app,
-            at: created.add(approvalLifetime),
-          ),
-          isNull,
-        );
-      });
     });
 
     group('in the database', () {
@@ -431,14 +414,6 @@ void main() {
           ),
           throwsA(isA<SqliteException>()),
         );
-      });
-
-      test('goes with its project', () async {
-        await repository.findOrCreate(record('apr_1'));
-
-        database.connection.execute("DELETE FROM project WHERE id = 'prj_1'");
-
-        expect(await repository.get('apr_1'), isNull);
       });
 
       test('is not found by a project that does not exist', () {

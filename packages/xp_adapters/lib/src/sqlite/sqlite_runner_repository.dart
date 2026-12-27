@@ -76,16 +76,10 @@ class SqliteRunnerRepository implements RunnerRepository {
     runner.arch,
     runner.version,
     runner.cores,
-    _time(runner.lastHeartbeat),
+    toNullableDatabaseTime(runner.lastHeartbeat),
     toDatabaseTime(runner.createdAt),
-    _time(runner.revokedAt),
+    toNullableDatabaseTime(runner.revokedAt),
   ];
-
-  static int? _time(DateTime? time) =>
-      time == null ? null : toDatabaseTime(time);
-
-  static DateTime? _fromTime(Object? value) =>
-      value == null ? null : fromDatabaseTime(value as int);
 
   static RunnerRecord _fromRow(Row row) => RunnerRecord(
     id: row['id'] as String,
@@ -97,9 +91,9 @@ class SqliteRunnerRepository implements RunnerRepository {
     arch: row['arch'] as String?,
     version: row['version'] as String?,
     cores: row['cores'] as int?,
-    lastHeartbeat: _fromTime(row['last_heartbeat']),
+    lastHeartbeat: fromNullableDatabaseTime(row['last_heartbeat']),
     createdAt: fromDatabaseTime(row['created_at'] as int),
-    revokedAt: _fromTime(row['revoked_at']),
+    revokedAt: fromNullableDatabaseTime(row['revoked_at']),
   );
 
   /// The capabilities in the JSON array. A value that is not an array (the

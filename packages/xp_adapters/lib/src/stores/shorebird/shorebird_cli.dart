@@ -51,15 +51,8 @@ final class ShorebirdCliFailure extends ShorebirdCliResult {
 /// `SHOREBIRD_TOKEN`, never in the arguments. Without a token the CLI uses
 /// whatever login the machine has.
 class ShorebirdCli {
-  /// Creates the wrapper. The CLI is [executable]; it has [timeout] to answer.
-  const new({
-    required this._runner,
-    this.executable = 'shorebird',
-    this.timeout = const Duration(minutes: 2),
-  });
-
-  /// The Shorebird CLI.
-  final String executable;
+  /// Creates the wrapper. The CLI has [timeout] to answer.
+  const new({required this._runner, this.timeout = const Duration(minutes: 2)});
 
   /// How long the CLI has to answer.
   final Duration timeout;
@@ -75,7 +68,7 @@ class ShorebirdCli {
     final ProcessOutput output;
     try {
       output = await _runner.run(
-        executable,
+        'shorebird',
         arguments,
         environment: {'CI': 'true', 'SHOREBIRD_TOKEN': ?token},
         timeout: timeout,

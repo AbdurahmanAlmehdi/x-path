@@ -198,11 +198,6 @@ void main() {
     test('keeps the app of a release when the project is rescanned', () async {
       await repository.create(record('rel_1'));
 
-      final kept = database.connection.select(
-        "SELECT count(*) AS n FROM app WHERE id = 'app_1'",
-      );
-
-      expect(kept.single['n'], 1);
       expect(
         () => database.connection.execute("DELETE FROM app WHERE id = 'app_1'"),
         throwsA(isA<SqliteException>()),

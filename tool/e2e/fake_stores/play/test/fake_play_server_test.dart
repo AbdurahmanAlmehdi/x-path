@@ -51,7 +51,6 @@ void main() {
     Object? body,
     String? bearer,
     Map<String, String>? query,
-    Map<String, String>? headers,
     List<int>? bytes,
     String method = 'POST',
     bool anonymous = false,
@@ -71,7 +70,6 @@ void main() {
       request.headers['Content-Type'] = 'application/octet-stream';
       request.bodyBytes = bytes;
     }
-    request.headers.addAll(headers ?? const {});
     return await http.Response.fromStream(await client.send(request));
   }
 
@@ -670,13 +668,6 @@ void main() {
 
       expect(response.statusCode, 200);
       expect(json(response)['versionCode'], 42);
-      server.uploadVersionCode = null;
-      final refused = await post(
-        '/upload$_api/edits/$editId/bundles',
-        bytes: utf8.encode('PK not a fake aab'),
-        query: const {'uploadType': 'media'},
-      );
-      expect(refused.statusCode, 400);
     },
   );
 

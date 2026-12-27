@@ -131,7 +131,7 @@ fi
 # name). Apple Distribution and Apple Development identities are refused:
 # outside the App Store, Gatekeeper accepts only Developer ID.
 developer_id_identity() {
-  local identities matches line name
+  local identities matches name
   identities="$(security find-identity -v -p codesigning)"
   if [[ -n "${XPATH_SIGN_IDENTITY:-}" ]]; then
     matches="$(awk -v want="$XPATH_SIGN_IDENTITY" '{
@@ -162,11 +162,10 @@ MESSAGE
     echo "$matches" >&2
     die "more than one identity matches; set XPATH_SIGN_IDENTITY to the SHA-1 of one"
   fi
-  line="$matches"
-  name="$(sed -E 's/^[^"]*"(.*)"$/\1/' <<<"$line")"
+  name="$(sed -E 's/^[^"]*"(.*)"$/\1/' <<<"$matches")"
   [[ "$name" == "Developer ID Application: "*" ($team)" ]] \
     || die "$name is not a Developer ID Application identity of team $team"
-  awk '{ print $2 }' <<<"$line"
+  awk '{ print $2 }' <<<"$matches"
 }
 
 if [[ "$developer_id" == true ]]; then

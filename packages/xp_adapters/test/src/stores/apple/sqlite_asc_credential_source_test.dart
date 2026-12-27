@@ -10,12 +10,6 @@ const _key = AscKey(
   privateKey: '-----BEGIN PRIVATE KEY-----\nx\n-----END PRIVATE KEY-----\n',
 );
 
-class _LockedSecrets extends MemorySecretStore {
-  @override
-  Future<String?> read(String key) =>
-      throw const SecretsLockedException('The Keychain is locked.');
-}
-
 void main() {
   late SqliteDatabase database;
   late MemorySecretStore secrets;
@@ -105,6 +99,9 @@ void main() {
   test('has no key when the secrets are locked', () async {
     addCredential('cred_1', 'prod', 'asc_key', 'asc.prod');
 
-    expect(await source(_LockedSecrets()).forBundleId('com.orbit.app'), isNull);
+    expect(
+      await source(LockedSecretStore()).forBundleId('com.orbit.app'),
+      isNull,
+    );
   });
 }

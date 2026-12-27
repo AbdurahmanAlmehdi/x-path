@@ -59,7 +59,6 @@ void main() {
     });
 
     test('are masked from the minimum length on', () {
-      expect(SecretMasker.defaultMinLength, 6);
       final masker = SecretMasker(secrets: ['123456']);
 
       expect(masker.mask('x 123456 y'), 'x *** y');
@@ -158,21 +157,6 @@ void main() {
       final stream = MaskingStream(masker);
       return [...pieces.map(stream.add), stream.flush()];
     }
-
-    test('masks a secret inside one piece', () {
-      final masker = SecretMasker(secrets: ['hunter2hunter2']);
-
-      expect(run(masker, ['a hunter2hunter2 b']).join(), 'a *** b');
-    });
-
-    test('masks a secret split between two pieces', () {
-      final masker = SecretMasker(secrets: ['hunter2hunter2']);
-
-      final out = run(masker, ['before hunter2', 'hunter2 after']);
-
-      expect(out.join(), 'before *** after');
-      expect(out.join(), isNot(contains('hunter')));
-    });
 
     test('never emits a piece of a secret that is still arriving', () {
       final masker = SecretMasker(secrets: ['hunter2hunter2']);

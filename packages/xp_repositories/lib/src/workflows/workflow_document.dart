@@ -294,8 +294,6 @@ Object? parseYamlValue(String text) {
   }
 }
 
-// ------------------------------------------------------------------- reader
-
 class _Reader {
   final issues = <WorkflowIssue>[];
 
@@ -492,8 +490,6 @@ class _Reader {
     return _text(map, 'if');
   }
 
-  // ---------------------------------------------------------------- shapes
-
   void _keys(YamlMap map, String where, Set<String> allowed) {
     for (final key in map.nodes.keys.cast<YamlNode>()) {
       final name = '${key.value}';
@@ -580,8 +576,6 @@ Object? _plainOf(Object? value) => switch (value) {
   _ => value,
 };
 
-// ------------------------------------------------------------------- writer
-
 /// Lists this short, of scalars, are written on one line: `[a, b]`.
 const _flowWidth = 72;
 
@@ -647,11 +641,8 @@ String _flow(Object? value) => switch (value) {
   _ => '$value',
 };
 
-String _flowEntry(MapEntry<String, Object?> entry) {
-  final key = entry.key;
-  final plain = _isPlain(key) && !key.contains(_flowIndicator);
-  return '${plain ? key : _quoted(key)}: ${_flow(entry.value)}';
-}
+String _flowEntry(MapEntry<String, Object?> entry) =>
+    '${_flow(entry.key)}: ${_flow(entry.value)}';
 
 final _flowIndicator = RegExp(r'[,\[\]{}]');
 

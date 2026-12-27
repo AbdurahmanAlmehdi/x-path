@@ -28,13 +28,12 @@ class FakeFirebaseServer {
   new _(
     this._server,
     this._now,
-    this._accounts,
     this._lifetime,
     this.pollsBeforeDone,
     this._readVersionFromFileName,
   ) {
     _verifier = AssertionVerifier(
-      accounts: _accounts,
+      accounts: const [fakePlayTestAccount],
       audience: tokenUri.toString(),
       now: _now,
       scope: fakeFirebaseScope,
@@ -42,11 +41,10 @@ class FakeFirebaseServer {
     _server.listen(_handle);
   }
 
-  /// Starts a server that accepts assertions of [accounts] (the test account
-  /// of `xp_fake_play` by default) and checks their expiry against [now] (the
-  /// system clock by default). Access tokens live [tokenLifetime].
+  /// Starts a server that accepts assertions of the test account of
+  /// `xp_fake_play` and checks their expiry against [now] (the system clock by
+  /// default). Access tokens live [tokenLifetime].
   static Future<FakeFirebaseServer> start({
-    Iterable<FakePlayAccount> accounts = const [fakePlayTestAccount],
     DateTime Function()? now,
     Duration tokenLifetime = const Duration(hours: 1),
     int pollsBeforeDone = 1,
@@ -56,7 +54,6 @@ class FakeFirebaseServer {
     return FakeFirebaseServer._(
       server,
       now ?? () => DateTime.now().toUtc(),
-      accounts.toList(),
       tokenLifetime,
       pollsBeforeDone,
       readVersionFromFileName,
@@ -65,7 +62,6 @@ class FakeFirebaseServer {
 
   final HttpServer _server;
   final DateTime Function() _now;
-  final List<FakePlayAccount> _accounts;
   final Duration _lifetime;
   final bool _readVersionFromFileName;
   late final AssertionVerifier _verifier;
@@ -265,8 +261,6 @@ class FakeFirebaseServer {
     unawaited(response.close());
   }
 
-  // The token endpoint.
-
   Map<String, Object?> _issue(String form) {
     final fields = Uri.splitQueryString(form);
     if (fields['grant_type'] != 'urn:ietf:params:oauth:grant-type:jwt-bearer') {
@@ -301,8 +295,6 @@ class FakeFirebaseServer {
   }
 
   String _emailOf(String token) => token.split('-').skip(2).join('-');
-
-  // The API.
 
   (int, Object?) _route(
     String method,

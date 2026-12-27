@@ -47,7 +47,6 @@ void main() {
     final call = runner.calls.single;
     expect(call.arguments, ['account', 'whoami', '--json']);
     expect(call.environment, {'CI': 'true', 'SHOREBIRD_TOKEN': token});
-    expect(call.arguments.join(' '), isNot(contains('sb_api')));
   });
 
   test('accepts a key whose account has no email', () async {

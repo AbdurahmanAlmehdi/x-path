@@ -14,6 +14,16 @@ const _definition = ServiceDefinition(
   workingDirectory: '/data',
 );
 
+const _bare = ServiceDefinition(
+  label: 'l',
+  unitName: 'u',
+  description: 'd',
+  executable: '/bin/x',
+  arguments: [],
+  path: '/bin',
+  logName: 'x',
+);
+
 void main() {
   group('defaultServicePath', () {
     test('starts with Homebrew on a Mac and ends with the system', () {
@@ -85,17 +95,7 @@ void main() {
     test(
       'leaves out the working directory and the logs when there are none',
       () {
-        const bare = ServiceDefinition(
-          label: 'l',
-          unitName: 'u',
-          description: 'd',
-          executable: '/bin/x',
-          arguments: [],
-          path: '/bin',
-          logName: 'x',
-        );
-
-        final plist = renderLaunchAgentPlist(bare);
+        final plist = renderLaunchAgentPlist(_bare);
 
         expect(plist, isNot(contains('WorkingDirectory')));
         expect(plist, isNot(contains('StandardOutPath')));
@@ -268,17 +268,7 @@ WantedBy=default.target
     });
 
     test('has no working directory when there was none', () {
-      const bare = ServiceDefinition(
-        label: 'l',
-        unitName: 'u',
-        description: 'd',
-        executable: '/bin/x',
-        arguments: [],
-        path: '/bin',
-        logName: 'x',
-      );
-
-      expect(bare.escapedForSystemd().workingDirectory, isNull);
+      expect(_bare.escapedForSystemd().workingDirectory, isNull);
     });
   });
 }

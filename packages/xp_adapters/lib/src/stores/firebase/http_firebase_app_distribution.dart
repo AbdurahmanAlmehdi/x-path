@@ -36,9 +36,7 @@ class HttpFirebaseAppDistribution implements FirebaseAppDistribution {
     http.Client? client,
     Uri? baseUrl,
     this.maxAttempts = 3,
-    this.maxWait = const Duration(seconds: 30),
     this.timeout = const Duration(seconds: 60),
-    this.uploadTimeout = const Duration(minutes: 30),
     Future<void> Function(Duration)? sleep,
   }) : _client = client ?? http.Client(),
        _baseUrl =
@@ -58,13 +56,13 @@ class HttpFirebaseAppDistribution implements FirebaseAppDistribution {
   final int maxAttempts;
 
   /// The longest the client waits between two attempts.
-  final Duration maxWait;
+  static const maxWait = Duration(seconds: 30);
 
   /// How long one request has to be answered.
   final Duration timeout;
 
   /// How long an upload may take.
-  final Duration uploadTimeout;
+  static const uploadTimeout = Duration(minutes: 30);
 
   final http.Client _client;
   final Uri _baseUrl;
@@ -311,8 +309,6 @@ class HttpFirebaseAppDistribution implements FirebaseAppDistribution {
     }
   }
 
-  // Errors.
-
   FirebaseException _error(http.Response response, Duration? retryAfter) {
     final (message, reason) = _errorMessage(response);
     return switch (response.statusCode) {
@@ -355,8 +351,6 @@ class HttpFirebaseAppDistribution implements FirebaseAppDistribution {
       );
     }
   }
-
-  // The resources.
 
   List<Map<String, dynamic>> _objects(Object? value) => [
     if (value is List<dynamic>)

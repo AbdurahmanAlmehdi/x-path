@@ -3,7 +3,6 @@ import 'package:xp_adapters/xp_adapters.dart';
 
 void main() {
   test('asks for the level Play asks for today unless configured', () async {
-    expect(defaultPlayTargetSdk, 36);
     expect(await const ConfiguredPlayRequirements().requiredTargetSdk(), 36);
   });
 

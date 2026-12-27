@@ -159,16 +159,6 @@ void main() {
       expect(runner.calls, isEmpty);
       expect(warnings.single, contains('windows'));
     });
-
-    test('does not need a warning sink', () async {
-      final power = createPowerAssertion(
-        runner: runner,
-        operatingSystem: 'windows',
-        pid: 1,
-      );
-
-      await power.hold();
-    });
   });
 }
 

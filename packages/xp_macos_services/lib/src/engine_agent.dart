@@ -76,36 +76,26 @@ class MethodChannelEngineAgent implements EngineAgent {
     orElse: () => AgentStatus.notFound,
   );
 
+  Future<AgentStatus> _invoke(String method) async {
+    try {
+      return _parse(await channel.invokeMethod<String>(method));
+    } on PlatformException catch (error) {
+      throw MacosServiceException.fromPlatform(error);
+    }
+  }
+
   @override
   Future<AgentStatus> status() async =>
       _parse(await channel.invokeMethod<String>('agentStatus'));
 
   @override
-  Future<AgentStatus> register() async {
-    try {
-      return _parse(await channel.invokeMethod<String>('agentRegister'));
-    } on PlatformException catch (error) {
-      throw MacosServiceException.fromPlatform(error);
-    }
-  }
+  Future<AgentStatus> register() => _invoke('agentRegister');
 
   @override
-  Future<AgentStatus> unregister() async {
-    try {
-      return _parse(await channel.invokeMethod<String>('agentUnregister'));
-    } on PlatformException catch (error) {
-      throw MacosServiceException.fromPlatform(error);
-    }
-  }
+  Future<AgentStatus> unregister() => _invoke('agentUnregister');
 
   @override
-  Future<AgentStatus> restart() async {
-    try {
-      return _parse(await channel.invokeMethod<String>('agentRestart'));
-    } on PlatformException catch (error) {
-      throw MacosServiceException.fromPlatform(error);
-    }
-  }
+  Future<AgentStatus> restart() => _invoke('agentRestart');
 
   @override
   Future<void> openLoginItemsSettings() =>

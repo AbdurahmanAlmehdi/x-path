@@ -55,12 +55,10 @@ class SqliteDatabase {
   /// schema in [migrations]. For tests.
   static SqliteDatabase openInMemory({
     List<Migration> migrations = engineMigrations,
-    void Function(String note)? onNote,
   }) => _open(
     sqlite3.openInMemory,
     busyTimeout: Duration.zero,
     migrations: migrations,
-    onNote: onNote,
   );
 
   /// The one connection. Use it for statements; use [transaction] to group

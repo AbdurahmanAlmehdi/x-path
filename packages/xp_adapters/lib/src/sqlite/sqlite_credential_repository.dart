@@ -122,8 +122,8 @@ class SqliteCredentialRepository implements CredentialRepository {
         record.secretKey,
         record.account,
         check.status.wire,
-        _time(check.verifiedAt),
-        _time(check.checkedAt),
+        toNullableDatabaseTime(check.verifiedAt),
+        toNullableDatabaseTime(check.checkedAt),
         check.message,
         check.fix,
       ],
@@ -194,8 +194,8 @@ class SqliteCredentialRepository implements CredentialRepository {
         assignment.kind.wire,
         assignment.id,
         check.status.wire,
-        _time(check.verifiedAt),
-        _time(check.checkedAt),
+        toNullableDatabaseTime(check.verifiedAt),
+        toNullableDatabaseTime(check.checkedAt),
         check.message,
         check.fix,
       ],
@@ -213,12 +213,6 @@ class SqliteCredentialRepository implements CredentialRepository {
 
   CredentialRecord? _one(ResultSet rows) =>
       rows.isEmpty ? null : _record(rows.single);
-
-  static int? _time(DateTime? time) =>
-      time == null ? null : toDatabaseTime(time);
-
-  static DateTime? _readTime(Object? value) =>
-      value is int ? fromDatabaseTime(value) : null;
 
   static CredentialStatus _status(Object? wire) =>
       CredentialStatus.values.firstWhere((status) => status.wire == wire);
@@ -246,8 +240,8 @@ class SqliteCredentialRepository implements CredentialRepository {
     account: row['account'] as String?,
     check: CredentialCheck(
       status: _status(row['status']),
-      verifiedAt: _readTime(row['verified_at']),
-      checkedAt: _readTime(row['checked_at']),
+      verifiedAt: fromNullableDatabaseTime(row['verified_at']),
+      checkedAt: fromNullableDatabaseTime(row['checked_at']),
       message: row['message'] as String?,
       fix: row['fix'] as String?,
     ),
@@ -258,8 +252,8 @@ class SqliteCredentialRepository implements CredentialRepository {
     credential: _record(row),
     check: CredentialCheck(
       status: _status(row['a_status']),
-      verifiedAt: _readTime(row['a_verified_at']),
-      checkedAt: _readTime(row['a_checked_at']),
+      verifiedAt: fromNullableDatabaseTime(row['a_verified_at']),
+      checkedAt: fromNullableDatabaseTime(row['a_checked_at']),
       message: row['a_message'] as String?,
       fix: row['a_fix'] as String?,
     ),

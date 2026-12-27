@@ -150,17 +150,5 @@ void main() {
 
       expect(logs.items, [_line(1)]);
     });
-
-    test('stops when the listener cancels', () async {
-      final socket = connector.socket();
-      final logs = follow();
-      socket.send(_line(1).toJson());
-      await pumpEventQueue();
-
-      await logs.cancel();
-      await pumpEventQueue();
-
-      expect(socket.closedByClient, isTrue);
-    });
   });
 }

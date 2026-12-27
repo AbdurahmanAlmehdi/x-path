@@ -9,8 +9,6 @@ class SqliteWorkflowRepository implements WorkflowRepository {
   /// Creates a repository over a database.
   const new(this._database);
 
-  static const _sqliteConstraintForeignKey = 787;
-
   final SqliteDatabase _database;
 
   Database get _db => _database.connection;
@@ -63,7 +61,7 @@ class SqliteWorkflowRepository implements WorkflowRepository {
             if (workflow.builtin) 1 else 0,
             workflow.basedOnBuiltin,
             workflow.basedOnVersion,
-            _time(workflow.archivedAt),
+            toNullableDatabaseTime(workflow.archivedAt),
           ],
         )
         ..execute(
@@ -87,7 +85,7 @@ class SqliteWorkflowRepository implements WorkflowRepository {
     [
       workflow.name,
       workflow.basedOnVersion,
-      _time(workflow.archivedAt),
+      toNullableDatabaseTime(workflow.archivedAt),
       workflow.id,
     ],
   );
@@ -150,7 +148,8 @@ class SqliteWorkflowRepository implements WorkflowRepository {
     try {
       _db.execute('DELETE FROM workflow WHERE id = ?', [id]);
     } on SqliteException catch (error) {
-      if (error.extendedResultCode == _sqliteConstraintForeignKey) {
+      if (error.extendedResultCode ==
+          SqlExtendedError.SQLITE_CONSTRAINT_FOREIGNKEY) {
         throw WorkflowInUseException(id);
       }
       rethrow;
@@ -173,9 +172,6 @@ class SqliteWorkflowRepository implements WorkflowRepository {
       _ => null,
     },
   );
-
-  static int? _time(DateTime? time) =>
-      time == null ? null : toDatabaseTime(time);
 
   static WorkflowVersionRecord _version(Row row) => WorkflowVersionRecord(
     id: row['id'] as String,

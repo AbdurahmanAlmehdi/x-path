@@ -18,7 +18,6 @@ class DirectoryIosLinuxToolchain implements IosLinuxToolchain {
     required this.installs,
     required this._runner,
     required this._clock,
-    this.keepFor = const Duration(days: 30),
   });
 
   @override
@@ -28,7 +27,7 @@ class DirectoryIosLinuxToolchain implements IosLinuxToolchain {
   final String installs;
 
   /// How long an install no job used is kept.
-  final Duration keepFor;
+  static const keepFor = Duration(days: 30);
 
   final ProcessRunner _runner;
   final Clock _clock;

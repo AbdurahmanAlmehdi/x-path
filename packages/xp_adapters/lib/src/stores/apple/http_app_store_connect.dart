@@ -34,7 +34,6 @@ class HttpAppStoreConnect implements AppStoreConnect {
     http.Client? client,
     Uri? baseUrl,
     this.maxAttempts = 3,
-    this.maxWait = const Duration(seconds: 30),
     this.timeout = const Duration(seconds: 60),
     this.uploadTimeout = const Duration(minutes: 10),
     Future<void> Function(Duration)? sleep,
@@ -49,7 +48,7 @@ class HttpAppStoreConnect implements AppStoreConnect {
   final int maxAttempts;
 
   /// The longest the client waits between two attempts.
-  final Duration maxWait;
+  static const maxWait = Duration(seconds: 30);
 
   /// How long one request has to be answered.
   final Duration timeout;
@@ -880,8 +879,6 @@ class HttpAppStoreConnect implements AppStoreConnect {
       return ('App Store Connect refused (HTTP ${response.statusCode}).', null);
     }
   }
-
-  // JSON:API documents.
 
   Map<String, dynamic> _one(Map<String, dynamic> document) {
     final data = document['data'];
