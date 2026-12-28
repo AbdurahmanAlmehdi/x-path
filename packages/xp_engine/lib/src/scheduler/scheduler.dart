@@ -180,7 +180,7 @@ class Scheduler implements JobControl {
         final required = requiredGate(
           step.kind,
           step.input,
-          byAgent: byAgent,
+          commandsWait: byAgent,
         )?.wire;
         if (required == null || own.contains(required)) continue;
         if (!gates.any((g) => g.$1 < job.stage && g.$2 == required)) {

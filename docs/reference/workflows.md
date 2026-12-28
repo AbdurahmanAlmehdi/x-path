@@ -93,7 +93,9 @@ stages:                        # required; run in order
   The `WorkflowDispatcher` asks it with the planned input of each step, so expressions have their values, and
   adds the gate when none for that action comes earlier in the job or in an earlier stage. `git.push` and
   `github.createPr` need `push`, `github.mergePr` `merge`, `shorebird.patch` `prod_patch`, `upload.play` to a
-  track other than `internal` `prod_release`, and `command` needs `command` when the run's origin is an agent.
+  track other than `internal` `prod_release`, and `command` needs `command` when the run's origin is an agent
+  or a step of the document names that gate, even one whose `if` is false. `WorkflowService` refuses a
+  document an `mcp` token saves with a command and no `gate: command`.
   A dispatch is refused when the added gate would keep a job from the runner it needs. `Scheduler.resume`
   (also behind `rerun-failed`) answers `409` for a run an older engine planned without a gate it needs. The
   parser still refuses `store.rollout`, `play.promote`, `appStore.submit` and `shorebird.track` without theirs.

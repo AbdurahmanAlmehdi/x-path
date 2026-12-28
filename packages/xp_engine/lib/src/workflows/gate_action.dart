@@ -30,7 +30,8 @@ enum GateAction {
   /// (U7a).
   rollout('rollout', 'Rollout change'),
 
-  /// Running a `command` step in a run an agent started.
+  /// Running a `command` step in a run an agent started, or of a workflow
+  /// that names this gate.
   command('command', 'Command');
 
   new(this.wire, this.label);
@@ -169,18 +170,19 @@ const Map<String, GateAction> requiredGates = {
 ///
 /// It reads the stored input, where the expressions of the workflow have
 /// their values. Only the `internal` track of Google Play is for testers the
-/// owner names. A command can do anything, so it waits when an agent started
-/// the run ([byAgent]).
+/// owner names. A command can do anything, so it waits when [commandsWait]:
+/// an agent started the run, or the workflow names the `command` gate, as
+/// one an agent saved does.
 GateAction? requiredGate(
   String kind,
   Map<String, dynamic> input, {
-  required bool byAgent,
+  required bool commandsWait,
 }) => switch (kind) {
   'git.push' || 'github.createPr' => GateAction.push,
   'github.mergePr' => GateAction.merge,
   'shorebird.patch' => GateAction.prodPatch,
   'upload.play' when input['track'] != defaultPlayTrack =>
     GateAction.prodRelease,
-  'command' when byAgent => GateAction.command,
+  'command' when commandsWait => GateAction.command,
   _ => requiredGates[kind],
 };

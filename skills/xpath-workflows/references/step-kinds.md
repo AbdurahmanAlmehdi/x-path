@@ -95,4 +95,5 @@ Actions: `prod_release`, `prod_patch`, `store_submission`, `push`, `merge`, `rol
 `gate: store_submission` and `shorebird.track` `gate: prod_patch`: a workflow without them is
 invalid. The engine adds the gate when it is missing from `git.push` and `github.createPr` (`push`),
 `github.mergePr` (`merge`), `shorebird.patch` (`prod_patch`), `upload.play` to a track other than
-`internal` (`prod_release`), and `command` in a run an agent starts (`command`).
+`internal` (`prod_release`), and `command` in a run an agent starts or a workflow that names `gate: command`
+(`command`). An agent can save a workflow with a `command` step only with that gate.

@@ -136,7 +136,8 @@ until the owner decides with an `app` or `cli` token. Which gates a project enfo
 owner's setting (`xp gates show <project>`; only the app turns a gate off). The engine
 adds the gate itself to a step that pushes, opens or merges a pull request, publishes a patch or
 uploads to a Google Play track other than `internal`, and to every `command` step of a run an agent
-starts. A gate keeps a job off a runner, so for a job only a runner can do, put the gate on a step
+starts. When you save a workflow with a `command` step, put `gate: command` on it or the document is
+refused; every command of the workflow then waits, whoever starts it. A gate keeps a job off a runner, so for a job only a runner can do, put the gate on a step
 of an earlier stage. Never remove a gate from a copy of a built-in to get past an approval; ask the
 owner.
 

@@ -373,8 +373,7 @@ class WorkflowDispatcher {
     final flavors = _flavors(app, request.flavors, definition);
     final platforms = _platforms(app, request.platforms);
     final inputs = _inputs(definition, request);
-    final steps = definition.jobs.expand((job) => job.steps).toList();
-    final kinds = {for (final step in steps) step.kind};
+    final kinds = {for (final step in definition.steps) step.kind};
     _refuseGitHubSteps(project, stored.workflow.name, kinds);
 
     final mirror = await _git.ensureMirror(
@@ -428,7 +427,8 @@ class WorkflowDispatcher {
       releaseVersion: releaseVersion,
       patch: patch,
       release: request.release,
-      byAgent: origin?.kind == RunOriginKind.agent,
+      commandsWait:
+          origin?.kind == RunOriginKind.agent || definition.namesCommandGate,
     );
     return (
       stored: stored,
@@ -999,7 +999,7 @@ class WorkflowDispatcher {
       final required = requiredGate(
         plan.kind,
         plan.input,
-        byAgent: context.run.byAgent,
+        commandsWait: context.run.commandsWait,
       );
       if (required != null && !passed.contains(required)) {
         addGate(added = required);

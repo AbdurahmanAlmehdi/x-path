@@ -34,15 +34,18 @@ the workflow names no gate for one, the engine puts it there when the run is dis
 | `upload.play` to any track but `internal` | `prod_release` |
 | `store.rollout`, `play.promote` | `rollout` |
 | `appStore.submit` | `store_submission` |
-| `command`, in a run an agent started | `command` |
+| `command`, in a run an agent started or a workflow that names the `command` gate | `command` |
 
 The engine looks at the track the run really uses, so a track that comes from an input counts too.
 You approve once per gate and run: a gate the run already passed, earlier in the job or in an
 earlier stage, is not asked again.
 
 A `command` step can run any program on the engine, so read the workflow before you approve one.
-A run you start yourself runs its commands at once, also when an agent changed the workflow since
-you last ran it.
+An agent can save a workflow with a command only when a step names `gate: command`, and once one
+does, every command of the workflow waits, also in a run you start yourself. To run them without
+asking, check the workflow and save it without the gate. Commands in a workflow that names no such
+gate run at once when you start it. That includes a workflow an agent saved before XPath had this
+rule, so check those once.
 
 Uploads to Firebase App Distribution, TestFlight and Google Play's `internal` track reach only
 testers and do not wait, whichever flavor they build.

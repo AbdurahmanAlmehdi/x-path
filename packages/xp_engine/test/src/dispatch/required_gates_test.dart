@@ -250,6 +250,23 @@ $_patch''';
       ]);
     });
 
+    test('waits for a person too once the workflow names the gate', () async {
+      expect(
+        await steps(
+          oneJobWorkflow('''
+$_command
+          - kind: command
+            if: release
+            gate: command
+            with:
+              executable: echo
+'''),
+          origin: _person,
+        ),
+        ['gate: command', 'command'],
+      );
+    });
+
     test('waits when an agent runs the run of a person again', () async {
       harness.git.refs[mainSha] = mainSha;
       final first = await harness.dispatcher.dispatch(

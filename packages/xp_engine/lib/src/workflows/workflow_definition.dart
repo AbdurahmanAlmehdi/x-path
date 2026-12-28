@@ -335,4 +335,12 @@ class WorkflowDefinition {
 
   /// Every job definition, in the order of the document.
   Iterable<JobDefinition> get jobs => stages.expand((stage) => stage.jobs);
+
+  /// The steps of every job.
+  Iterable<StepDefinition> get steps => jobs.expand((job) => job.steps);
+
+  /// Whether a step names the `command` gate. Every command of the workflow
+  /// then waits, so a gate whose `if` is false holds the others all the same.
+  bool get namesCommandGate =>
+      steps.any((step) => step.gate == GateAction.command);
 }

@@ -101,6 +101,10 @@ abstract final class AccessPolicy {
   static bool isRunner(DeviceToken token) =>
       token.kind == DeviceTokenKind.runner;
 
+  /// Whether [token] is an agent's: what it saves or starts is held to the
+  /// gate of a command.
+  static bool isAgent(DeviceToken token) => token.kind == DeviceTokenKind.mcp;
+
   /// Whether a token of [kind] belongs to a person: every kind but a
   /// runner's, which is a machine's (D6).
   static bool hasPerson(DeviceTokenKind kind) => kind != DeviceTokenKind.runner;

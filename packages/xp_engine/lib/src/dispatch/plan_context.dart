@@ -35,7 +35,7 @@ class RunContext {
     this.releaseVersion,
     this.patch,
     this.release,
-    this.byAgent = false,
+    this.commandsWait = false,
   });
 
   /// The run.
@@ -95,8 +95,8 @@ class RunContext {
   /// dispatch named one. A workflow reads it as `release`.
   final String? release;
 
-  /// Whether an agent started the run.
-  final bool byAgent;
+  /// Whether the `command` steps of the run wait for an approval.
+  final bool commandsWait;
 
   /// The variables a workflow reads that do not depend on the job.
   Map<String, Object?> get scope => {

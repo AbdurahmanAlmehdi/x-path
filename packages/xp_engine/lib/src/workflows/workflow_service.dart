@@ -86,9 +86,10 @@ class WorkflowService {
       ),
   ];
 
-  /// Checks [yaml] against schema 1 and the step types of the engine.
-  ValidateWorkflowResponse validate(String yaml) {
-    final issues = _parser.parse(yaml).issues;
+  /// Checks [yaml] against schema 1 and the step types of the engine, and,
+  /// [byAgent], that it may be saved by an agent.
+  ValidateWorkflowResponse validate(String yaml, {bool byAgent = false}) {
+    final issues = _parse(yaml, byAgent: byAgent).issues;
     return ValidateWorkflowResponse(valid: issues.isEmpty, issues: issues);
   }
 
@@ -153,6 +154,9 @@ class WorkflowService {
   /// Creates a workflow called [name] from [yaml], at version 1; a copy of
   /// the built-in [basedOn] names, when it names one.
   ///
+  /// [byAgent] says that an agent creates it: a document with a command must
+  /// then name the `command` gate, or it is invalid.
+  ///
   /// Throws a [WorkflowNameException], a [WorkflowExistsException], a
   /// [WorkflowInvalidException], a [WorkflowEditException] (no such
   /// built-in) or a [ProjectNotFoundException].
@@ -161,6 +165,7 @@ class WorkflowService {
     required String name,
     required String yaml,
     WorkflowBasedOn? basedOn,
+    bool byAgent = false,
   }) async {
     await _ensureBuiltIns(projectId);
     await _requireFreeName(projectId, name);
@@ -169,7 +174,7 @@ class WorkflowService {
         '"${basedOn.builtin}" is not a built-in workflow.',
       );
     }
-    final definition = _requireValid(yaml);
+    final definition = _requireValid(yaml, byAgent: byAgent);
     final workflow = WorkflowRecord(
       id: _id('wf'),
       projectId: projectId,
@@ -190,18 +195,20 @@ class WorkflowService {
     return _detail(workflow, first, [first], definition: definition);
   }
 
-  /// Saves [yaml] as the next version of the workflow [workflowId].
+  /// Saves [yaml] as the next version of the workflow [workflowId]; [byAgent]
+  /// is as in [create].
   ///
   /// Throws a [WorkflowBuiltinException], a [WorkflowInvalidException], a
   /// [WorkflowNotFoundException] or a [ProjectNotFoundException].
   Future<Workflow> save(
     String projectId,
     String workflowId,
-    String yaml,
-  ) async {
+    String yaml, {
+    bool byAgent = false,
+  }) async {
     final workflow = await _require(projectId, workflowId);
     if (workflow.builtin) throw WorkflowBuiltinException(workflow.name);
-    final definition = _requireValid(yaml);
+    final definition = _requireValid(yaml, byAgent: byAgent);
     final next = await _repository.addVersion(
       workflowId: workflowId,
       versionId: _id('wfv'),
@@ -302,10 +309,36 @@ class WorkflowService {
     }
   }
 
+  /// [yaml] read as a workflow. The version does not record who saved it, so
+  /// the document of an agent has to name the gate of its commands itself.
+  WorkflowParseResult _parse(String yaml, {required bool byAgent}) {
+    final result = _parser.parse(yaml);
+    final definition = result.definition;
+    if (!byAgent || definition == null || definition.namesCommandGate) {
+      return result;
+    }
+    final command = definition.steps
+        .where((step) => step.kind == 'command')
+        .firstOrNull;
+    if (command == null) return result;
+    return WorkflowParseResult(
+      issues: [
+        WorkflowIssue(
+          line: command.position.line,
+          column: command.position.column,
+          message:
+              'A workflow an agent saves runs its commands only behind '
+              '"gate: command".',
+          hint: 'Add "gate: command" to the step.',
+        ),
+      ],
+    );
+  }
+
   /// [yaml] read as a workflow; throws a [WorkflowInvalidException] if it
   /// has issues.
-  WorkflowDefinition _requireValid(String yaml) {
-    final result = _parser.parse(yaml);
+  WorkflowDefinition _requireValid(String yaml, {required bool byAgent}) {
+    final result = _parse(yaml, byAgent: byAgent);
     final definition = result.definition;
     if (!result.isValid || definition == null) {
       throw WorkflowInvalidException(result.issues);

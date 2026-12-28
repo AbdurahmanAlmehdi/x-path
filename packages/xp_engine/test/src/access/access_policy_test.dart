@@ -180,6 +180,7 @@ void main() {
         expect(AccessPolicy.mayUseSessionCookie(token), kind == _web);
         expect(AccessPolicy.maySignOut(token), kind == _web);
         expect(AccessPolicy.isRunner(token), kind == DeviceTokenKind.runner);
+        expect(AccessPolicy.isAgent(token), kind == DeviceTokenKind.mcp);
         expect(AccessPolicy.hasPerson(kind), kind != DeviceTokenKind.runner);
       });
     }
