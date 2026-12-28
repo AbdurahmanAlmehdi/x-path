@@ -102,8 +102,10 @@ to add or assign a credential. You do those in the app or with `xp`.
 
 ## When a run waits for you
 
-Production releases, Shorebird patches, store submissions, pushes, merges, rollout changes and
-deletes wait for your approval. When a run the agent dispatched reaches one of these gates:
+Production releases, Shorebird patches, store submissions, pushes, pull requests, merges and rollout
+changes wait for your approval, also in a workflow the agent wrote without a gate. So does every
+`command` step of a run the agent started. [Steps that always
+wait](approvals.md#steps-that-always-wait) has the list. When a run the agent dispatched reaches one of these gates:
 
 1. `get_run` shows the run as `waiting_for_approval`, with the ids of the pending approvals.
 2. The agent tells you the approval id, what it covers and the run.

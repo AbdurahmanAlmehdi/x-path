@@ -89,7 +89,10 @@ build without its export compliance answer (`ITSAppUsesNonExemptEncryption`) fai
 ## Gate
 
 `gate` is not written as a step: `gate: <action>` on a step puts a gate step in front of it.
-Actions: `prod_release`, `prod_patch`, `store_submission`, `push`, `merge`, `rollout`, `delete`. Engine only.
+Actions: `prod_release`, `prod_patch`, `store_submission`, `push`, `merge`, `rollout`, `delete`,
+`command`. Engine only.
 `store.rollout` and `play.promote` must carry `gate: rollout`, `appStore.submit`
 `gate: store_submission` and `shorebird.track` `gate: prod_patch`: a workflow without them is
-invalid.
+invalid. The engine adds the gate when it is missing from `git.push` and `github.createPr` (`push`),
+`github.mergePr` (`merge`), `shorebird.patch` (`prod_patch`), `upload.play` to a track other than
+`internal` (`prod_release`), and `command` in a run an agent starts (`command`).

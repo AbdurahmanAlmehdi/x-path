@@ -121,15 +121,21 @@ class WorkflowsRoutes {
         if (dryRun != null && dryRun != 'true' && dryRun != 'false') {
           throw const BadRequestException('dryRun must be true or false.');
         }
+        final origin = deviceTokenOf(request).runOrigin;
         if (dryRun == 'true') {
-          final plan = await _dispatcher.plan(id, workflowId, dispatch);
+          final plan = await _dispatcher.plan(
+            id,
+            workflowId,
+            dispatch,
+            origin: origin,
+          );
           return jsonResponse(plan.toJson());
         }
         final run = await _dispatcher.dispatch(
           id,
           workflowId,
           dispatch,
-          origin: deviceTokenOf(request).runOrigin,
+          origin: origin,
         );
         return jsonResponse(
           run.toJson(),

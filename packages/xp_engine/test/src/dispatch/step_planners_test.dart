@@ -503,6 +503,7 @@ stages:
           - kind: shorebird.release
             with: {$extra}
           - kind: shorebird.patch
+            gate: prod_patch
             with: {$extra}
           - kind: build.verifyCompiledConfig
             with: {keys: [API], $extra}
@@ -744,6 +745,7 @@ stages:
               artifact: aab
               keystore: false
           - kind: shorebird.patch
+            gate: prod_patch
             with:
               platform: ios
               exportOptionsPlist: ios/Export.plist
@@ -866,6 +868,7 @@ stages:
     test('can be told the app id', () async {
       final run = await dispatch('''
           - kind: shorebird.patch
+            gate: prod_patch
             with:
               platform: android
               shorebirdAppId: sb-explicit

@@ -11,6 +11,7 @@ import 'package:xp_engine/src/scheduler/capability.dart';
 import 'package:xp_engine/src/scheduler/paired_runners.dart';
 import 'package:xp_engine/src/scheduler/run_record.dart';
 import 'package:xp_engine/src/scheduler/scheduler_runner.dart';
+import 'package:xp_engine/src/workflows/gate_action.dart';
 
 /// Where a dry run of a dispatch places a job: whether the engine can run
 /// it, the connected runner it can go to, and why it would wait when
@@ -115,6 +116,15 @@ class Scheduler implements JobControl {
     return paired.any((runner) => meets(runner.capabilities));
   }
 
+  /// Whether the engine itself offers what a job that needs [capabilities]
+  /// needs.
+  bool engineOffers(List<String> capabilities) => _targets.any(
+    (runner) =>
+        runner.id == localRunnerId &&
+        _rank(CapabilityNeed.parseAll(capabilities), runner.capabilities) !=
+            null,
+  );
+
   @override
   Future<Job> get(String id) => _runner.get(id);
 
@@ -135,7 +145,9 @@ class Scheduler implements JobControl {
   /// cannot overfill a runner); the answer is the job, `queued` if it waits.
   /// Any other job is resumed at once, as `JobRunner.resume` does.
   ///
-  /// Throws what `JobRunner.resume` throws.
+  /// Throws what `JobRunner.resume` throws, and a [JobStateException] when the
+  /// run has a step that must wait for an approval and no gate in front of it:
+  /// an older engine planned it.
   @override
   Future<Job> resume(String id, {int? fromStep}) async {
     final record = await _records.get(id);
@@ -143,9 +155,41 @@ class Scheduler implements JobControl {
     if (record.runId == null) {
       return await _runner.resume(id, fromStep: fromStep);
     }
+    if (await _ungatedStep(record.runId!) case final kind?) {
+      throw JobStateException(
+        'Job $id cannot be resumed: its run has a "$kind" step that must wait '
+        'for an approval, and was started before XPath asked for one. Run the '
+        'workflow again.',
+      );
+    }
     final queued = await _runner.requeue(id, fromStep: fromStep);
     await pump();
     return await _runner.get(queued.id);
+  }
+
+  /// The kind of a step of the run [runId] that has to wait at a gate and has
+  /// none before it, or `null`.
+  Future<String?> _ungatedStep(String runId) async {
+    final byAgent =
+        (await _runs.get(runId))?.origin?.kind == RunOriginKind.agent;
+    final gates = <(int, String)>{};
+    for (final job in await _records.forRun(runId)) {
+      final own = <String>{};
+      for (final step in await _records.steps(job.id)) {
+        if (step.kind == 'gate') own.add('${step.input['action']}');
+        final required = requiredGate(
+          step.kind,
+          step.input,
+          byAgent: byAgent,
+        )?.wire;
+        if (required == null || own.contains(required)) continue;
+        if (!gates.any((g) => g.$1 < job.stage && g.$2 == required)) {
+          return step.kind;
+        }
+      }
+      gates.addAll([for (final action in own) (job.stage, action)]);
+    }
+    return null;
   }
 
   /// Puts the jobs of the project [projectId] that wait for an approval back

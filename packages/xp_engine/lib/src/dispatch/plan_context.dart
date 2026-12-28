@@ -35,6 +35,7 @@ class RunContext {
     this.releaseVersion,
     this.patch,
     this.release,
+    this.byAgent = false,
   });
 
   /// The run.
@@ -93,6 +94,9 @@ class RunContext {
   /// The release (`rel_...`) this run builds again or merges, when the
   /// dispatch named one. A workflow reads it as `release`.
   final String? release;
+
+  /// Whether an agent started the run.
+  final bool byAgent;
 
   /// The variables a workflow reads that do not depend on the job.
   Map<String, Object?> get scope => {

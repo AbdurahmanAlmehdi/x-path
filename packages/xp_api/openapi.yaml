@@ -5970,6 +5970,7 @@ components:
         - merge
         - delete
         - rollout
+        - command
     ApprovalsResponse:
       type: object
       required: [approvals]

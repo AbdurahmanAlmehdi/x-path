@@ -21,6 +21,7 @@ const gateActions: Record<string, string> = {
   merge: 'merge',
   rollout: 'rollout change',
   delete: 'delete',
+  command: 'command',
 }
 
 /** What the UI calls the gated [action]: `store_submission` → "store submission". */

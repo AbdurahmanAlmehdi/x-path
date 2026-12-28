@@ -130,11 +130,15 @@ Rules that shape every workflow:
 
 ## Gates and capabilities
 
-`gate: prod_release | prod_patch | store_submission | push | merge | rollout | delete` on a step puts an
+`gate: prod_release | prod_patch | store_submission | push | merge | rollout | delete | command` on a step puts an
 approval in front of it. The job stops in `waiting_for_approval` (holding no slot or runner)
 until the owner decides with an `app` or `cli` token. Which gates a project enforces is the
-owner's setting (`xp gates show <project>`; only the app turns a gate off). Never remove a gate
-from a copy of a built-in to get past an approval; ask the owner.
+owner's setting (`xp gates show <project>`; only the app turns a gate off). The engine
+adds the gate itself to a step that pushes, opens or merges a pull request, publishes a patch or
+uploads to a Google Play track other than `internal`, and to every `command` step of a run an agent
+starts. A gate keeps a job off a runner, so for a job only a runner can do, put the gate on a step
+of an earlier stage. Never remove a gate from a copy of a built-in to get past an approval; ask the
+owner.
 
 Capabilities are `ios-sign`, `android`, `flutter` and `swift-linux`, plus `ios-linux`, which a
 workflow cannot name. A job needs what it declares plus what its steps imply: `android` and

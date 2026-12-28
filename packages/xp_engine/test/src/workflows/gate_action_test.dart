@@ -21,6 +21,7 @@ void main() {
         'merge',
         'delete',
         'rollout',
+        'command',
       },
     );
     expect(GateAction.fromWire('push'), GateAction.push);

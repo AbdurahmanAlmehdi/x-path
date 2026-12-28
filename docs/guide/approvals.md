@@ -18,8 +18,41 @@ A workflow puts a gate in front of a step with `gate: <action>`. The built-in wo
 | `rollout` | `release-rollout`, `release-promote` | A store's phased or staged rollout changes, or a Play release moves to another track. |
 | `store_submission` | `prod-release`, when the dispatch sets `submitForReview` | The iOS build is submitted to App Store review. |
 
-One more gate, `delete`, is there for your own workflows. A dev build or a test run has no gate,
-so it never waits.
+Two more gates are there for your own workflows: `delete`, and `command`, which the next section
+explains. A dev build or a test run has no gate, so it never waits.
+
+## Steps that always wait
+
+These steps wait for approval whatever the workflow says, whoever wrote it and whoever starts it. If
+the workflow names no gate for one, the engine puts it there when the run is dispatched:
+
+| Step | Gate |
+|---|---|
+| `git.push`, `github.createPr` | `push` |
+| `github.mergePr` | `merge` |
+| `shorebird.patch`, `shorebird.track` | `prod_patch` |
+| `upload.play` to any track but `internal` | `prod_release` |
+| `store.rollout`, `play.promote` | `rollout` |
+| `appStore.submit` | `store_submission` |
+| `command`, in a run an agent started | `command` |
+
+The engine looks at the track the run really uses, so a track that comes from an input counts too.
+You approve once per gate and run: a gate the run already passed, earlier in the job or in an
+earlier stage, is not asked again.
+
+A `command` step can run any program on the engine, so read the workflow before you approve one.
+A run you start yourself runs its commands at once, also when an agent changed the workflow since
+you last ran it.
+
+Uploads to Firebase App Distribution, TestFlight and Google Play's `internal` track reach only
+testers and do not wait, whichever flavor they build.
+
+A runner cannot ask for approval. When the engine adds a gate to a job that only a runner can do,
+such as an iOS patch with the engine on Linux, the dispatch is refused: put the gate on a step of
+a job in an earlier stage, as `shorebird-patch` does.
+
+A run started before the engine knew these gates cannot be resumed when it has such a step without
+one. Run the workflow again.
 
 While a job waits it is in `waiting_for_approval`. It holds no slot and no runner, but a run of a
 workflow with `lock: project` keeps the project, so the next release or patch queues behind it.

@@ -975,6 +975,28 @@ void main() {
       );
     });
 
+    test('resume refuses a run planned before its step had a gate', () async {
+      f.build([f.local()]);
+      final ids = await f.run([
+        const _Spec('build'),
+        const _Spec('push', stage: 1, kinds: ['git.push']),
+      ]);
+      await f.scheduler.pump();
+      await f.finish(ids['build']!, const StepFailed('no'));
+
+      await expectLater(
+        f.scheduler.resume(ids['build']!),
+        throwsA(
+          isA<JobStateException>().having(
+            (e) => e.message,
+            'message',
+            contains('"git.push" step that must wait for an approval'),
+          ),
+        ),
+      );
+      expect(await f.state(ids['build']!), JobState.failed);
+    });
+
     test('get shows the job', () async {
       f.build([f.local()]);
       final ids = await f.run([const _Spec('a')]);

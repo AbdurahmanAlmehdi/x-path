@@ -13,7 +13,7 @@ engine over HTTP; neither builds anything itself.
 ## The one hard rule: never approve
 
 Gated actions wait for the owner (D-13): `prod_release`, `prod_patch`, `store_submission`, `push`,
-`merge` and `delete`. An agent never decides them.
+`merge`, `rollout`, `delete` and `command` (every `command` step of a run an agent starts). An agent never decides them.
 
 - `xp mcp` has no tool to approve, deny, merge, abandon, delete or change a gate, and the engine
   answers `403` to an `mcp` token that tries anyway.
@@ -190,7 +190,8 @@ Stop and tell the owner, in one message:
 - the project, the commit (`sha`) and the version (`x.y.z+build`) it is bound to, and the run;
 - what it covers: `prod_release` cuts the release branch and lets the build and uploads go on;
   `push` pushes the release branch and, at the end, the tag; `prod_patch` publishes the OTA
-  patch; `merge` merges the release pull request with a merge commit;
+  patch; `merge` merges the release pull request with a merge commit; `command` runs the `command` steps
+  of the run, so say which programs they run;
 - when it expires (`expiresAt`, 24 hours after it was asked);
 - how to approve: the XPath app (Approvals, or the needs-you bar) or
   `xp approvals approve <id>` on the owner's own machine.

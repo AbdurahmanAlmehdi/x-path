@@ -3474,7 +3474,7 @@ export interface components {
             reason?: string;
         };
         /** @enum {string} */
-        GateAction: "prod_release" | "prod_patch" | "store_submission" | "push" | "merge" | "delete" | "rollout";
+        GateAction: "prod_release" | "prod_patch" | "store_submission" | "push" | "merge" | "delete" | "rollout" | "command";
         ApprovalsResponse: {
             approvals: components["schemas"]["Approval"][];
         };

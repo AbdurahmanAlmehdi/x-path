@@ -106,7 +106,8 @@ class Approval extends Equatable {
   final String projectId;
 
   /// What is to be approved: `prod_release`, `prod_patch`,
-  /// `store_submission`, `push`, `merge`, `delete` or `rollout`.
+  /// `store_submission`, `push`, `merge`, `delete`, `rollout` or
+  /// `command`.
   final String action;
 
   /// The commit the action happens on, in full.
