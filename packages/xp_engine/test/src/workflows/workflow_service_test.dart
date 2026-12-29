@@ -651,6 +651,39 @@ void main() {
       expect(response.valid, isFalse);
       expect(response.issues.single.line, 2);
     });
+
+    test('holds a command of an agent to the command gate', () {
+      String document({String gate = ''}) =>
+          '''
+schema: 1
+stages:
+  - name: run
+    jobs:
+      job:
+        steps:
+          - kind: command
+            with: {executable: echo}
+$gate
+''';
+
+      final issue = service.validate(document(), byAgent: true).issues.single;
+      expect((issue.line, issue.column), (7, 13));
+      expect(issue.message, contains('"gate: command"'));
+      for (final gate in ['push', 'command']) {
+        expect(
+          service
+              .validate(
+                document(gate: '            gate: $gate'),
+                byAgent: true,
+              )
+              .valid,
+          gate == 'command',
+          reason: gate,
+        );
+      }
+      expect(service.validate(document()).valid, isTrue);
+      expect(service.validate(_simple, byAgent: true).valid, isTrue);
+    });
   });
 
   group('latest and versionById', () {

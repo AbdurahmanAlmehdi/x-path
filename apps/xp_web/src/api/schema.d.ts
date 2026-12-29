@@ -894,7 +894,9 @@ export interface paths {
         /**
          * Check a workflow document without a project.
          * @description The same check as `POST /projects/{id}/workflows/validate`: a document
-         *     is valid or not whatever project it is for. Nothing is stored.
+         *     is valid or not whatever project it is for. Nothing is stored. For an
+         *     `mcp` token a document with a `command` step must name `gate: command`,
+         *     as when it saves one.
          */
         post: operations["validateWorkflowDocument"];
         delete?: never;
@@ -3474,7 +3476,7 @@ export interface components {
             reason?: string;
         };
         /** @enum {string} */
-        GateAction: "prod_release" | "prod_patch" | "store_submission" | "push" | "merge" | "delete" | "rollout";
+        GateAction: "prod_release" | "prod_patch" | "store_submission" | "push" | "merge" | "delete" | "rollout" | "command";
         ApprovalsResponse: {
             approvals: components["schemas"]["Approval"][];
         };

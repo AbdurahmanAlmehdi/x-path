@@ -86,7 +86,8 @@ workflow by its id (`wf_...`) or its name.
 - **Create and edit.** `add_project`, `scan_project`, `update_project`, `validate_workflow`,
   `create_workflow`, `update_workflow`, `archive_workflow` and `get_workflow_schema`. A workflow
   is validated first: with issues nothing is saved, and the issues come back with their line and
-  column.
+  column. A workflow with a `command` step must name `gate: command` when an agent saves it, also
+  when a person wrote the command.
 - **Dispatch.** `dispatch_workflow` starts a run with the same choices as `xp dispatch`: ref, app,
   flavors, platforms, bump or version, and inputs. `plan_dispatch` says what a dispatch would
   start and what it would leave out, without starting anything.
@@ -102,8 +103,10 @@ to add or assign a credential. You do those in the app or with `xp`.
 
 ## When a run waits for you
 
-Production releases, Shorebird patches, store submissions, pushes, merges, rollout changes and
-deletes wait for your approval. When a run the agent dispatched reaches one of these gates:
+Production releases, Shorebird patches, store submissions, pushes, pull requests, merges and rollout
+changes wait for your approval, also in a workflow the agent wrote without a gate. So does every
+`command` step of a run the agent started or a workflow it saved. [Steps that always
+wait](approvals.md#steps-that-always-wait) has the list. When a run the agent dispatched reaches one of these gates:
 
 1. `get_run` shows the run as `waiting_for_approval`, with the ids of the pending approvals.
 2. The agent tells you the approval id, what it covers and the run.

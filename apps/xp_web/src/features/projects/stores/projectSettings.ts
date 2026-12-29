@@ -27,6 +27,7 @@ export const gateActions: GateAction[] = [
   'merge',
   'rollout',
   'delete',
+  'command',
 ]
 
 

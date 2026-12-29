@@ -81,7 +81,7 @@ stages:                        # required; run in order
   planner stores the id of the job of the same matrix cell as `artifactJob` in the step input; a step
   without it looks in its own job. This is how an upload can run on the engine while the build ran on a
   runner, which uploaded what it built to the engine's artifact store (ADR 0010).
-- **Gates** (D-13). `gate: prod_release | prod_patch | store_submission | push | merge | rollout | delete` on a step
+- **Gates** (D-13). `gate: prod_release | prod_patch | store_submission | push | merge | rollout | delete | command` on a step
   puts a `gate` step in front of it. The gate asks the `ApprovalGate` port (`xp_engine`) about the action,
   project, commit and version, and while nobody decided, its step returns `StepWaiting`: the job stops in
   state **`waiting_for_approval`**, holding no slot and no runner, and its run holds the project lock.
@@ -89,6 +89,16 @@ stages:                        # required; run in order
   on (approved), fails (denied or expired) or waits again. The `ApprovalService` (Phase 12a) is the gate: only
   `app` and `cli` tokens decide (`/approvals`), and the engine never approves on its own. A production release
   therefore stops at its first gate until the owner approves; a dev build or test run is not affected.
+- **Required gates.** `requiredGate` (`gate_action.dart`) says which steps wait whatever the document says.
+  The `WorkflowDispatcher` asks it with the planned input of each step, so expressions have their values, and
+  adds the gate when none for that action comes earlier in the job or in an earlier stage. `git.push` and
+  `github.createPr` need `push`, `github.mergePr` `merge`, `shorebird.patch` `prod_patch`, `upload.play` to a
+  track other than `internal` `prod_release`, and `command` needs `command` when the run's origin is an agent
+  or a step of the document names that gate, even one whose `if` is false. `WorkflowService` refuses a
+  document an `mcp` token saves with a command and no `gate: command`.
+  A dispatch is refused when the added gate would keep a job from the runner it needs. `Scheduler.resume`
+  (also behind `rerun-failed`) answers `409` for a run an older engine planned without a gate it needs. The
+  parser still refuses `store.rollout`, `play.promote`, `appStore.submit` and `shorebird.track` without theirs.
 - **Matrix.** `platform` takes `android` and `ios`, `flavor` a flavor name; the values are written out or
   come from `${{ platforms }}` / `${{ flavors }}` (or an input). A job is made for each cell whose `if` is
   true. The default platforms are what the app has; the default flavors are the production flavors for a

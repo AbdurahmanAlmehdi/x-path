@@ -269,7 +269,8 @@ List<McpTool> buildXpTools(
     tool(
       'create_workflow',
       'Create a workflow. The document is checked first; with issues nothing '
-          'is saved and the issues come back with their lines.',
+          'is saved and the issues come back with their lines. A "command" '
+          'step needs "gate: command".',
       {
         'project': project,
         'name': text('Letters, digits, ".", "_" and "-".'),
@@ -292,7 +293,8 @@ List<McpTool> buildXpTools(
       'update_workflow',
       "Save a new version of a workflow of the project's own (not a built-in "
           'one). The document is checked first; with issues nothing is saved '
-          'and the issues come back with their lines.',
+          'and the issues come back with their lines. A "command" step needs '
+          '"gate: command".',
       {
         'project': project,
         'workflow': workflow,

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:xp_engine/src/steps/upload/upload_play_input.dart';
 
 /// An action that the owner approves before it happens (D-13).
 ///
@@ -27,7 +28,11 @@ enum GateAction {
   /// Changing how a release reaches users in a store: pausing, resuming or
   /// completing Apple's phased release, or Google Play's staged rollout
   /// (U7a).
-  rollout('rollout', 'Rollout change');
+  rollout('rollout', 'Rollout change'),
+
+  /// Running a `command` step in a run an agent started, or of a workflow
+  /// that names this gate.
+  command('command', 'Command');
 
   new(this.wire, this.label);
 
@@ -150,12 +155,34 @@ class FakeApprovalGate implements ApprovalGate {
   }
 }
 
-/// The gate a step type always runs behind, whatever its workflow says
-/// (D-13): a change every user of a release gets is never made unapproved,
-/// in a workflow an agent wrote too.
+/// The gate a workflow must name in front of a step type (D-13): the parser
+/// refuses a document without it. [requiredGate] is what a run is held to.
 const Map<String, GateAction> requiredGates = {
   'store.rollout': GateAction.rollout,
   'play.promote': GateAction.rollout,
   'appStore.submit': GateAction.storeSubmission,
   'shorebird.track': GateAction.prodPatch,
+};
+
+/// The gate a step of [kind] with the stored [input] waits at whatever its
+/// workflow says (D-13), or `null`: what changes GitHub or what users get is
+/// never done unapproved, in a workflow an agent wrote too.
+///
+/// It reads the stored input, where the expressions of the workflow have
+/// their values. Only the `internal` track of Google Play is for testers the
+/// owner names. A command can do anything, so it waits when [commandsWait]:
+/// an agent started the run, or the workflow names the `command` gate, as
+/// one an agent saved does.
+GateAction? requiredGate(
+  String kind,
+  Map<String, dynamic> input, {
+  required bool commandsWait,
+}) => switch (kind) {
+  'git.push' || 'github.createPr' => GateAction.push,
+  'github.mergePr' => GateAction.merge,
+  'shorebird.patch' => GateAction.prodPatch,
+  'upload.play' when input['track'] != defaultPlayTrack =>
+    GateAction.prodRelease,
+  'command' when commandsWait => GateAction.command,
+  _ => requiredGates[kind],
 };

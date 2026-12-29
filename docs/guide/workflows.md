@@ -209,10 +209,11 @@ A job with a `matrix` runs once per cell. The axes are only `platform` (`android
   gate: push
 ```
 
-The gates are `prod_release`, `prod_patch`, `store_submission`, `push`, `merge`, `rollout` and
-`delete`. The job stops in `waiting_for_approval`, holding no slot or runner, until you decide.
-Which gates a project enforces is a project setting. See [Approvals](approvals.md). Do not remove a
-gate from a copy of a built-in to get past an approval.
+The gates are `prod_release`, `prod_patch`, `store_submission`, `push`, `merge`, `rollout`,
+`delete` and `command`. The job stops in `waiting_for_approval`, holding no slot or runner, until you decide.
+Which gates a project enforces is a project setting. Steps that push, merge, patch or release wait
+even when the workflow names no gate; see
+[Steps that always wait](approvals.md#steps-that-always-wait).
 
 ## Validate a workflow
 

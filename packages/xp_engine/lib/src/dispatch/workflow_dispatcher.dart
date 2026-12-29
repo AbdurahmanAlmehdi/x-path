@@ -151,6 +151,7 @@ class WorkflowDispatcher {
       request,
       dryRun: false,
       versionId: versionId,
+      origin: origin,
     );
     final runId = context.runId;
     final sha = context.sha;
@@ -168,6 +169,21 @@ class WorkflowDispatcher {
         throw DispatchException(
           '${job.name} needs ${job.narrowed.map((n) => n.described).join(', ')}'
           ', which no paired runner offers: ${job.narrowing.join('; ')}.',
+        );
+      }
+      if (job.addedGate case final gate?
+          when RemoteStepPolicy.canRunRemotely(
+                job.steps.map((s) => s.kind).where((kind) => kind != 'gate'),
+              ) &&
+              !_scheduler.engineOffers(job.capabilities)) {
+        throw DispatchException(
+          '${job.name} has to wait for the "${gate.wire}" approval, which only '
+          'the engine asks for, and the engine cannot do '
+          '${job.capabilities.join(', ')}.',
+          hint:
+              'Put "gate: ${gate.wire}" on a step of a job in an earlier '
+              'stage, as shorebird-patch does. This job can then go to a '
+              'runner.',
         );
       }
     }
@@ -230,19 +246,22 @@ class WorkflowDispatcher {
   /// make and where each would run, the jobs it leaves out and why (a job
   /// it cannot plan is left out too, and [DispatchPlan.blocked] says that a
   /// dispatch would be refused), the gates, and the version and build number
-  /// it would take. No build number is taken, no release is opened.
+  /// it would take. No build number is taken, no release is opened. [origin]
+  /// is who would start it.
   ///
   /// Throws what [dispatch] throws for a request it cannot plan at all.
   Future<DispatchPlan> plan(
     String projectId,
     String workflowId,
-    DispatchRequest request,
-  ) async {
+    DispatchRequest request, {
+    RunOrigin? origin,
+  }) async {
     final (:stored, :definition, :context, :kinds) = await _prepare(
       projectId,
       workflowId,
       request,
       dryRun: true,
+      origin: origin,
     );
     final skipped = <SkippedJob>[];
     final jobs = await _planJobs(definition, context, skipped: skipped);
@@ -336,6 +355,7 @@ class WorkflowDispatcher {
     DispatchRequest request, {
     required bool dryRun,
     String? versionId,
+    RunOrigin? origin,
   }) async {
     final stored = versionId == null
         ? await _workflows.latest(projectId, workflowId)
@@ -353,8 +373,7 @@ class WorkflowDispatcher {
     final flavors = _flavors(app, request.flavors, definition);
     final platforms = _platforms(app, request.platforms);
     final inputs = _inputs(definition, request);
-    final steps = definition.jobs.expand((job) => job.steps).toList();
-    final kinds = {for (final step in steps) step.kind};
+    final kinds = {for (final step in definition.steps) step.kind};
     _refuseGitHubSteps(project, stored.workflow.name, kinds);
 
     final mirror = await _git.ensureMirror(
@@ -408,6 +427,8 @@ class WorkflowDispatcher {
       releaseVersion: releaseVersion,
       patch: patch,
       release: request.release,
+      commandsWait:
+          origin?.kind == RunOriginKind.agent || definition.namesCommandGate,
     );
     return (
       stored: stored,
@@ -833,11 +854,11 @@ class WorkflowDispatcher {
             continue;
           }
           if (skipped == null) {
-            planned.add(await _planJob(job, cell, stage, context));
+            planned.add(await _planJob(job, cell, stage, context, planned));
             continue;
           }
           try {
-            planned.add(await _planJob(job, cell, stage, context));
+            planned.add(await _planJob(job, cell, stage, context, planned));
           } on DispatchException catch (error) {
             skipped.add(skip(error.message, blocks: true));
           }
@@ -931,9 +952,29 @@ class WorkflowDispatcher {
     Map<String, String> cell,
     int stage,
     JobContext context,
+    List<_PlannedJob> earlier,
   ) async {
     final scope = context.scope;
     final steps = <StepPlan>[];
+    // A stage starts once every job of the stages before it succeeded, so
+    // their gates were approved, and an approval covers the whole run (D-13).
+    final passed = {
+      for (final job in earlier)
+        if (job.stage < stage) ...job.gates,
+    };
+    GateAction? added;
+    void addGate(GateAction action) {
+      passed.add(action);
+      steps.add(
+        _planners.gate(
+          action: action,
+          projectId: context.run.project.id,
+          sha: context.run.sha,
+          version: _gateVersion(context.run),
+        ),
+      );
+    }
+
     final needs = [
       for (final capability in definition.capabilities)
         CapabilityNeed([capability]),
@@ -953,17 +994,17 @@ class WorkflowDispatcher {
         },
         position: step.position,
       );
-      if (step.gate != null) {
-        steps.add(
-          _planners.gate(
-            action: step.gate!,
-            projectId: context.run.project.id,
-            sha: context.run.sha,
-            version: _gateVersion(context.run),
-          ),
-        );
+      if (step.gate case final gate?) addGate(gate);
+      final plan = await _planners.plan(planning);
+      final required = requiredGate(
+        plan.kind,
+        plan.input,
+        commandsWait: context.run.commandsWait,
+      );
+      if (required != null && !passed.contains(required)) {
+        addGate(added = required);
       }
-      steps.add(await _planners.plan(planning));
+      steps.add(plan);
       needs.addAll(_planners.needsOf(planning));
     }
     final (:placed, :narrowed, :narrowing) = _narrow(
@@ -981,6 +1022,8 @@ class WorkflowDispatcher {
       narrowed: narrowed,
       narrowing: narrowing,
       steps: steps,
+      gates: passed,
+      addedGate: added,
     );
   }
 
@@ -1100,6 +1143,8 @@ class _PlannedJob {
     required this.narrowed,
     required this.narrowing,
     required this.steps,
+    required this.gates,
+    this.addedGate,
   });
 
   final String id;
@@ -1111,4 +1156,10 @@ class _PlannedJob {
   final List<CapabilityNeed> narrowed;
   final List<String> narrowing;
   final List<StepPlan> steps;
+
+  /// The gates that were approved once this job succeeded.
+  final Set<GateAction> gates;
+
+  /// A gate the workflow did not name and the engine added.
+  final GateAction? addedGate;
 }

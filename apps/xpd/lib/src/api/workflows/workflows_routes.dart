@@ -52,6 +52,7 @@ class WorkflowsRoutes {
         name: body.name,
         yaml: body.yaml,
         basedOn: body.basedOn,
+        byAgent: AccessPolicy.isAgent(deviceTokenOf(request)),
       );
       return jsonResponse(
         workflow.toJson(),
@@ -67,7 +68,14 @@ class WorkflowsRoutes {
   Future<Response> _validateDocument(Request request) =>
       guardWorkflows(() async {
         final body = await readJsonBody(request, WorkflowYamlRequest.fromJson);
-        return jsonResponse(_workflows.validate(body.yaml).toJson());
+        return jsonResponse(
+          _workflows
+              .validate(
+                body.yaml,
+                byAgent: AccessPolicy.isAgent(deviceTokenOf(request)),
+              )
+              .toJson(),
+        );
       });
 
   Future<Response> _get(Request request, String id, String workflowId) =>
@@ -89,7 +97,12 @@ class WorkflowsRoutes {
       guardWorkflows(() async {
         final body = await readJsonBody(request, WorkflowYamlRequest.fromJson);
         return jsonResponse(
-          (await _workflows.save(id, workflowId, body.yaml)).toJson(),
+          (await _workflows.save(
+            id,
+            workflowId,
+            body.yaml,
+            byAgent: AccessPolicy.isAgent(deviceTokenOf(request)),
+          )).toJson(),
         );
       });
 
@@ -121,15 +134,21 @@ class WorkflowsRoutes {
         if (dryRun != null && dryRun != 'true' && dryRun != 'false') {
           throw const BadRequestException('dryRun must be true or false.');
         }
+        final origin = deviceTokenOf(request).runOrigin;
         if (dryRun == 'true') {
-          final plan = await _dispatcher.plan(id, workflowId, dispatch);
+          final plan = await _dispatcher.plan(
+            id,
+            workflowId,
+            dispatch,
+            origin: origin,
+          );
           return jsonResponse(plan.toJson());
         }
         final run = await _dispatcher.dispatch(
           id,
           workflowId,
           dispatch,
-          origin: deviceTokenOf(request).runOrigin,
+          origin: origin,
         );
         return jsonResponse(
           run.toJson(),
