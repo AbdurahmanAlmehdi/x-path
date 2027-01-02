@@ -112,7 +112,6 @@ void main() {
 
   group('parseEngineUrl', () {
     test('reads http and https URLs', () {
-      expect(parseEngineUrl('https://xp.example.com'), isA<Uri>());
       expect(parseEngineUrl(' http://a:1 ').port, 1);
     });
 

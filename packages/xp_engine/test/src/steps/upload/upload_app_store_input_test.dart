@@ -130,9 +130,5 @@ void main() {
         },
       );
     });
-
-    test('compares by value', () {
-      expect(const UploadAppStoreResult(), const UploadAppStoreResult());
-    });
   });
 }

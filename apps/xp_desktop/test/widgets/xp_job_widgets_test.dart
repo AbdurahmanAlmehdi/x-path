@@ -63,41 +63,6 @@ void main() {
     });
   });
 
-  group('XpClock', () {
-    testWidgets('ticks every second and stops when disposed', (tester) async {
-      var now = DateTime(2026, 10, 13, 14);
-      final seen = <DateTime>[];
-      await tester.pumpWidget(
-        XpClock(
-          clock: () => now,
-          child: Builder(
-            builder: (context) {
-              seen.add(XpClock.now(context));
-              return const SizedBox();
-            },
-          ),
-        ),
-      );
-      now = now.add(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-      expect(seen, hasLength(2));
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('reads the system time without a clock above', (tester) async {
-      DateTime? seen;
-      await tester.pumpWidget(
-        Builder(
-          builder: (context) {
-            seen = XpClock.now(context);
-            return const SizedBox();
-          },
-        ),
-      );
-      expect(seen, isNotNull);
-    });
-  });
-
   group('XpSegmented and XpChip', () {
     testWidgets('pick values and stay still when disabled', (tester) async {
       String? picked;

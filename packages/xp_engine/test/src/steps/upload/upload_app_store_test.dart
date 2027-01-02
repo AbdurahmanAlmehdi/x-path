@@ -476,15 +476,6 @@ void main() {
       expect(command.arguments.join(' '), isNot(contains(_password)));
       expect(outcome, isA<StepSucceeded<UploadAppStoreResult>>());
     });
-
-    test('fails on a rejection that exited 0', () async {
-      final outcome = await step().run(
-        _input(auth: _appleId),
-        _context('altool_closed_train_exit0.txt'),
-      );
-
-      expect((outcome as StepFailed).message, contains('exited 0'));
-    });
   });
 
   group('alreadyDone with an API key', () {

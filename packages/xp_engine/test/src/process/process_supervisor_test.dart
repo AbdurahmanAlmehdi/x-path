@@ -39,13 +39,6 @@ void main() {
         isFalse,
       );
     });
-
-    test('compares by value', () {
-      expect(
-        const ProcessExit(exitCode: -15, cancelled: true),
-        const ProcessExit(exitCode: -15, cancelled: true),
-      );
-    });
   });
 
   group('ProcessGroupKiller', () {

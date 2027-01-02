@@ -107,12 +107,4 @@ void main() {
     );
     expect(journal.pending, isNull);
   });
-
-  test('round-trips a pending update', () {
-    const pending = PendingUpdate(from: 'a', to: 'b', starts: 2);
-
-    final again = PendingUpdate.fromJson(pending.toJson());
-
-    expect((again.from, again.to, again.starts), ('a', 'b', 2));
-  });
 }

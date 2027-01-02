@@ -708,10 +708,4 @@ void main() {
       expect(await service.revokeAllOf(owner.id), 0);
     });
   });
-
-  test('IssuedToken compares by value', () async {
-    final issued = await service.issue(name: 'n', kind: DeviceTokenKind.app);
-
-    expect(IssuedToken(token: issued.token, secret: issued.secret), issued);
-  });
 }

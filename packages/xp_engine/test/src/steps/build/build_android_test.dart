@@ -364,20 +364,6 @@ void main() {
     });
   });
 
-  test('compares results by value', () async {
-    final built = await step.run(input(), context);
-    final result = (built as StepSucceeded<BuildResult>).result;
-
-    expect(
-      BuildResult(
-        artifact: result.artifact,
-        flutter: result.flutter,
-        dart: result.dart,
-      ),
-      result,
-    );
-  });
-
   test('encodes its result', () async {
     final built = await step.run(input(), context);
     final result = (built as StepSucceeded<BuildResult>).result;

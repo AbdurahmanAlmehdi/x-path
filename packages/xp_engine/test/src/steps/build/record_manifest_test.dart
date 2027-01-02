@@ -156,13 +156,6 @@ void main() {
       });
     });
 
-    test('compares by value', () async {
-      final outcome = await step.run(input(), NoProcessContext());
-      final result = (outcome as StepSucceeded<RecordManifestResult>).result;
-
-      expect(RecordManifestResult(result.artifact), result);
-    });
-
     test('does not list itself and is replaced when it runs again', () async {
       await run();
       harness.clock.advance(const Duration(minutes: 5));

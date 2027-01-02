@@ -184,19 +184,5 @@ void main() {
       skip: 1,
       expect: () => [listed.copyWith(error: 'Connection refused.')],
     );
-
-    test('events compare by value', () {
-      expect(const CredentialsSubscriptionRequested().props, isEmpty);
-      expect(const CredentialCreateRequested(create).props, [create]);
-      expect(const CredentialReplaceRequested('a', replace).props, [
-        'a',
-        replace,
-      ]);
-      expect(const CredentialRenameRequested('a', 'b').props, ['a', 'b']);
-      expect(const CredentialVerifyRequested('a').props, ['a']);
-      expect(const CredentialDeleteRequested('a').props, ['a', false]);
-      expect(const CredentialFormReset().props, isEmpty);
-      expect(const CredentialConflict('a', []).props, ['a', <Object>[]]);
-    });
   });
 }

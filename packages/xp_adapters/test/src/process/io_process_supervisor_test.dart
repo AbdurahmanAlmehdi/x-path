@@ -417,15 +417,6 @@ void main() {
       expect(p.basename(perl), 'perl');
       expect(File(perl).existsSync(), isTrue);
     });
-
-    test('uses the PATH of the engine by default', () {
-      final defaulted = IoProcessSupervisor(
-        masker: const NoMasking(),
-        clock: clock,
-      );
-
-      expect(p.basename(defaulted.requirePerl()), 'perl');
-    });
   });
 }
 

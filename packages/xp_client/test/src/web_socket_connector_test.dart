@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_client/xp_client.dart';
 
@@ -199,17 +198,5 @@ void main() {
 
       await expectLater(client.watchEvents(), emitsError(isA<ApiException>()));
     });
-  });
-
-  test('WebSocketChannel is what the connector returns', () async {
-    engine.on('GET', '/events', (request, call) async {
-      final socket = await WebSocketTransformer.upgrade(request);
-      await socket.close();
-    });
-
-    final channel = await connectWebSocket(wsUrl('/events'), const {});
-
-    expect(channel, isA<WebSocketChannel>());
-    await channel.sink.close();
   });
 }

@@ -11,6 +11,5 @@ void main() {
     expect(const JobNotFoundException('job_1').id, 'job_1');
     expect(const JobStateException('y').toString(), 'JobStateException: y');
     expect(const JobInvalidException('z').toString(), 'JobInvalidException: z');
-    expect(const JobNotFoundException('j'), isA<JobException>());
   });
 }

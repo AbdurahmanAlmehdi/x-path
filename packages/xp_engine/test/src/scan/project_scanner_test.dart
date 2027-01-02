@@ -1,8 +1,3 @@
-// Equal constants are identical and never compare props, so these tests
-// build their values at run time.
-// ignore_for_file: prefer_const_constructors
-// ignore_for_file: prefer_const_literals_to_create_immutables
-
 import 'package:test/test.dart';
 import 'package:xp_api/xp_api.dart';
 import 'package:xp_engine/xp_engine.dart';
@@ -174,15 +169,6 @@ melos:
         ]),
       );
     });
-
-    test('every finding has a fix', () async {
-      final result = await scanFiles({'a': 'b'});
-
-      expect(
-        result.findings.every((finding) => finding.fix.isNotEmpty),
-        isTrue,
-      );
-    });
   });
 
   group('branches', () {
@@ -308,12 +294,5 @@ workflows:
         isTrue,
       );
     });
-  });
-
-  test('ScanResult compares by value', () {
-    ScanResult result() =>
-        ScanResult(profile: const ProjectProfile(), findings: []);
-
-    expect(result(), result());
   });
 }

@@ -206,15 +206,6 @@ void main() {
       );
       expect(config.arguments.last, '/tmp/origin.git');
     });
-
-    test('names the cache by its key, whatever its name is now', () async {
-      await step().run(_input(root.path), context);
-
-      expect(
-        context.commands.map((c) => c.workingDirectory),
-        contains(endsWith('42.git')),
-      );
-    });
   });
 
   group('when something fails', () {

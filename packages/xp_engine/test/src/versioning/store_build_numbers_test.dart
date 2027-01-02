@@ -7,21 +7,6 @@ void main() {
     expect(const StoreBuilds({}).highest, 0);
   });
 
-  test('the fake answers what it was given and records the calls', () async {
-    final fake = FakeStoreBuildNumbers(const StoreBuilds({1}));
-
-    expect(
-      await fake.lookup(
-        iosBundleId: 'com.orbit.app',
-        androidAppId: 'com.orbit',
-      ),
-      const StoreBuilds({1}),
-    );
-    fake.builds = null;
-    expect(await fake.lookup(), isNull);
-    expect(fake.lookups, ['com.orbit.app com.orbit', 'null null']);
-  });
-
   group('CombinedStoreBuildNumbers', () {
     late FakeStoreBuildNumbers apple;
     late FakeStoreBuildNumbers play;

@@ -1,6 +1,3 @@
-@Tags(['macos'])
-library;
-
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -41,7 +38,7 @@ void main() {
 
     await keychain.delete();
     expect(File(keychain.path).existsSync(), isFalse);
-  });
+  }, tags: 'macos');
 
   test('removes the keychains a dead runner left', () async {
     final directory = Directory.systemTemp.createTempSync('xp_real_keychain_');
@@ -66,5 +63,5 @@ void main() {
 
     expect(removed, 2);
     expect(Directory(folder).listSync(), isEmpty);
-  });
+  }, tags: 'macos');
 }

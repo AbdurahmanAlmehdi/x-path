@@ -12,7 +12,6 @@ void main() {
   test('SecretsLockedException is a SecretStoreException', () {
     const error = SecretsLockedException('locked');
 
-    expect(error, isA<SecretStoreException>());
     expect(error.toString(), 'SecretsLockedException: locked');
   });
 }

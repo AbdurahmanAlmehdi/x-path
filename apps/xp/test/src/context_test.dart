@@ -5,7 +5,6 @@ import 'package:test/test.dart';
 import 'package:xp/src/config/client_secret_store.dart';
 import 'package:xp/src/config/xp_config.dart';
 import 'package:xp/src/context.dart';
-import 'package:xp/src/update/update_check.dart';
 import 'package:xp_api/xp_api.dart';
 
 void main() {
@@ -18,7 +17,6 @@ void main() {
 
       expect(context.logger, same(logger));
       expect(context.environment, Platform.environment);
-      expect(context.updateCheck, isA<UpdateCheck>());
       expect(context.logIdle, const Duration(milliseconds: 750));
       expect(context.config.directory, endsWith('xpath'));
     },

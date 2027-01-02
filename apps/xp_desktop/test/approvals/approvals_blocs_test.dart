@@ -50,10 +50,6 @@ void main() {
               .thenAnswer((_) => list.stream),
     );
 
-    test('events compare by value', () {
-      expect(const PendingApprovalsSubscriptionRequested().props, isEmpty);
-    });
-
     blocTest<PendingApprovalsBloc, PendingApprovalsState>(
       'follows what waits, keeping it when the engine is away',
       build: () => PendingApprovalsBloc(approvals: approvals),

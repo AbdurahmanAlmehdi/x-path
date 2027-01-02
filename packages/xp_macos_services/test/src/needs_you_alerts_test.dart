@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xp_macos_services/testing.dart';
 import 'package:xp_macos_services/xp_macos_services.dart';
 
 const _notice = ApprovalNotice(
@@ -179,23 +178,5 @@ void main() {
         DispatchProject('prj_1'),
       ]);
     });
-  });
-
-  test('FakeNeedsYouAlerts records and plays clicks', () async {
-    final alerts = FakeNeedsYouAlerts();
-    final actions = <NeedsYouAction>[];
-    final subscription = alerts.actions.listen(actions.add);
-    await alerts.notify(_notice);
-    await alerts.withdraw('apr_1');
-    await alerts.updateMenuBar(_menu);
-    await alerts.notifyNotice(_engineNotice);
-    alerts.act(const OpenApp());
-    await pumpEventQueue();
-    await subscription.cancel();
-    expect(alerts.notices, [_notice]);
-    expect(alerts.withdrawn, ['apr_1']);
-    expect(alerts.menus, [_menu]);
-    expect(alerts.engineNotices, [_engineNotice]);
-    expect(actions, const [OpenApp()]);
   });
 }

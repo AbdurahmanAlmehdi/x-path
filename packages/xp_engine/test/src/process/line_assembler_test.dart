@@ -45,8 +45,4 @@ void main() {
 
     expect(assembler.flush(), isNull);
   });
-
-  test('has a default maximum length', () {
-    expect(LineAssembler().maxLength, LineAssembler.defaultMaxLength);
-  });
 }

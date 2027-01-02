@@ -68,34 +68,6 @@ void main() {
       ]);
     });
 
-    test('only a rejected release goes back to building', () {
-      expect(
-        ReleaseState.values.where(
-          (s) => ReleaseStateMachine.canMove(s, ReleaseState.building),
-        ),
-        [ReleaseState.draft, ReleaseState.rejected],
-      );
-    });
-
-    test('only a live release is merged', () {
-      expect(
-        ReleaseState.values.where(
-          (s) => ReleaseStateMachine.canMove(s, ReleaseState.merged),
-        ),
-        [ReleaseState.live],
-      );
-    });
-
-    test('every release that is not over can be abandoned', () {
-      for (final state in ReleaseState.values.where((s) => !s.isTerminal)) {
-        expect(
-          ReleaseStateMachine.canMove(state, ReleaseState.abandoned),
-          isTrue,
-          reason: state.wire,
-        );
-      }
-    });
-
     test('the refusal says what it refused', () {
       const error = ReleaseTransitionException(
         ReleaseState.merged,

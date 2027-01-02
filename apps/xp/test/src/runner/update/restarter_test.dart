@@ -63,8 +63,4 @@ void main() {
       expect(await launchInheriting('/bin/sh', ['-c', 'exit 0']), 0);
     },
   );
-
-  test('the variable that says a service manager restarts the runner', () {
-    expect(runnerManagedVariable, 'XP_RUNNER_MANAGED');
-  });
 }

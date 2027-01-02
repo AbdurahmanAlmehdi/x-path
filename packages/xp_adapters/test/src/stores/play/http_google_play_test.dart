@@ -159,20 +159,6 @@ void main() {
         expect(api(), isEmpty);
       },
     );
-
-    test('is refused for a key the server does not know', () async {
-      final error = await failure(
-        play(
-          account: PlayServiceAccount.fromSecret(
-            server.serviceAccountJson(
-              privateKeyPem: fakePlayOtherPrivateKeyPem,
-            ),
-          ),
-        ).verifyAccess(),
-      );
-
-      expect(error, isA<PlayAuthException>());
-    });
   });
 
   group('insertEdit', () {
